@@ -1,0 +1,245 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Does hunting monsters with a friend in a shared 3D world feel better than alone? -->
+<!-- Date: 2026-11-28 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#120e0a">
+<title>Mythical Empires Online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --gold: #e8cf8f; --gold2: #b8924a; --ink: #f3ead6; --dim: #b9ab90; --panel: rgba(20, 15, 10, 0.82); --edge: #7a5c30; --hp: #3fbf4a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #120e0a; color: var(--ink); font: 14px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+  canvas#game { position: fixed; inset: 0; display: block; touch-action: none; }
+  .hidden { display: none !important; }
+  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+  .serif { font-family: Cinzel, Georgia, "Times New Roman", serif; }
+  #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+  .np { position: absolute; left: 0; top: 0; text-align: center; white-space: nowrap; will-change: transform; }
+  .npn { font: 700 12px/1.1 system-ui, sans-serif; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+  .np.tgt .npn { font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+  .npb { width: 64px; height: 6px; margin: 3px auto 0; background: rgba(0,0,0,0.65); border: 1px solid rgba(0,0,0,0.8); border-radius: 2px; }
+  .npf { height: 100%; background: #d03a2a; border-radius: 1px; }
+  .figlabel { font: 700 13px/1.2 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 3px #000; background: rgba(0,0,0,0.45); padding: 2px 6px; border-radius: 4px; }
+  .ft { position: absolute; left: 0; top: 0; font: 800 18px/1 system-ui, sans-serif; text-shadow: 0 2px 2px #000, 0 0 4px #000; white-space: nowrap; }
+  .ft.dmg { color: #fff; } .ft.crit { color: #ffe14a; font-size: 26px; } .ft.hurt { color: #ff5a4a; } .ft.heal { color: #5fff7a; }
+  .ft.xp { color: #c58aff; font-size: 15px; } .ft.other { color: #cfcfcf; font-size: 14px; }
+  .bubble { position: absolute; left: 0; top: 0; max-width: 220px; white-space: normal; background: rgba(255,250,235,0.95); color: #2a1f12; padding: 5px 9px; border-radius: 10px; font: 600 13px/1.25 system-ui, sans-serif; box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+
+  /* ---- character creation ---- */
+  #create { position: fixed; inset: 0; z-index: 5; pointer-events: none; display: flex; }
+  #create .panel { pointer-events: auto; width: min(440px, 46vw); height: 100%; overflow-y: auto; padding: 22px 22px 28px; background: linear-gradient(90deg, rgba(14,10,7,0.94), rgba(14,10,7,0.86) 85%, rgba(14,10,7,0)); touch-action: pan-y; }
+  .logo { font-family: Cinzel, Georgia, serif; font-weight: 800; font-size: 34px; line-height: 1.02; color: var(--gold); text-shadow: 0 2px 0 #3a2a10, 0 0 18px rgba(232,180,80,0.35); margin: 0 0 4px; }
+  .logo span { display: block; font-size: 17px; letter-spacing: 0.3em; color: #c9b07a; }
+  .net { font-size: 12.5px; color: var(--dim); margin: 6px 0 14px; } .net.online { color: #8fe08a; } .net.mock { color: #ffd76a; }
+  h3 { font-family: Cinzel, Georgia, serif; font-size: 14px; color: var(--gold); margin: 16px 0 8px; letter-spacing: 0.06em; }
+  .card { border: 1px solid var(--edge); background: rgba(40,30,18,0.7); border-radius: 10px; padding: 12px; }
+  #cont .card { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+  #contName { font-weight: 700; }
+  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sideb { padding: 12px 8px; border-radius: 10px; border: 2px solid #4a3a22; background: rgba(30,22,14,0.9); font-family: Cinzel, Georgia, serif; font-weight: 800; font-size: 14px; }
+  .sideb[data-side=good].on { border-color: #4a8fe0; background: rgba(40,70,120,0.55); }
+  .sideb[data-side=dark].on { border-color: #a04ae6; background: rgba(80,30,110,0.55); }
+  #races { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .rc { padding: 8px 6px; border-radius: 8px; border: 1px solid #4a3a22; background: rgba(30,22,14,0.9); text-align: left; min-height: 48px; }
+  .rc.on { border-color: var(--gold); background: rgba(90,70,30,0.6); box-shadow: inset 0 0 0 1px var(--gold); }
+  .rcn { font-weight: 700; font-size: 13px; } .rcc { font-size: 11.5px; color: var(--dim); }
+  #raceinfo { font-size: 13px; color: #e2d6bc; margin-top: 8px; min-height: 36px; }
+  #classes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .cc { padding: 9px 7px; border-radius: 8px; border: 1px solid #4a3a22; background: rgba(30,22,14,0.9); text-align: left; }
+  .cc.on { border-color: var(--cc); box-shadow: inset 0 0 0 1px var(--cc); background: rgba(60,45,25,0.7); }
+  .ccn { font-weight: 800; color: var(--cc); } .cct { font-size: 11.5px; color: var(--dim); margin-top: 2px; }
+  .namerow { display: flex; gap: 8px; }
+  #cname { flex: 1; min-width: 0; font: 700 16px system-ui, sans-serif; padding: 11px 12px; border-radius: 8px; border: 1px solid var(--edge); background: #1a130c; color: var(--ink); user-select: text; -webkit-user-select: text; }
+  .btn { padding: 11px 14px; border-radius: 8px; border: 1px solid var(--edge); background: #3a2a18; font-weight: 700; }
+  .big { width: 100%; margin-top: 16px; padding: 15px; border-radius: 10px; border: 2px solid #e8cf8f; background: linear-gradient(#8a5a1a, #5a3a10); font-family: Cinzel, Georgia, serif; font-weight: 800; font-size: 18px; color: #fff3d6; text-shadow: 0 1px 2px #000; }
+  #newwarn { color: #ffb3a8; font-size: 12.5px; margin-top: 8px; }
+  .ctrl { font-size: 12px; color: var(--dim); margin-top: 14px; }
+
+  /* ---- the HUD ---- */
+  #hud { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+  #hud > * { pointer-events: auto; }
+  .frame { position: absolute; top: 10px; background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; padding: 8px 10px 9px; width: 250px; }
+  #pf { left: 10px; } #tf { left: 270px; }
+  .fhead { display: flex; align-items: baseline; gap: 8px; }
+  .lv { font: 800 13px system-ui, sans-serif; color: #ffe14a; min-width: 20px; }
+  .fname { font-weight: 800; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+  .fsub { font-size: 11.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { position: relative; height: 15px; margin-top: 5px; background: rgba(0,0,0,0.55); border-radius: 4px; overflow: hidden; border: 1px solid rgba(0,0,0,0.7); }
+  .bar.thin { height: 11px; }
+  .fill { height: 100%; background: var(--hp); transition: width 0.12s linear; }
+  .fill.res.mana { background: #3a7be0; } .fill.res.rage { background: #d03a2a; } .fill.res.focus { background: #e0a03a; }
+  .fill.enemy { background: #d03a2a; }
+  .bt { position: absolute; inset: 0; text-align: center; font: 700 11px/15px system-ui, sans-serif; text-shadow: 0 1px 2px #000; }
+  .bar.thin .bt { line-height: 11px; font-size: 10px; }
+  #mmwrap { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  #minimap { width: 120px; height: 120px; border-radius: 50%; }
+  #zone { font-family: Cinzel, Georgia, serif; font-weight: 800; font-size: 12.5px; color: var(--gold); text-shadow: 0 1px 2px #000; text-align: center; max-width: 150px; }
+  #online, #gold { font-size: 11.5px; color: var(--dim); text-shadow: 0 1px 2px #000; }
+  #gold { color: #ffd76a; }
+  #sidebtns { position: absolute; right: 10px; top: 210px; display: flex; flex-direction: column; gap: 8px; }
+  .ib { width: 46px; height: 46px; border-radius: 12px; border: 1px solid var(--edge); background: var(--panel); display: grid; place-items: center; font: 800 11px system-ui, sans-serif; color: var(--gold); }
+  .ib svg { width: 24px; height: 24px; }
+  .ib.off { opacity: 0.5; }
+  #actions { position: absolute; right: 14px; bottom: 26px; display: grid; grid-template-columns: repeat(2, 68px); gap: 10px; }
+  .ab { position: relative; width: 68px; height: 68px; border-radius: 14px; border: 2px solid #c9a55a; background-size: cover; background-position: center; box-shadow: 0 3px 8px rgba(0,0,0,0.5); overflow: hidden; padding: 0; }
+  .ab .abcd { position: absolute; inset: 0; border-radius: 12px; }
+  .ab .abk { position: absolute; left: 5px; top: 3px; font: 800 12px system-ui, sans-serif; text-shadow: 0 1px 2px #000; }
+  .ab .abc { position: absolute; right: 5px; bottom: 3px; font: 800 11px system-ui, sans-serif; color: #cfe3ff; text-shadow: 0 1px 2px #000; }
+  .ab .abl { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,0.7); font: 800 13px system-ui, sans-serif; color: #ccc; }
+  .ab.nores { filter: saturate(0.25) brightness(0.7); }
+  .ab:active { transform: scale(0.94); }
+  #targetbtn { position: absolute; right: 172px; bottom: 30px; width: 54px; height: 54px; border-radius: 50%; }
+  #xpbar { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: rgba(0,0,0,0.7); border-top: 1px solid #3a2a18; }
+  #xpfill { height: 100%; background: linear-gradient(90deg, #7a3ad0, #b46aff); }
+  #xptext { position: absolute; inset: 0; text-align: center; font: 700 10px/12px system-ui, sans-serif; text-shadow: 0 1px 2px #000; }
+  #castbar { position: absolute; left: 50%; bottom: 120px; width: min(300px, 60vw); transform: translateX(-50%); }
+  #castbar .fill { background: linear-gradient(90deg, #e0a03a, #ffe08a); transition: none; }
+  #chatarea { position: absolute; left: 10px; bottom: 22px; width: min(360px, 40vw); pointer-events: none; }
+  #chatlog { max-height: 150px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; font: 600 12.5px/1.3 system-ui, sans-serif; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+  .cl { transition: opacity 1s; } .cl.old { opacity: 0.25; } .cn { font-weight: 800; }
+  #chatbox { display: none; gap: 6px; margin-top: 6px; pointer-events: auto; }
+  #chatbox.open { display: flex; }
+  #chatin { flex: 1; min-width: 0; font: 600 16px system-ui, sans-serif; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--edge); background: rgba(20,15,10,0.92); color: var(--ink); user-select: text; -webkit-user-select: text; }
+  #toasts { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; width: 92vw; }
+  .toast { font: 700 14px system-ui, sans-serif; text-shadow: 0 1px 2px #000, 0 0 4px #000; transition: opacity 0.6s; text-align: center; }
+  .toast.fade { opacity: 0; }
+  #banner { position: absolute; left: 0; right: 0; top: 30%; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.5s; }
+  #banner.show { opacity: 1; }
+  #bannerT { font-family: Cinzel, Georgia, serif; font-weight: 800; font-size: 34px; text-shadow: 0 2px 0 #2a1a08, 0 0 14px rgba(0,0,0,0.7); }
+  #bannerS { font-size: 15px; font-weight: 700; color: #f3ead6; text-shadow: 0 1px 3px #000; margin-top: 2px; }
+  #hint { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 8px 12px; font-weight: 700; font-size: 13.5px; color: #ffe9a8; max-width: 80vw; text-align: center; pointer-events: none; }
+  #death { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); text-align: center; background: rgba(20,6,4,0.88); border: 1px solid #8a2a1a; border-radius: 14px; padding: 18px 22px; }
+  #death .t { font-family: Cinzel, Georgia, serif; font-weight: 800; font-size: 28px; color: #ff6a5a; }
+  #release { margin-top: 10px; }
+  #release:disabled { opacity: 0.55; }
+  #joy { position: fixed; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 2px solid rgba(255,240,210,0.45); background: rgba(0,0,0,0.18); pointer-events: none; z-index: 4; display: none; }
+  #joyk { position: absolute; left: 34px; top: 34px; width: 52px; height: 52px; border-radius: 50%; background: rgba(232,207,143,0.55); }
+  #pause { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; background: rgba(0,0,0,0.55); font-family: Cinzel, Georgia, serif; font-weight: 800; font-size: 36px; color: var(--gold); }
+
+  /* ---- gear and bag ---- */
+  #gear { position: fixed; z-index: 7; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 94vw); max-height: 90vh; overflow-y: auto; background: rgba(22,16,10,0.97); border: 2px solid var(--edge); border-radius: 14px; padding: 14px; touch-action: pan-y; }
+  .ghead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  #gTitle { font-family: Cinzel, Georgia, serif; font-weight: 800; color: var(--gold); font-size: 15px; }
+  #gTrait, #gStats { font-size: 12.5px; color: var(--dim); margin-top: 4px; }
+  #gEquip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  #gBag { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+  .slot { min-height: 54px; border-radius: 8px; border: 1px solid #4a3a22; background: #1a130c; padding: 6px; text-align: left; }
+  .sn { font-weight: 700; font-size: 12px; line-height: 1.2; } .sn.empty { color: #6a5a40; font-weight: 600; } .ss { font-size: 11px; color: var(--dim); margin-top: 2px; }
+  #tip { position: fixed; z-index: 8; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(320px, 86vw); background: rgba(10,8,6,0.98); border: 2px solid var(--edge); border-radius: 12px; padding: 14px; }
+  #tipName { font-weight: 800; font-size: 16px; } #tipSub { font-size: 12px; color: var(--dim); margin: 2px 0 8px; }
+  #tipLines div { font-size: 13.5px; color: #5fff7a; } #tipCmp { font-size: 12.5px; margin-top: 8px; }
+  .tipb { display: flex; gap: 8px; margin-top: 12px; } .tipb .btn { flex: 1; }
+
+  /* ---- phones ---- */
+  @media (max-width: 760px) {
+    .frame { width: calc(50vw - 15px); padding: 6px 8px 7px; }
+    #tf { left: calc(50vw + 5px); }
+    #mmwrap { top: 104px; } #minimap { width: 92px; height: 92px; }
+    #sidebtns { top: 236px; }
+    #toasts { top: 118px; }
+    #chatarea { bottom: 270px; width: 56vw; } #chatlog { max-height: 96px; font-size: 11.5px; }
+    #castbar { bottom: 200px; }
+    #bannerT { font-size: 26px; }
+    #hint { bottom: 178px; }
+    #actions { grid-template-columns: repeat(2, 62px); gap: 9px; bottom: 26px; right: 12px; }
+    .ab { width: 62px; height: 62px; }
+    #targetbtn { right: 158px; bottom: 34px; }
+  }
+  @media (max-width: 760px), (max-height: 520px) {
+    #create { flex-direction: column; justify-content: flex-end; }
+    #create .panel { width: 100%; height: auto; max-height: 64vh; background: linear-gradient(0deg, rgba(14,10,7,0.96), rgba(14,10,7,0.9) 88%, rgba(14,10,7,0.55)); border-top: 1px solid var(--edge); padding: 14px 14px 22px; }
+    .logo { font-size: 24px; } .logo span { font-size: 13px; display: inline; letter-spacing: 0.15em; margin-left: 6px; }
+    h3 { margin: 10px 0 6px; }
+  }
+  @media (max-height: 520px) and (min-width: 761px) {
+    #create { flex-direction: row; } #create .panel { width: 52vw; max-height: 100vh; height: 100%; }
+    .frame { width: 220px; } #tf { left: 240px; } #minimap { width: 90px; height: 90px; } #sidebtns { top: 150px; }
+    #actions { bottom: 18px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="labels"></div>
+
+<div id="create">
+  <div class="panel">
+    <div class="logo">Mythical Empires <span>Online</span></div>
+    <div id="netstatus" class="net"></div>
+    <div id="cont" class="hidden"><div class="card"><div><div class="fsub">Your character</div><div id="contName"></div></div><button id="continue" class="btn">Continue</button></div></div>
+    <h3>Choose your side</h3>
+    <div class="sides"><button class="sideb" data-side="good">The Good Realms</button><button class="sideb" data-side="dark">The Dark Realms</button></div>
+    <h3>Race</h3>
+    <div id="races"></div>
+    <div id="raceinfo"></div>
+    <h3>Class</h3>
+    <div id="classes"></div>
+    <h3>Name</h3>
+    <div class="namerow"><input id="cname" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Character name"><button id="dice" class="btn">Random</button></div>
+    <div id="newwarn" class="hidden">This replaces your saved character. Tap Enter World again to confirm.</div>
+    <button id="enter" class="big">Enter World</button>
+    <div class="ctrl">Phone: left thumb moves, drag on the right to look, tap a monster to attack.<br>Computer: WASD to move, drag to look, Tab to target, 1 to 4 for abilities, Enter to chat, B for gear.</div>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="pf" class="frame">
+    <div class="fhead"><span class="lv" id="pfLv">1</span><span class="fname" id="pfName"></span></div>
+    <div class="fsub" id="pfSub"></div>
+    <div class="bar"><div class="fill" id="pfHp"></div><div class="bt" id="pfHpT"></div></div>
+    <div class="bar thin"><div class="fill res" id="pfRes"></div><div class="bt" id="pfResT"></div></div>
+  </div>
+  <div id="tf" class="frame hidden">
+    <div class="fhead"><span class="lv" id="tfLv"></span><span class="fname" id="tfName"></span></div>
+    <div class="fsub" id="tfSub"></div>
+    <div class="bar"><div class="fill enemy" id="tfHp"></div><div class="bt" id="tfHpT"></div></div>
+  </div>
+  <div id="mmwrap"><canvas id="minimap" width="240" height="240"></canvas><div id="zone"></div><div id="online"></div><div id="gold"></div></div>
+  <div id="sidebtns">
+    <button id="gearbtn" class="ib" aria-label="Gear and bag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></button>
+    <button id="chatbtn" class="ib" aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4V5z"/></svg></button>
+    <button id="mutebtn" class="ib" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4V9z"/><path d="M16 9c1.5 1.5 1.5 4.5 0 6"/></svg></button>
+  </div>
+  <div id="chatarea"><div id="chatlog"></div><div id="chatbox"><input id="chatin" maxlength="120" placeholder="Say something" autocomplete="off" aria-label="Chat message"><button id="chatsend" class="btn">Send</button></div></div>
+  <div id="castbar" class="hidden"><div class="bar"><div class="fill" id="castfill"></div><div class="bt" id="casttext"></div></div></div>
+  <button id="targetbtn" class="ib" aria-label="Target nearest monster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
+  <div id="actions"></div>
+  <div id="toasts"></div>
+  <div id="banner"><div id="bannerT"></div><div id="bannerS"></div></div>
+  <div id="hint" class="hidden">Wolves roam outside the gates, under the yellow marker. Tap one to attack.</div>
+  <div id="death" class="hidden"><div class="t">You have died</div><button id="release" class="big">Rise</button></div>
+  <div id="xpbar"><div id="xpfill"></div><div id="xptext"></div></div>
+</div>
+<div id="joy"><div id="joyk"></div></div>
+<div id="pause" class="hidden">Paused</div>
+
+<div id="gear" class="hidden">
+  <div class="ghead"><div id="gTitle"></div><button id="gClose" class="btn">Close</button></div>
+  <div id="gTrait"></div>
+  <div id="gStats"></div>
+  <h3>Equipped</h3>
+  <div id="gEquip"></div>
+  <h3 id="gBagN">Bag</h3>
+  <div id="gBag"></div>
+</div>
+<div id="tip" class="hidden">
+  <div id="tipName"></div><div id="tipSub"></div><div id="tipLines"></div><div id="tipCmp"></div>
+  <div class="tipb"><button id="tipEquip" class="btn">Equip</button><button id="tipSell" class="btn">Sell</button><button id="tipClose" class="btn">Close</button></div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="js/online-config.js"></script>
+<script src="config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/net.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
