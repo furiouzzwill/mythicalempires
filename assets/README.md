@@ -70,6 +70,7 @@ When a model comes from a concept image, give the image the same name and put it
 Models, textures, audio and video in this folder are stored with Git LFS
 (see `.gitattributes` at the repo root), which keeps the repo fast to clone.
 Git for Windows already includes Git LFS; run `git lfs install` once on a new computer.
+Concept art in `concept/` is the exception: those images are small, so they stay in normal Git.
 
 ## Credits
 
