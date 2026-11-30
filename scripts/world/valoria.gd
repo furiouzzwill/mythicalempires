@@ -32,6 +32,7 @@ const VIEWS := {
 	"tower_close": [Vector3(-28.5, 0, 39.0), 0.3, 0.12, 2.0],   # a wall tower up close
 	"wall_close": [Vector3(-24.0, 0, 38.0), 0.16, 0.1, 1.6],    # a plain wall section up close
 	"gate_inside": [Vector3(0.0, 0, 17.0), 3.14, 0.05, 4.0],    # the south gate from inside the city
+	"banner": [Vector3(-4.2, 0, 5.0), 0.34, 0.2, 2.6],          # a banner pole at the square's south edge
 }
 
 ## The buildings you can walk into: where they stand and which way their door faces.
