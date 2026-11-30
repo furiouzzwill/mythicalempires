@@ -1,8 +1,8 @@
 # Mythical Empires: source assets
 
-Every 3D model, texture, sound and piece of concept art for Mythical Empires starts here.
-The Unreal 5.8 project imports from this folder. Keep Unreal's own `.uasset` and `.umap`
-files in the Unreal project, not here.
+Every 3D model, texture, sound and piece of concept art for Mythical Empires lives here.
+The game is a Godot 4.7 project at the repo root, so Godot imports straight from this
+folder: drop a file in, and the editor picks it up.
 
 ## Where things go
 
@@ -22,7 +22,10 @@ assets/
     nature/             trees, rocks, bushes, grass, cliffs
   textures/             tiling ground, stone, wood and metal materials
   vfx/                  spell and hit textures, flipbooks, glows
-  ui/                   ability icons, item icons, portraits, frames
+  ui/
+    icons/              class icons (made by tools/make_class_icons.py)
+    portraits/          character-creator portraits (made by tools/make_portraits.py)
+  fonts/                Cinzel, Cinzel Decorative and Alegreya Sans (all SIL Open Font License)
   audio/                sound effects and music
 ```
 
@@ -31,9 +34,9 @@ assets/
 Lowercase words joined with dashes, then a variant and a version number:
 
 ```
-grey-wolf_base_v01.fbx
-high-elf_male_v02.fbx
-valoria_tower_v01.fbx
+grey-wolf_base_v01.glb
+high-elf_male_v02.glb
+valoria_tower_v01.glb
 fireball_impact_v01.png
 ```
 
@@ -44,8 +47,7 @@ When a model comes from a concept image, give the image the same name and put it
 
 | What | Format |
 |------|--------|
-| Models for Unreal (static or rigged) | `.fbx` |
-| Models for the browser version | `.glb` |
+| Models (static or rigged) | `.glb`, Godot's favourite 3D format |
 | Textures and icons | `.png` (`.tga` or `.exr` if a tool needs it) |
 | Sounds | `.wav` (music can be `.ogg`) |
 
@@ -63,14 +65,26 @@ When a model comes from a concept image, give the image the same name and put it
 | Props | 500–5k |
 | Buildings | 5k–20k |
 
-4. Download as `.fbx` for Unreal and drop it in the matching folder.
+4. Download as `.glb` and drop it in the matching folder.
+
+Player race models are found by name, so the character creator shows them as soon as
+they're in place: `characters/<side>/<race>/<race>_<sex>_v01.glb`, for example
+`characters/good/valorian/valorian_male_v01.glb`. The highest version number wins.
+
+## Concept art to portraits and icons
+
+The character creator shows concept art until a race has its 3D model. After adding
+character concept art named `<race>_<sex>_v01_front.png` (and `_back.png`) to `concept/`,
+run `python3 tools/make_portraits.py` from the repo root to cut the character out of its
+grey background. `python3 tools/make_class_icons.py` rebuilds the class icons from the
+weapon art.
 
 ## Big files
 
 Models, textures, audio and video in this folder are stored with Git LFS
 (see `.gitattributes` at the repo root), which keeps the repo fast to clone.
 Git for Windows already includes Git LFS; run `git lfs install` once on a new computer.
-Concept art in `concept/` is the exception: those images are small, so they stay in normal Git.
+Concept art in `concept/` and the small images in `ui/` are the exception: they stay in normal Git.
 
 ## Credits
 

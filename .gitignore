@@ -1,0 +1,17 @@
+# Godot's local cache and editor state
+.godot/
+*.translation
+
+# Builds
+/build/
+/export/
+*.pck
+*.exe
+*.x86_64
+
+# OS clutter
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
