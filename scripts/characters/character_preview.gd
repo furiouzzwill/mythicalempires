@@ -227,9 +227,25 @@ func _show_3d(node: Node3D) -> void:
 	_picture.visible = false
 	_view_box.visible = true
 	_turn_button.disabled = false
+	_play_idle(node)
+
+
+## Rigged models from Meshy come with clips like Idle, Walking and Running: loop the idle
+## (or the first clip if there's no idle) so the character stands naturally, arms down.
+func _play_idle(node: Node) -> void:
 	var anim := node.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	if anim and anim.get_animation_list().size() > 0:
-		anim.play(anim.get_animation_list()[0])
+	if anim == null:
+		return
+	var names := anim.get_animation_list()
+	if names.is_empty():
+		return
+	var pick: String = names[0]
+	for n in names:
+		if "idle" in String(n).to_lower():
+			pick = n
+			break
+	anim.get_animation(pick).loop_mode = Animation.LOOP_LINEAR
+	anim.play(pick)
 
 
 ## Height of everything visible under a node, from its meshes' bounds.
