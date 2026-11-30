@@ -143,32 +143,41 @@ func _normal_at(c: int, r: int) -> Vector3:
 
 ## A flat-topped strip that follows the ground, for roads and lanes.
 ## points: centre line as Vector2(x, z); width in metres.
-func ribbon(points: PackedVector2Array, width: float, material: Material, lift: float = 0.12) -> MeshInstance3D:
+func ribbon(points: PackedVector2Array, width: float, material: Material, lift: float = 0.05) -> MeshInstance3D:
+	# Resample to about 1 m along and across, so the strip hugs the ground instead of
+	# bridging over dips and bumps, then give it collision so feet land on the road itself.
+	var path := PackedVector2Array()
+	for i in points.size() - 1:
+		var n := maxi(1, ceili(points[i].distance_to(points[i + 1])))
+		for k in n:
+			path.append(points[i].lerp(points[i + 1], float(k) / n))
+	path.append(points[points.size() - 1])
+	var across := maxi(2, ceili(width) + 1)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in points.size():
-		var p := points[i]
-		var a := points[maxi(i - 1, 0)]
-		var b := points[mini(i + 1, points.size() - 1)]
-		var dir := (b - a).normalized()
-		var side := Vector2(-dir.y, dir.x) * (width * 0.5)
-		for s in [-1.0, 1.0]:
-			var q: Vector2 = p + side * s
+	for i in path.size():
+		var p := path[i]
+		var dir := (path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]).normalized()
+		var side := Vector2(-dir.y, dir.x) * width
+		for j in across:
+			var q: Vector2 = p + side * (float(j) / (across - 1) - 0.5)
 			st.set_normal(Vector3.UP)
 			st.set_uv(q)
 			st.add_vertex(Vector3(q.x, height(q.x, q.y) + lift, q.y))
-	for i in points.size() - 1:
-		var k := i * 2
-		st.add_index(k)
-		st.add_index(k + 2)
-		st.add_index(k + 1)
-		st.add_index(k + 1)
-		st.add_index(k + 2)
-		st.add_index(k + 3)
+	for i in path.size() - 1:
+		for j in across - 1:
+			var k := i * across + j
+			st.add_index(k)
+			st.add_index(k + across)
+			st.add_index(k + 1)
+			st.add_index(k + 1)
+			st.add_index(k + across)
+			st.add_index(k + across + 1)
 	st.generate_normals()
 	st.generate_tangents()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = material
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.create_trimesh_collision()
 	return mi

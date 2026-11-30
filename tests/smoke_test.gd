@@ -77,5 +77,13 @@ func _world() -> void:
 	Input.action_release("move_right")
 	moved = player.global_position - start
 	check(moved.x > 3.0, "D strafes right (moved %s)" % moved)
+	# standing on the field road and the royal road, feet should be on the road surface
+	for spot in [Vector2(ValoriaTerrain.road_x(98), 98), Vector2(0, -140)]:
+		player.global_position = Vector3(spot.x, world.terrain.height(spot.x, spot.y) + 1.5, spot.y)
+		player.velocity = Vector3.ZERO
+		for i in 40:
+			await physics_frame
+		var gap: float = player.global_position.y - (world.terrain.height(spot.x, spot.y) + 0.05)
+		check(player.is_on_floor() and absf(gap) < 0.03, "feet on the road at %s (gap %.3f m)" % [spot, gap])
 	world.queue_free()
 	await process_frame

@@ -19,6 +19,8 @@ const VIEWS := {
 	"gate": [Vector3(4, 0, 58), 0.05, -0.12, 7.0],
 	"fields": [Vector3(30, 0, 120), -0.45, -0.1, 7.0],
 	"castle": [Vector3(12, 0, -132), 0.17, 0.2, 8.0],
+	"road": [Vector3(11.8, 0, 98), 0.0, -0.04, 8.5],  # where the walkthrough ends
+	"feet": [Vector3(11.8, 0, 98), 0.6, -0.08, 3.2],
 }
 
 var terrain: ValoriaTerrain
@@ -189,9 +191,9 @@ func _build_roads() -> void:
 	while z <= 440.0:
 		field.append(Vector2(ValoriaTerrain.road_x(z), z))
 		z += 3.0
-	add_child(terrain.ribbon(field, 6.5, dirt, 0.12))
-	add_child(terrain.ribbon(_line(ValoriaTerrain.road_x(112), 112, 38, 112), 3.5, dirt, 0.12))  # farm track
-	add_child(terrain.ribbon(_line(0, -186, 0, -84, 2.0), 7.0, cobble, 0.12))  # royal road up the hill
+	add_child(terrain.ribbon(field, 6.5, dirt, 0.05))
+	add_child(terrain.ribbon(_line(ValoriaTerrain.road_x(112) + 3.0, 112, 38, 112), 3.5, dirt, 0.07))  # farm track
+	add_child(terrain.ribbon(_line(0, -186, 0, -84, 2.0), 7.0, cobble, 0.05))  # royal road up the hill
 
 
 # ---------------------------------------------------------------- walls and gates
