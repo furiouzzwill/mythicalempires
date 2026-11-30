@@ -28,6 +28,7 @@ const VIEWS := {
 	"sacks": [Vector3(12.2, 0, -3.2), -0.86, -0.34, 1.5],    # grain sacks in the market square
 	"store_sacks": [Vector3(12.4, 0, 7.4), 0.45, -0.3, 1.6],  # sacks inside the general store
 	"south_wall": [Vector3(-17.0, 0, 47.0), 0.12, 0.08, 3.0],  # a banner section of the south wall from the fields
+	"walls_wide": [Vector3(-30.0, 0, 72.0), 0.38, 0.05, 4.0],   # the south wall and gate from further out
 }
 
 ## The buildings you can walk into: where they stand and which way their door faces.
