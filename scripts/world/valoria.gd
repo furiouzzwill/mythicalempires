@@ -23,16 +23,27 @@ const VIEWS := {
 	"feet": [Vector3(11.8, 0, 98), 0.6, -0.08, 3.2],
 }
 
+## The buildings you can walk into: where they stand and which way their door faces.
+const ENTERABLE := {
+	"blacksmith": [Vector3(-12.5, 0, 24.0), 90.0],      # just inside the south gate
+	"general_store": [Vector3(12.5, 0, 8.0), -90.0],    # across the main street
+	"tavern": [Vector3(-31.5, 0, -16.5), 90.0],         # on the market square
+}
+const THRONE_ROOM := "res://scenes/throne_room.tscn"
+
 var terrain: ValoriaTerrain
 var player: Player
 var hud: WorldHud
+## Each enterable building's named spots in world space (door_out, door_in, ...).
+var buildings := {}
 var _scenes := {}
 var _shapes := {}
 var _rng := RandomNumberGenerator.new()
 var _zone := ""
-var _demo: Array = []
-var _demo_i := 0
-var _demo_t := 0.0
+var _env: Environment
+var _indoor := 0
+var _returned := false
+var _name_tag: Label3D
 
 
 func _ready() -> void:
@@ -43,6 +54,7 @@ func _ready() -> void:
 	_build_roads()
 	_build_walls()
 	_build_town()
+	_build_enterables()
 	_build_square()
 	_build_castle_hill()
 	_build_fields()
@@ -131,6 +143,7 @@ func _build_environment() -> void:
 	env.ssao_intensity = 1.4
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.08
+	_env = env
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -231,9 +244,11 @@ func _build_town() -> void:
 		for z in street_z:
 			if z == 16.0 or z == -46.0:
 				continue  # cross streets
-			_house(s * 12.0, z, toward_street, true)
+			if not ((s < 0 and z == 24.0) or (s > 0 and z == 8.0)):  # the smithy and the store
+				_house(s * 12.0, z, toward_street, true)
 			_house(s * 21.0, z, away)
-		for z in [-6.0, -15.0, -24.0]:  # facing onto the square
+		# facing onto the square (the tavern takes the middle of the west side)
+		for z in ([-6.0, -27.0] if s < 0 else [-6.0, -15.0, -24.0]):
 			_house(s * 30.0, z, toward_street, true)
 		for z in full_z:
 			if z == 16.0 or z == -48.0:
@@ -260,7 +275,8 @@ func _build_town() -> void:
 			place("lamp_post", Vector3(s * 6.3, 0, z), 0)
 	for s in [-1.0, 1.0]:
 		place("banner_pole", Vector3(s * 6.5, 0, 28.0), 0)
-		place("cart", Vector3(s * 8.0, 0, 21.0), 70.0 * s)
+		if s > 0:
+			place("cart", Vector3(s * 8.0, 0, 21.0), 70.0 * s)
 		place("barrel", Vector3(s * 7.8, 0, 11.5), 0)
 		place("crate", Vector3(s * 8.2, 0, 12.6), 20)
 
@@ -284,6 +300,51 @@ func _build_square() -> void:
 	place("barrel", Vector3(3.2, 0, -12.0), 0)
 
 
+# ---------------------------------------------------------------- buildings you can enter
+
+func _build_enterables() -> void:
+	for asset in ENTERABLE:
+		var spec: Array = ENTERABLE[asset]
+		var inst := place(asset, spec[0], spec[1])
+		var m := KitBuilding.meta(asset)
+		KitBuilding.add_lights(self, inst.transform, m)
+		KitBuilding.add_indoor_areas(self, inst.transform, m, _on_indoor_enter.bind(m), _on_indoor_exit)
+		buildings[asset] = KitBuilding.points(inst.transform, m)
+
+
+func _on_indoor_enter(body: Node3D, m: Dictionary) -> void:
+	if body != player:
+		return
+	_indoor += 1
+	if _indoor == 1:
+		_set_indoor(true)
+		if hud:
+			hud.show_zone(m.get("title", ""), m.get("sub", ""))
+
+
+func _on_indoor_exit(body: Node3D) -> void:
+	if body != player:
+		return
+	_indoor = maxi(0, _indoor - 1)
+	if _indoor == 0:
+		_set_indoor(false)
+
+
+## Indoors the sky's light dims and the camera stays close, so rooms are lit by their own
+## fires and lanterns and the camera doesn't fight the walls.
+func _set_indoor(inside: bool) -> void:
+	player.max_distance = 3.6 if inside else 16.0
+	var t := create_tween().set_parallel()
+	t.tween_property(_env, "ambient_light_energy", 0.07 if inside else 0.6, 0.6)
+	t.tween_property(_env, "tonemap_exposure", 1.12 if inside else 1.05, 0.6)
+	if _name_tag:
+		_name_tag.visible = not inside  # too big this close up
+
+
+func is_indoors() -> bool:
+	return _indoor > 0
+
+
 # ---------------------------------------------------------------- the castle hill
 
 func _build_castle_hill() -> void:
@@ -291,6 +352,9 @@ func _build_castle_hill() -> void:
 	for p in [Vector2(-34, -230), Vector2(34, -230), Vector2(-34, -178), Vector2(34, -178), Vector2(0, -205)]:
 		base = minf(base, terrain.height(p.x, p.y))
 	place("castle", Vector3(0, base - 0.5, -207), 0)
+	# walking into the castle gate takes you to the throne room
+	var door_y := terrain.height(0, -177.5)
+	KitBuilding.trigger(self, Vector3(0, door_y + 1.5, -177.4), Vector3(7, 6, 2.6), _on_castle_door)
 	for i in 120:
 		var x := _rng.randf_range(-170, 170)
 		var z := _rng.randf_range(-320, -95)
@@ -298,6 +362,11 @@ func _build_castle_hill() -> void:
 			continue
 		var kind := "pine_%s" % ["a", "b"][_rng.randi() % 2] if _rng.randf() < 0.55 else "oak_%s" % ["a", "b", "c"][_rng.randi() % 3]
 		place_on_ground(kind, x, z, _rng.randf_range(0, 360), _rng.randf_range(0.8, 1.25), "trunk", 0.3)
+
+
+func _on_castle_door(body: Node3D) -> void:
+	if body == player and not GameState.is_travelling():
+		GameState.travel(THRONE_ROOM)
 
 
 # ---------------------------------------------------------------- Valorian Fields
@@ -449,6 +518,13 @@ func _build_bounds() -> void:
 func _spawn_player() -> void:
 	player = Player.new()
 	player.position = Vector3(0, 0.1, 18)
+	var yaw := 0.0
+	if GameState.spawn.has("pos"):  # coming back out of somewhere, e.g. the castle
+		var sp: Vector3 = GameState.spawn.pos
+		player.position = Vector3(sp.x, terrain.height(sp.x, sp.z) + 0.3, sp.z)
+		yaw = float(GameState.spawn.get("yaw", 0.0))
+		GameState.spawn = {}
+		_returned = true
 	add_child(player)
 	player.set_model(GameState.build_body(GameState.current()))
 	var label := Label3D.new()
@@ -462,7 +538,8 @@ func _spawn_player() -> void:
 	label.position.y = 2.0
 	label.no_depth_test = false
 	player.add_child(label)
-	player.face(0.0)
+	_name_tag = label
+	player.face(yaw)
 
 
 func _process(_delta: float) -> void:
@@ -486,8 +563,6 @@ func _process(_delta: float) -> void:
 			hud.show_zone(zone, sub)
 	if p.y < -30.0:
 		player.global_position = Vector3(0, 1, 18)
-	if not _demo.is_empty():
-		_run_demo()
 
 
 # ---------------------------------------------------------------- test hooks and the demo walk
@@ -503,6 +578,16 @@ func _arg(key: String) -> String:
 
 func _apply_test_args() -> void:
 	var view := _arg("view")
+	if view.begins_with("in:"):  # in:<building>:<spot>:<look-at spot>, e.g. in:tavern:fire:fire_look
+		var bits := view.split(":")
+		var spots: Dictionary = buildings.get(bits[1], {})
+		if spots.has(bits[2]) and spots.has(bits[3]):
+			var at: Vector3 = spots[bits[2]]
+			var to: Vector3 = spots[bits[3]] - at
+			player.global_position = at + Vector3(0, 0.2, 0)
+			player.face(atan2(-to.x, -to.z))
+			player.cam_pitch = -0.22
+			player.cam_distance = 3.6
 	if VIEWS.has(view):
 		var v: Array = VIEWS[view]
 		var pos: Vector3 = v[0]
@@ -510,8 +595,11 @@ func _apply_test_args() -> void:
 		player.face(v[1])
 		player.cam_pitch = v[2]
 		player.cam_distance = v[3]
-	if _arg("demo") != "":
-		_start_demo()
+	var demo := _arg("demo")
+	if demo != "":
+		if GameState.demo == "":
+			GameState.demo = "fields" if demo == "yes" else demo
+		_start_demo(GameState.demo + ("_back" if _returned else ""))
 	var shot := _arg("shot")
 	if shot != "":
 		_screenshot(shot)
@@ -525,54 +613,50 @@ func _screenshot(path: String) -> void:
 	get_tree().quit()
 
 
-## A tour for the walkthrough video: up the street to the well, back out of the gate, into
-## the fields, then a look back at the city and the castle.
-func _start_demo() -> void:
+## The walkthrough videos (--demo=fields|interiors|castle). The castle one carries on in the
+## throne room and comes back here as "castle_back".
+func _start_demo(kind: String) -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 	if hud:
 		hud.hide_help()  # keep the video clean
-	player.use_autopilot = true
 	player.cam_distance = 5.2
 	player.cam_pitch = -0.2
-	_demo = [
-		["wait", 2.0], ["go", Vector2(0, -2), 1.0], ["go", Vector2(-6, -12), 1.0], ["go", Vector2(0, -22), 0.35],
-		["go", Vector2(8, -15), 1.0], ["go", Vector2(2, 4), 1.0], ["go", Vector2(0, 30), 1.0],
-		["go", Vector2(0, 48), 1.0], ["go", Vector2(ValoriaTerrain.road_x(80), 80), 1.0],
-		["go", Vector2(ValoriaTerrain.road_x(98), 98), 0.35], ["look", 0.0, 6.5], ["end"],
+	var steps: Array = []
+	match kind:
+		"interiors":
+			steps = _interiors_tour()
+		"castle":
+			player.global_position = Vector3(0, terrain.height(0, -150) + 0.3, -150)
+			player.face(0.0)
+			steps = [["wait", 1.2], ["go", Vector3(0, 0, -178.6), 1.0], ["wait", 30.0]]
+		"castle_back":
+			steps = [["wait", 1.0], ["look", PI, 3.5, -0.12, 7.5], ["end"]]
+		_:
+			steps = [
+				["wait", 2.0], ["go", Vector3(0, 0, -2), 1.0], ["go", Vector3(-6, 0, -12), 1.0],
+				["go", Vector3(0, 0, -22), 0.35], ["go", Vector3(8, 0, -15), 1.0], ["go", Vector3(2, 0, 4), 1.0],
+				["go", Vector3(0, 0, 30), 1.0], ["go", Vector3(0, 0, 48), 1.0],
+				["go", Vector3(ValoriaTerrain.road_x(80), 0, 80), 1.0],
+				["go", Vector3(ValoriaTerrain.road_x(98), 0, 98), 0.35], ["look", 0.0, 6.5, -0.04, 8.5], ["end"],
+			]
+	add_child(DemoPilot.new(player, steps))
+
+
+## In through the smithy's open front, across to the general store, then over the square
+## into the tavern to warm up by the fire.
+func _interiors_tour() -> Array:
+	var smith: Dictionary = buildings.blacksmith
+	var store: Dictionary = buildings.general_store
+	var tav: Dictionary = buildings.tavern
+	player.global_position = Vector3(0, 0.2, 27.0)
+	player.face(0.0)
+	return [
+		["wait", 1.2],
+		["go", smith.door_out, 1.0], ["go", smith.door_in, 0.35], ["go", smith.anvil, 0.35],
+		["face", smith.anvil_look, 2.5], ["go", smith.door_in, 0.35], ["go", smith.door_out, 1.0],
+		["go", store.door_out, 1.0], ["go", store.door_in, 0.35], ["go", store.counter, 0.35],
+		["face", store.counter_look, 2.5], ["go", store.door_in, 0.35], ["go", store.door_out, 1.0],
+		["go", Vector3(4, 0, -2), 1.0], ["go", Vector3(-14, 0, -16.5), 1.0],
+		["go", tav.door_out, 1.0], ["go", tav.door_in, 0.35], ["go", tav.fire, 0.35],
+		["face", tav.fire_look, 3.0], ["go", tav.bar, 0.35], ["face", tav.bar_look, 2.5], ["end"],
 	]
-	_demo_i = 0
-	_demo_t = 0.0
-
-
-func _run_demo() -> void:
-	if _demo_i >= _demo.size():
-		return
-	var step: Array = _demo[_demo_i]
-	var p := player.global_position
-	match step[0]:
-		"go":
-			var target: Vector2 = step[1]
-			var to := Vector3(target.x - p.x, 0, target.y - p.z)
-			if to.length() < 1.2:
-				_demo_i += 1
-				return
-			var dir := to.normalized()
-			player.autopilot = dir * float(step[2])
-			var want := atan2(-dir.x, -dir.z)
-			player.cam_yaw = lerp_angle(player.cam_yaw, want, 0.03)
-		"wait":
-			player.autopilot = Vector3.ZERO
-			_demo_t += get_process_delta_time()
-			if _demo_t > float(step[1]):
-				_demo_t = 0.0
-				_demo_i += 1
-		"look":
-			player.autopilot = Vector3.ZERO
-			_demo_t += get_process_delta_time()
-			player.cam_yaw = lerp_angle(player.cam_yaw, float(step[1]), 0.035)
-			player.cam_pitch = lerpf(player.cam_pitch, -0.04, 0.03)
-			player.cam_distance = lerpf(player.cam_distance, 8.5, 0.03)
-			if _demo_t > float(step[2]):
-				_demo_i += 1
-		"end":
-			get_tree().quit()

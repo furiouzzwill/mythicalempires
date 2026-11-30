@@ -7,6 +7,7 @@ Materials only carry a stand-in colour; the game swaps in real textured material
 
 Run with Blender's Python (bpy), for example: python tools/blender/build_valoria_kit.py
 """
+import json
 import math
 from contextlib import contextmanager
 
@@ -26,9 +27,11 @@ COLORS = {
     "dirt": (0.42, 0.32, 0.21), "apple": (0.6, 0.06, 0.05), "bread": (0.7, 0.45, 0.2),
     "cheese": (0.9, 0.7, 0.3), "flower_blue": (0.25, 0.35, 0.85), "flower_white": (0.95, 0.95, 0.92),
     "shadow": (0.02, 0.02, 0.02), "rope": (0.55, 0.45, 0.3), "hay": (0.75, 0.62, 0.32), "rock": (0.45, 0.44, 0.42),
+    "glass_day": (0.85, 0.92, 1.0), "bottle": (0.12, 0.25, 0.14), "leather": (0.36, 0.2, 0.1), "embers": (1.0, 0.3, 0.05),
+    "pewter": (0.55, 0.56, 0.58), "wax": (0.95, 0.9, 0.78), "steel": (0.7, 0.72, 0.75), "plaster_in": (0.8, 0.73, 0.62),
 }
-EMISSIVE = {"glass_lit": 2.0, "flame": 6.0}
-METALLIC = {"iron": 0.7, "gold": 1.0}
+EMISSIVE = {"glass_lit": 2.0, "flame": 6.0, "glass_day": 1.5, "embers": 4.0}
+METALLIC = {"iron": 0.7, "gold": 1.0, "pewter": 0.8, "steel": 0.9}
 
 
 def material(name: str, image_path: str | None = None):
@@ -75,6 +78,9 @@ class Part:
         self.mats: list[str] = []
         self.images: dict[str, str] = {}
         self._stack = [Matrix.Identity(4)]
+        # Extra data for the game, saved next to the GLB as <name>.json in Godot's axes:
+        # lights to place, named points (doors, walk routes) and indoor boxes.
+        self.meta: dict = {}
 
     # ---- placement
     @property
@@ -280,6 +286,26 @@ class Part:
         bpy.data.meshes.remove(result)
         self._merge(out, mat, _xf((0, 0, 0), rot))
 
+    # ---- game data
+    def _godot(self, loc) -> list:
+        v = self.M @ Vector(loc)
+        return [round(v.x, 3), round(v.z, 3), round(-v.y, 3)]
+
+    def light(self, loc, color=(1.0, 0.62, 0.3), energy=1.6, rng=6.0, flicker=0.0):
+        """A warm point light the game adds at this spot (candles, hearths, braziers)."""
+        self.meta.setdefault("lights", []).append(
+            {"pos": self._godot(loc), "color": list(color), "energy": energy, "range": rng, "flicker": flicker})
+
+    def point(self, name, loc):
+        """A named spot the game can use: door_in, door_out, a stop on a walk route."""
+        self.meta.setdefault("points", {})[name] = self._godot(loc)
+
+    def indoor(self, lo, hi):
+        """A box (two opposite corners) that counts as being inside the building."""
+        a, b = self._godot(lo), self._godot(hi)
+        self.meta.setdefault("indoor", []).append(
+            {"min": [min(a[i], b[i]) for i in range(3)], "max": [max(a[i], b[i]) for i in range(3)]})
+
     # ---- output
     def export(self, path: str):
         me = bpy.data.meshes.new(self.name)
@@ -298,6 +324,9 @@ class Part:
         bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True,
                                   export_apply=True, export_animations=False, export_yup=True)
         tris = sum(len(p.vertices) - 2 for p in me.polygons)
+        if self.meta:
+            with open(path[:-4] + ".json", "w") as f:
+                json.dump(self.meta, f, indent=1)
         bpy.data.objects.remove(obj)
         bpy.data.meshes.remove(me)
         return tris

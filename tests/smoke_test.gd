@@ -85,5 +85,34 @@ func _world() -> void:
 			await physics_frame
 		var gap: float = player.global_position.y - (world.terrain.height(spot.x, spot.y) + 0.05)
 		check(player.is_on_floor() and absf(gap) < 0.03, "feet on the road at %s (gap %.3f m)" % [spot, gap])
+	# walk in through the tavern door: indoors kicks in, then walk back out
+	var tav: Dictionary = world.buildings.tavern
+	player.global_position = tav.door_out + Vector3(0, 0.3, 0)
+	player.use_autopilot = true
+	for target in [tav.door_in, tav.door_out]:
+		for i in 150:
+			var to: Vector3 = target - player.global_position
+			to.y = 0
+			if to.length() < 0.5:
+				break
+			player.autopilot = to.normalized() * 0.6
+			await physics_frame
+		player.autopilot = Vector3.ZERO
+		for i in 5:
+			await physics_frame
+		var inside: bool = target == tav.door_in
+		check(world.is_indoors() == inside, "tavern %s (indoors=%s)" % ["entered" if inside else "left", world.is_indoors()])
+		check(Vector2(player.global_position.x - target.x, player.global_position.z - target.z).length() < 0.8,
+			"reached the tavern's %s (at %s)" % ["door_in" if inside else "door_out", player.global_position])
+	player.use_autopilot = false
 	world.queue_free()
+	await process_frame
+	# the throne room loads with the hero standing on its floor
+	var hall: Node3D = load("res://scenes/throne_room.tscn").instantiate()
+	root.add_child(hall)
+	for i in 30:
+		await physics_frame
+	check(hall.player.is_on_floor(), "standing in the throne room")
+	check(hall.points.has("exit") and hall.points.has("throne_view"), "throne room spots loaded")
+	hall.queue_free()
 	await process_frame

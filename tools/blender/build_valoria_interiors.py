@@ -1,0 +1,831 @@
+"""Valoria's enterable buildings: the tavern, the blacksmith, the general store and the castle's
+throne room. Same look and materials as the rest of the kit (build_valoria_kit.py), but with
+real doorways, rooms, floors, ceilings and furniture inside.
+
+Each piece also saves <name>.json next to its GLB (see Part.light/point/indoor in kit_lib.py):
+the warm lights the game adds inside, the spots the game uses for doors and walk routes, and
+the box that counts as indoors.
+
+    python tools/blender/build_valoria_interiors.py               # all four
+    python tools/blender/build_valoria_interiors.py tavern        # just one
+"""
+import math
+import random
+import sys
+from pathlib import Path
+
+import bpy
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kit_lib import Part  # noqa: E402
+from build_valoria_kit import OUT, banner, crest_disc, gable_roof, window  # noqa: E402
+
+PI = math.pi
+FLOOR = 0.12  # top of the floor inside; a stone sill ramps up to it at each door
+
+
+# ------------------------------------------------------------------ walls and rooms
+
+def wall_run(p: Part, length, height, thick, mat, openings=(), z0=0.0):
+    """A straight wall along X centred on the current frame, faces at y = +-thick/2, from z0 up.
+    openings: (x_centre, width, bottom, top), heights measured from z0."""
+    x = -length / 2
+    for ox, ow, ob, ot in sorted(openings):
+        a, b = ox - ow / 2, ox + ow / 2
+        if a - x > 1e-3:
+            p.box((a - x, thick, height), ((x + a) / 2, 0, z0 + height / 2), mat)
+        if ob > 1e-3:
+            p.box((ow, thick, ob), (ox, 0, z0 + ob / 2), mat)
+        if height - ot > 1e-3:
+            p.box((ow, thick, height - ot), (ox, 0, z0 + (ot + height) / 2), mat)
+        x = b
+    if length / 2 - x > 1e-3:
+        p.box((length / 2 - x, thick, height), ((x + length / 2) / 2, 0, z0 + height / 2), mat)
+
+
+def shell(p: Part, w, d, g, t, outer="stone_grey", lining="plaster_in", floor="planks",
+          front=(), back=(), left=(), right=()):
+    """A ground-floor room: four walls with openings, a floor, and (optionally) a lining.
+    The front wall faces -Y. Front/back openings are measured along X; left/right along Y.
+    Openings are (centre, width, bottom, top); a bottom of 0 makes it a doorway."""
+    with p.at((0, -d / 2 + t / 2, 0)):
+        wall_run(p, w, g, t, outer, front)
+    with p.at((0, d / 2 - t / 2, 0)):
+        wall_run(p, w, g, t, outer, back)
+    for side, ops in ((-1, left), (1, right)):
+        with p.at((side * (w / 2 - t / 2), 0, 0), (0, 0, PI / 2)):
+            wall_run(p, d - 2 * t, g, t, outer, ops)
+    iw, idp = w - 2 * t, d - 2 * t
+    p.box((iw, idp, FLOOR), (0, 0, FLOOR / 2), floor)
+    if lining:
+        lt = 0.04
+
+        def lin(ops):
+            return [(o[0], o[1], max(0.0, o[2] - FLOOR), o[3] - FLOOR) for o in ops]
+        with p.at((0, -d / 2 + t + lt / 2, 0)):
+            wall_run(p, iw, g - FLOOR, lt, lining, lin(front), z0=FLOOR)
+        with p.at((0, d / 2 - t - lt / 2, 0)):
+            wall_run(p, iw, g - FLOOR, lt, lining, lin(back), z0=FLOOR)
+        for side, ops in ((-1, left), (1, right)):
+            with p.at((side * (w / 2 - t - lt / 2), 0, 0), (0, 0, PI / 2)):
+                wall_run(p, idp - 2 * lt, g - FLOOR, lt, lining, lin(ops), z0=FLOOR)
+    # sills and ramps for the doorways in the front wall
+    for ox, ow, ob, ot in front:
+        if ob <= 1e-3:
+            door_sill(p, ox, ow, -d / 2, t + 0.05)
+
+
+def door_sill(p: Part, x, width, wall_y, depth):
+    """Fill the doorway's floor and ramp up to it from the street, so feet don't catch."""
+    p.box((width, depth, FLOOR), (x, wall_y + depth / 2, FLOOR / 2), "stone_grey")
+    run = 0.8
+    with p.at((x, wall_y, 0), (0, 0, PI / 2)):
+        p.prism([(-run, 0.0), (0.0, 0.0), (0.0, FLOOR)], -(width + 0.3) / 2, (width + 0.3) / 2, "stone_grey")
+
+
+def inner_window(p: Part, w, h):
+    """A daylit window on an inside wall facing +Y (into the room), centred on the frame."""
+    p.box((w, 0.03, h), (0, 0.015, 0), "glass_day")
+    t = 0.1
+    p.box((w + 2 * t, 0.08, t), (0, 0.05, h / 2 + t / 2), "timber")
+    p.box((w + 2 * t + 0.1, 0.2, 0.08), (0, 0.1, -h / 2 - 0.04), "timber")
+    for s in (-1, 1):
+        p.box((t, 0.08, h), (s * (w / 2 + t / 2), 0.05, 0), "timber")
+    p.box((0.04, 0.06, h), (0, 0.04, 0), "timber")
+    p.box((w, 0.06, 0.04), (0, 0.04, h * 0.15), "timber")
+
+
+def window_pair(p: Part, x, w, d, t, z, ww, wh, side="front", shutters="paint_blue", flowers=True, lined=True):
+    """An outside window and its inside counterpart on one of the walls."""
+    inset = t + (0.04 if lined else 0.0) + 0.005
+    if side == "front":
+        with p.at((x, -d / 2 - 0.04, z)):
+            window(p, ww, wh, shutters=shutters, flower_box=flowers)
+        with p.at((x, -d / 2 + inset, z)):
+            inner_window(p, ww, wh)
+    else:
+        s = -1 if side == "left" else 1
+        with p.at((s * (w / 2 + 0.04), x, z), (0, 0, s * PI / 2)):
+            window(p, ww, wh, shutters=shutters, flower_box=flowers)
+        with p.at((s * (w / 2 - inset), x, z), (0, 0, s * PI / 2)):
+            inner_window(p, ww, wh)
+
+
+def ceiling_beams(p: Part, w, d, g, t, every=1.8):
+    iw, idp = w - 2 * t, d - 2 * t
+    n = max(1, int(iw / every))
+    for i in range(n + 1):
+        x = -iw / 2 + 0.12 + i * (iw - 0.24) / n
+        p.box((0.22, idp, 0.28), (x, 0, g - 0.14), "timber")
+    p.box((iw, 0.3, 0.32), (0, 0, g - 0.3), "timber")
+
+
+def upper_storey(p: Part, w, d, g, u, jetty, pitch, rnd, shutters="paint_blue", roof="slate_blue",
+                 chimney=None, upper_windows=None):
+    """The half-timbered floor above, gable and roof, as on the kit houses. Its underside is
+    the ceiling of the room below."""
+    front = -d / 2
+    uy = -jetty / 2
+    uf = front - jetty
+    p.box((w + 0.2, d + jetty, u), (0, uy, g + u / 2), "plaster")
+    for i in range(int(w / 0.6) + 1):
+        x = -w / 2 + 0.15 + i * (w - 0.3) / int(w / 0.6)
+        p.box((0.16, jetty + 0.2, 0.2), (x, front - jetty / 2, g - 0.08), "timber")
+    p.box((w + 0.3, 0.24, 0.24), (0, uf - 0.02, g + 0.1), "timber")
+    nposts = max(4, int(round(w / 1.8)))
+    posts = [-w / 2 + i * w / nposts for i in range(nposts + 1)]
+    for x in posts:
+        p.box((0.2, 0.1, u), (x, uf - 0.06, g + u / 2), "timber")
+    p.box((w + 0.3, 0.1, 0.2), (0, uf - 0.06, g + u - 0.1), "timber")
+    p.box((w + 0.2, 0.1, 0.16), (0, uf - 0.06, g + 0.75), "timber")
+    for a, b in zip(posts, posts[1:]):
+        if rnd.random() < 0.6:
+            mx, span = (a + b) / 2, b - a
+            ang = math.atan2(u * 0.45, span)
+            p.box((math.hypot(span, u * 0.45), 0.08, 0.14), (mx, uf - 0.07, g + 0.75 + u * 0.22), "timber",
+                  rot=(0, ang if rnd.random() < 0.5 else -ang, 0))
+    for s in (-1, 1):
+        sx = s * (w / 2 + 0.1)
+        for yy in (uf + 0.1, uy, d / 2 - 0.1):
+            p.box((0.08, 0.2, u), (sx + s * 0.02, yy, g + u / 2), "timber")
+        p.box((0.08, d + jetty, 0.18), (sx + s * 0.02, uy, g + u - 0.1), "timber")
+        with p.at((sx + s * 0.06, uy, g + u * 0.55), (0, 0, s * PI / 2)):
+            window(p, 0.8, 1.0, shutters=shutters, flower_box=False)
+    if upper_windows is None:
+        upper_windows = (-w / 4 - w / 8, w / 4 + w / 8) if w > 6 else (-w / 4, w / 4)
+    for x in upper_windows:
+        with p.at((x, uf - 0.08, g + u * 0.55)):
+            window(p, 0.95, 1.2, shutters=shutters, flower_box=rnd.random() < 0.8)
+    rise = (w / 2) * pitch
+    z0 = g + u
+    p.prism([(-w / 2 - 0.1, z0), (w / 2 + 0.1, z0), (0, z0 + rise)], uf, d / 2, "plaster")
+    p.box((0.18, 0.1, rise - 0.3), (0, uf - 0.06, z0 + (rise - 0.3) / 2), "timber")
+    p.box((w * 0.55, 0.1, 0.16), (0, uf - 0.06, z0 + rise * 0.4), "timber")
+    a = math.atan2(rise, w / 2)
+    for s in (-1, 1):
+        p.box((math.hypot(w / 2, rise), 0.1, 0.2), (s * w / 4, uf - 0.07, z0 + rise / 2), "timber", rot=(0, s * a, 0))
+    with p.at((0, uf - 0.08, z0 + rise * 0.22)):
+        window(p, 0.7, 0.9, shutters=None, flower_box=False)
+    gable_roof(p, w + 0.2, d + jetty, z0, rise, roof, over=0.5, y_center=uy)
+    if chimney:
+        cx, cy = chimney
+        top = z0 + rise * (1 - abs(cx) / (w / 2 + 0.1)) + 1.6
+        p.box((0.9, 0.9, top - g), (cx, cy, (top + g) / 2), "stone_grey", bevel=0.02)
+        p.box((1.1, 1.1, 0.2), (cx, cy, top), "stone_grey", bevel=0.02)
+        p.box((0.55, 0.55, 0.3), (cx, cy, top + 0.25), "shadow")
+
+
+def door_frame(p: Part, x, wall_y, width, height, mat="stone_white"):
+    """Jambs and a lintel around an open doorway on an outside wall facing -Y."""
+    for s in (-1, 1):
+        p.box((0.32, 0.22, height), (x + s * (width / 2 + 0.16), wall_y - 0.08, height / 2), mat, bevel=0.02)
+    p.box((width + 0.84, 0.26, 0.36), (x, wall_y - 0.1, height + 0.18), mat, bevel=0.02)
+
+
+def open_door_leaf(p: Part, hinge_x, wall_inner_y, width, height, swing=1):
+    """A plank door swung open into the room, flat against the inside of the front wall.
+    swing=1 opens toward +X from a hinge on the doorway's right edge... -1 toward -X."""
+    cx = hinge_x + swing * width / 2
+    p.box((width, 0.08, height), (cx, wall_inner_y + 0.06, FLOOR + height / 2), "planks")
+    for zz in (0.45, height - 0.45):
+        p.box((width * 0.8, 0.1, 0.08), (cx, wall_inner_y + 0.07, FLOOR + zz), "iron")
+
+
+def lantern(p: Part, loc, hang=0.6, light=True, energy=1.2, rng=6.0):
+    """An iron lantern hanging from the ceiling on a short chain; its glow is a game light."""
+    x, y, z = loc
+    p.cyl(0.015, hang, (x, y, z + hang / 2), "iron", seg=6)
+    p.box((0.24, 0.24, 0.32), (x, y, z - 0.16), "glass_lit")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p.box((0.03, 0.03, 0.36), (x + sx * 0.12, y + sy * 0.12, z - 0.16), "iron")
+    p.cyl(0.2, 0.16, (x, y, z + 0.08), "iron", r2=0.03, seg=4, rot=(0, 0, PI / 4))
+    p.box((0.28, 0.28, 0.04), (x, y, z - 0.34), "iron")
+    if light:
+        p.light((x, y, z - 0.2), (1.0, 0.62, 0.32), energy, rng, flicker=0.08)
+
+
+def wall_lantern(p: Part, loc):
+    """A lantern on a bracket beside an outside door, facing -Y (no game light; it's daytime)."""
+    x, y, z = loc
+    p.box((0.06, 0.4, 0.06), (x, y + 0.2, z + 0.25), "iron")
+    p.box((0.22, 0.22, 0.3), (x, y, z), "glass_lit")
+    p.cyl(0.18, 0.14, (x, y, z + 0.22), "iron", r2=0.03, seg=4, rot=(0, 0, PI / 4))
+    p.box((0.26, 0.26, 0.04), (x, y, z - 0.17), "iron")
+
+
+def candle(p: Part, loc, h=0.14):
+    x, y, z = loc
+    p.cyl(0.03, h, (x, y, z + h / 2), "wax", seg=8)
+    p.sphere(0.022, (x, y, z + h + 0.03), "flame", scale=(1, 1, 1.8), seg=6, rings=4)
+
+
+def mug(p: Part, loc):
+    x, y, z = loc
+    p.cyl(0.05, 0.12, (x, y, z + 0.06), "pewter", seg=10)
+    p.box((0.02, 0.03, 0.07), (x + 0.065, y, z + 0.06), "pewter")
+
+
+def bottle(p: Part, loc, mat="bottle", h=0.3):
+    x, y, z = loc
+    p.lathe([(0.0, 0.0), (0.06, 0.0), (0.065, h * 0.6), (0.02, h * 0.8), (0.022, h), (0.0, h)],
+            loc=(x, y, z), mat=mat, seg=10)
+
+
+def barrel_up(p: Part, loc, r=0.38, h=0.9):
+    x, y, z = loc
+    k = r / 0.4
+    prof = [(0.32 * k, 0.0), (0.37 * k, 0.15 * h / 0.9), (0.4 * k, 0.45 * h / 0.9), (0.37 * k, 0.75 * h / 0.9), (0.32 * k, h)]
+    p.lathe(prof, loc=(x, y, z), mat="planks", seg=18)
+    for zz in (0.08, 0.28, 0.62, 0.82):
+        rr = (0.32 + 0.08 * math.sin(PI * zz / 0.9)) * k + 0.012
+        p.cyl(rr, 0.05, (x, y, z + zz * h / 0.9), "iron", seg=18)
+
+
+def barrel_side(p: Part, loc, yaw=0.0):
+    """A barrel lying on its side along X (turned by yaw), resting on z."""
+    x, y, z = loc
+    with p.at((x, y, z + 0.4), (0, 0, yaw)):
+        with p.at((-0.45, 0, 0), (0, PI / 2, 0)):
+            barrel_up(p, (0, 0, 0))
+        p.cyl(0.05, 0.12, (0.47, 0, -0.22), "timber", rot=(0, PI / 2, 0), seg=8)
+
+
+def crate_at(p: Part, loc, s=0.8, yaw=0.0):
+    x, y, z = loc
+    with p.at((x, y, z), (0, 0, yaw)):
+        p.box((s, s, s), (0, 0, s / 2), "planks", bevel=0.015)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                p.box((0.09, 0.09, s + 0.02), (sx * s / 2, sy * s / 2, s / 2), "timber")
+        p.box((s + 0.04, s + 0.04, 0.08), (0, 0, s - 0.06), "timber")
+        p.box((s + 0.04, s + 0.04, 0.08), (0, 0, 0.06), "timber")
+
+
+def sack(p: Part, loc, seed=0, mat="cloth_cream"):
+    x, y, z = loc
+    p.blob(0.28, (x, y, z + 0.27), mat, scale=(1, 0.9, 1.15), lumps=0.12, subdiv=2, seed=seed)
+    p.cyl(0.07, 0.1, (x, y, z + 0.6), "rope", seg=8)
+
+
+def stool(p: Part, loc):
+    x, y, z = loc
+    p.cyl(0.2, 0.06, (x, y, z + 0.46), "planks", seg=12)
+    for i in range(3):
+        a = 2 * PI * i / 3
+        p.box((0.05, 0.05, 0.46), (x + math.cos(a) * 0.12, y + math.sin(a) * 0.12, z + 0.23), "timber",
+              rot=(math.sin(a) * 0.12, -math.cos(a) * 0.12, 0))
+
+
+def round_table(p: Part, loc, rnd, r=0.62, stools=4, candle_on=True):
+    x, y, z = loc
+    p.cyl(r, 0.07, (x, y, z + 0.76), "planks", seg=20)
+    p.cyl(r + 0.02, 0.03, (x, y, z + 0.715), "timber", seg=20)
+    p.cyl(0.09, 0.72, (x, y, z + 0.36), "timber", seg=10)
+    p.box((0.9, 0.1, 0.08), (x, y, z + 0.04), "timber")
+    p.box((0.1, 0.9, 0.08), (x, y, z + 0.04), "timber")
+    a0 = rnd.uniform(0, PI)
+    for i in range(stools):
+        a = a0 + 2 * PI * i / stools
+        stool(p, (x + math.cos(a) * (r + 0.35), y + math.sin(a) * (r + 0.35), z))
+    for i in range(rnd.randint(1, 3)):
+        a = rnd.uniform(0, 2 * PI)
+        mug(p, (x + math.cos(a) * r * 0.55, y + math.sin(a) * r * 0.55, z + 0.795))
+    if candle_on:
+        p.cyl(0.08, 0.02, (x, y, z + 0.805), "pewter", seg=10)
+        candle(p, (x, y, z + 0.815))
+
+
+def bench(p: Part, loc, length=1.6, yaw=0.0):
+    x, y, z = loc
+    with p.at((x, y, z), (0, 0, yaw)):
+        p.box((length, 0.36, 0.07), (0, 0, 0.45), "planks")
+        for s in (-1, 1):
+            p.box((0.07, 0.3, 0.42), (s * (length / 2 - 0.15), 0, 0.21), "timber")
+
+
+def shelf_unit(p: Part, x0, x1, y, z0, levels, depth=0.4, mat="planks"):
+    """Shelves along a wall facing -Y (fill them with goods yourself)."""
+    length = x1 - x0
+    cx = (x0 + x1) / 2
+    top = levels[-1] + 0.05
+    nv = max(2, int(length / 1.6) + 1)
+    for i in range(nv):
+        vx = x0 + 0.04 + i * (length - 0.08) / (nv - 1)
+        p.box((0.06, depth, top - z0), (vx, y, (z0 + top) / 2), "timber")
+    for zz in levels:
+        p.box((length, depth, 0.05), (cx, y, zz), mat)
+
+
+def chandelier(p: Part, loc, r=0.9, candles=8, energy=1.8, rng=9.0, drop=0.9):
+    x, y, z = loc
+    for i in range(16):
+        a = 2 * PI * i / 16
+        p.box((r * 2 * PI / 16 + 0.02, 0.06, 0.06), (x + math.cos(a) * r, y + math.sin(a) * r, z), "iron", rot=(0, 0, a + PI / 2))
+    for i in range(3):
+        a = 2 * PI * i / 3
+        ex, ey = x + math.cos(a) * r, y + math.sin(a) * r
+        length = math.hypot(r, drop)
+        tilt = math.atan2(r, drop)
+        with p.at(((x + ex) / 2, (y + ey) / 2, z + drop / 2), (0, 0, a)):
+            p.box((0.02, 0.02, length), (0, 0, 0), "iron", rot=(0, -tilt, 0))
+    p.cyl(0.02, 1.2, (x, y, z + drop + 0.6), "iron", seg=6)
+    for i in range(candles):
+        a = 2 * PI * (i + 0.5) / candles
+        cx, cy = x + math.cos(a) * r, y + math.sin(a) * r
+        p.cyl(0.06, 0.03, (cx, cy, z + 0.045), "iron", seg=8)
+        candle(p, (cx, cy, z + 0.06), h=0.16)
+    p.light((x, y, z - 0.2), (1.0, 0.66, 0.36), energy, rng, flicker=0.06)
+
+
+def hanging_sign(p: Part, x, wall_y, z, emblem="crest"):
+    """An iron bracket sticking out from an outside wall with a sign hanging from it, turned
+    side-on to the wall so it reads from along the street."""
+    p.box((0.07, 1.3, 0.07), (x, wall_y - 0.65, z), "iron")
+    p.box((0.05, 0.5, 0.05), (x, wall_y - 0.25, z - 0.25), "iron", rot=(-0.8, 0, 0))
+    for yy in (wall_y - 0.5, wall_y - 1.1):
+        p.box((0.02, 0.02, 0.22), (x, yy, z - 0.11), "iron")
+    with p.at((x, wall_y - 0.8, z - 0.22), (0, 0, PI / 2)):
+        p.box((0.95, 0.06, 0.75), (0, 0, -0.38), "planks", bevel=0.01)
+        p.box((1.03, 0.08, 0.06), (0, 0, -0.02), "timber")
+        if emblem == "crest":
+            for side in (-1, 1):
+                with p.at((0, side * 0.035, -0.38), (0, 0, 0 if side < 0 else PI)):
+                    crest_disc(p, r=0.25, loc=(0, 0, 0))
+        elif emblem == "shield":
+            for side in (-1, 1):
+                with p.at((0, side * 0.05, -0.38), (PI / 2, 0, 0)):
+                    p.cyl(0.27, 0.04, (0, 0, 0), "paint_blue", seg=18, smooth=False)
+                    p.cyl(0.3, 0.03, (0, 0, -0.005), "iron", seg=18, smooth=False)
+                    p.cyl(0.07, 0.06, (0, 0, side * -0.02), "gold", seg=10)
+        elif emblem == "loaf":
+            for side in (-1, 1):
+                p.sphere(0.2, (0, side * 0.06, -0.38), "bread", scale=(1.4, 0.4, 0.75), seg=12, rings=6)
+
+
+# ------------------------------------------------------------------ the tavern
+
+def tavern(name="tavern"):
+    """The Gilded Lion, on the market square: hearth, bar, tables and a chandelier."""
+    rnd = random.Random(11)
+    p = Part(name)
+    p.meta.update({"title": "The Gilded Lion", "sub": "Tavern"})
+    w, d, g, t = 12.0, 10.0, 4.4, 0.45
+    door_w, door_h = 2.2, 2.9
+    shell(p, w, d, g, t, front=[(0.0, door_w, 0.0, door_h), (-3.8, 1.3, 1.2, 2.6), (3.8, 1.3, 1.2, 2.6)],
+          left=[(-3.2, 1.1, 1.3, 2.6)], right=[(-2.6, 1.1, 1.3, 2.6), (0.8, 1.1, 1.3, 2.6)])
+    # exterior quoins and the door
+    for i in range(int(g / 0.42)):
+        z = 0.42 * i + 0.21
+        ww = 0.55 if i % 2 == 0 else 0.38
+        for s in (-1, 1):
+            p.box((ww, 0.06, 0.36), (s * (w / 2 - ww / 2 + 0.03), -d / 2 - 0.03, z), "stone_white", bevel=0.02)
+    door_frame(p, 0.0, -d / 2, door_w, door_h)
+    inner = -d / 2 + t + 0.04
+    open_door_leaf(p, -door_w / 2, inner, door_w / 2 - 0.05, door_h - 0.1, swing=-1)
+    open_door_leaf(p, door_w / 2, inner, door_w / 2 - 0.05, door_h - 0.1, swing=1)
+    with p.at((0, -d / 2 - 0.15, 3.78)):
+        crest_disc(p, r=0.4, loc=(0, 0, 0))
+    for s in (-1, 1):
+        wall_lantern(p, (s * 1.9, -d / 2 - 0.35, 2.6))
+    hanging_sign(p, -5.2, -d / 2, 3.95, "crest")
+    # windows in the openings above
+    for x in (-3.8, 3.8):
+        window_pair(p, x, w, d, t, 1.9, 1.3, 1.4, "front")
+    window_pair(p, -3.2, w, d, t, 1.95, 1.1, 1.3, "left", flowers=False)
+    for y in (-2.6, 0.8):
+        window_pair(p, y, w, d, t, 1.95, 1.1, 1.3, "right", flowers=False)
+    ceiling_beams(p, w, d, g, t)
+    upper_storey(p, w, d, g, 3.4, 0.6, 0.85, rnd, chimney=(-5.15, 0.6), upper_windows=(-4.4, -1.5, 1.5, 4.4))
+
+    ix0, ix1 = -w / 2 + t + 0.04, w / 2 - t - 0.04
+    iy0, iy1 = -d / 2 + t + 0.04, d / 2 - t - 0.04
+    # hearth on the left wall
+    hy = 0.6
+    p.box((0.9, 2.8, 2.3), (ix0 + 0.45, hy, FLOOR + 1.15), "stone_grey", bevel=0.03)
+    p.box((0.42, 1.5, 1.15), (ix0 + 0.9 - 0.2 + 0.012, hy, FLOOR + 0.6), "shadow")
+    p.box((0.34, 3.1, 0.2), (ix0 + 0.98, hy, FLOOR + 2.3), "timber")
+    p.box((0.7, 2.0, g - FLOOR - 2.3), (ix0 + 0.35, hy, (FLOOR + 2.3 + g) / 2), "stone_grey")
+    p.box((1.3, 3.2, 0.06), (ix0 + 1.25, hy, FLOOR + 0.03), "stone_grey")
+    for i, yy in enumerate((-0.3, 0.05, 0.4)):
+        p.cyl(0.08, 1.0, (ix0 + 1.0, hy + yy * 0.6, FLOOR + 0.12 + 0.12 * (i % 2)), "bark", rot=(PI / 2, 0, 0.3 * (i - 1)), seg=8)
+    for i in range(5):
+        p.blob(0.16, (ix0 + 1.02, hy - 0.4 + i * 0.2, FLOOR + 0.42 + 0.06 * (i % 2)), "flame",
+               scale=(0.6, 0.8, 1.7), lumps=0.35, subdiv=1, seed=i)
+    p.light((ix0 + 1.4, hy, FLOOR + 0.8), (1.0, 0.52, 0.22), 2.2, 9.0, flicker=0.35)
+    p.box((2.4, 3.0, 0.02), (ix0 + 2.4, hy, FLOOR + 0.01), "cloth_red")
+    bench(p, (ix0 + 2.6, hy, FLOOR), 1.7, PI / 2)
+    # bar along the back right, with shelves of bottles behind it
+    bx0, bx1, by = 1.6, ix1, 2.4
+    p.box((bx1 - bx0, 0.7, 1.08), ((bx0 + bx1) / 2, by, FLOOR + 0.54), "planks")
+    p.box((bx1 - bx0 + 0.1, 0.86, 0.08), ((bx0 + bx1) / 2, by - 0.03, FLOOR + 1.12), "timber")
+    for i in range(5):
+        p.box((0.12, 0.06, 1.0), (bx0 + 0.2 + i * (bx1 - bx0 - 0.4) / 4, by - 0.37, FLOOR + 0.52), "timber")
+    for i, xx in enumerate((2.3, 3.4, 4.5)):
+        stool(p, (xx, by - 0.85, FLOOR))
+    for xx in (2.0, 2.9, 3.7, 4.8):
+        mug(p, (xx, by - 0.1 + rnd.uniform(-0.1, 0.1), FLOOR + 1.16))
+    bottle(p, (4.2, by + 0.1, FLOOR + 1.16))
+    shelf_unit(p, 1.8, ix1 - 0.05, iy1 - 0.2, FLOOR, [FLOOR + 1.35, FLOOR + 1.85, FLOOR + 2.35], depth=0.36)
+    for zz in (FLOOR + 1.38, FLOOR + 1.88, FLOOR + 2.38):
+        x = 2.0
+        while x < ix1 - 0.2:
+            if rnd.random() < 0.7:
+                bottle(p, (x, iy1 - 0.2, zz), rnd.choice(["bottle", "bottle", "glass_lit"]), h=rnd.uniform(0.26, 0.34))
+            else:
+                mug(p, (x, iy1 - 0.2, zz))
+            x += rnd.uniform(0.18, 0.3)
+    lantern(p, (3.6, by, g - 0.75), hang=0.45, energy=1.2, rng=6.0)
+    # barrels by the front corner and in the back corner
+    for i in range(2):
+        barrel_side(p, (ix0 + 0.5, iy0 + 0.55 + i * 0.95, FLOOR), yaw=PI / 2)
+    barrel_up(p, (ix0 + 1.5, iy0 + 0.5, FLOOR))
+    barrel_up(p, (1.0, iy1 - 0.45, FLOOR))
+    crate_at(p, (0.15, iy1 - 0.45, FLOOR), 0.6, 0.2)
+    # the Valorian banner on the back wall, facing the door
+    banner(p, w=1.3, h=2.6, loc=(-1.6, iy1 - 0.05, g - 0.8), wave=0.02)
+    # tables
+    for (tx, ty) in ((-3.0, -2.6), (3.4, -2.6), (3.7, -0.2), (-2.6, 3.3)):
+        round_table(p, (tx, ty, FLOOR), rnd)
+    chandelier(p, (0.0, 0.3, g - 1.15), r=0.9, energy=1.3, rng=10.0, drop=0.85)
+    # where the game walks and what counts as inside
+    p.point("door_out", (0, -d / 2 - 2.6, 0))
+    p.point("door_in", (0, -d / 2 + 1.6, FLOOR))
+    p.point("fire", (-1.6, 0.0, FLOOR))
+    p.point("fire_look", (ix0 + 0.9, hy, FLOOR))
+    p.point("bar", (0.9, 1.0, FLOOR))
+    p.point("bar_look", (3.6, iy1, FLOOR))
+    p.indoor((-w / 2 + t, -d / 2 + t, -0.5), (w / 2 - t, d / 2 - t, g))
+    return p
+
+
+# ------------------------------------------------------------------ the blacksmith
+
+def blacksmith(name="blacksmith"):
+    """Ironhand Smithy, just inside the south gate: an open-fronted forge with anvil and racks."""
+    rnd = random.Random(12)
+    p = Part(name)
+    p.meta.update({"title": "Ironhand Smithy", "sub": "Blacksmith"})
+    w, d, g, t = 9.0, 9.0, 4.4, 0.5
+    bay_x, bay_w, bay_h = -0.8, 4.4, 3.3
+    shell(p, w, d, g, t, outer="stone_grey", lining=None, floor="dirt",
+          front=[(bay_x, bay_w, 0.0, bay_h), (3.1, 1.0, 1.3, 2.4)],
+          right=[(-2.6, 1.0, 1.4, 2.5)])
+    # heavy timber lintel and posts round the open bay
+    p.box((bay_w + 0.7, 0.4, 0.42), (bay_x, -d / 2 - 0.05, bay_h + 0.21), "timber")
+    for s in (-1, 1):
+        p.box((0.32, 0.36, bay_h), (bay_x + s * (bay_w / 2 + 0.16), -d / 2 - 0.05, bay_h / 2), "timber")
+        p.box((0.3, 0.7, 0.12), (bay_x + s * (bay_w / 2 + 0.16), -d / 2 - 0.2, bay_h - 0.4), "timber", rot=(0.6, 0, 0))
+    window_pair(p, 3.1, w, d, t, 1.85, 1.0, 1.1, "front", lined=False)
+    window_pair(p, -2.6, w, d, t, 1.95, 1.0, 1.1, "right", flowers=False, lined=False)
+    hanging_sign(p, 2.0, -d / 2, 4.05, "shield")
+    # grindstone and a barrel outside
+    with p.at((3.4, -d / 2 - 1.1, 0)):
+        for s in (-1, 1):
+            p.box((0.1, 0.1, 0.8), (s * 0.3, 0, 0.4), "timber")
+        p.cyl(0.42, 0.14, (0, 0, 0.72), "stone_grey", rot=(0, PI / 2, 0), seg=20)
+        p.cyl(0.03, 0.8, (0, 0, 0.72), "iron", rot=(0, PI / 2, 0), seg=6)
+        p.box((0.5, 0.06, 0.06), (0.45, -0.25, 0.72), "timber", rot=(0, 0, 0.5))
+    ceiling_beams(p, w, d, g, t, every=2.2)
+    upper_storey(p, w, d, g, 2.9, 0.4, 1.05, rnd, chimney=(-2.6, 2.9), upper_windows=(-2.6, 2.6))
+
+    ix0, ix1 = -w / 2 + t, w / 2 - t
+    iy0, iy1 = -d / 2 + t, d / 2 - t
+    # the forge in the back left corner, with a hood up to the chimney
+    fx, fy = -2.6, 2.9
+    p.box((2.4, 1.8, 0.95), (fx, fy, FLOOR + 0.475), "stone_grey", bevel=0.03)
+    p.box((1.7, 1.2, 0.06), (fx, fy - 0.1, FLOOR + 0.96), "embers")
+    for i in range(7):
+        p.blob(0.12, (fx - 0.7 + i * 0.23, fy - 0.1 + rnd.uniform(-0.4, 0.4), FLOOR + 1.0), "shadow", lumps=0.4, subdiv=1, seed=i)
+    for i in range(3):
+        p.blob(0.14, (fx - 0.35 + i * 0.35, fy - 0.15, FLOOR + 1.12), "flame", scale=(0.8, 0.8, 1.5), lumps=0.3, subdiv=1, seed=10 + i)
+    hood_z = FLOOR + 2.15
+    p.cyl(1.25 * math.sqrt(2), g - hood_z, (fx, fy, (hood_z + g) / 2), "stone_grey", r2=0.45 * math.sqrt(2),
+          seg=4, rot=(0, 0, PI / 4), smooth=False)
+    p.box((2.6, 2.0, 0.12), (fx, fy, hood_z - 0.06), "iron")
+    p.light((fx, fy - 0.6, FLOOR + 1.35), (1.0, 0.45, 0.15), 3.2, 8.5, flicker=0.4)
+    # bellows beside the forge
+    with p.at((fx - 0.85, fy - 1.25, FLOOR + 0.7), (0, 0, 0.2)):
+        p.prism([(-0.25, 0.0), (0.25, 0.0), (0.0, 0.85)], -0.07, 0.07, "leather", rot=(-PI / 2, 0, 0))
+        p.box((0.6, 0.06, 0.04), (0, 0, 0.1), "timber")
+        p.box((0.6, 0.06, 0.04), (0, 0, -0.1), "timber")
+        p.cyl(0.04, 0.6, (0, 0.6, 0), "iron", rot=(PI / 2, 0, 0), seg=6)
+    for s in (-1, 1):
+        p.box((0.08, 0.08, 0.7), (fx - 0.85 + s * 0.25, fy - 1.25, FLOOR + 0.35), "timber")
+    # the anvil on its stump, with a hammer resting on it
+    ax, ay = -1.0, 0.7
+    p.cyl(0.34, 0.5, (ax, ay, FLOOR + 0.25), "bark", seg=14)
+    p.box((0.32, 0.22, 0.2), (ax, ay, FLOOR + 0.6), "iron")
+    p.box((0.75, 0.3, 0.22), (ax, ay, FLOOR + 0.81), "iron", bevel=0.02)
+    p.cyl(0.13, 0.42, (ax + 0.58, ay, FLOOR + 0.84), "iron", r2=0.0, rot=(0, PI / 2, 0), seg=10)
+    p.box((0.45, 0.04, 0.04), (ax - 0.05, ay + 0.06, FLOOR + 0.94), "timber", rot=(0, 0, 0.3))
+    p.box((0.08, 0.14, 0.08), (ax + 0.16, ay + 0.13, FLOOR + 0.95), "iron", rot=(0, 0, 0.3))
+    # quench trough along the left wall
+    p.box((0.75, 1.6, 0.6), (ix0 + 0.4, 0.2, FLOOR + 0.3), "stone_grey", bevel=0.02)
+    p.box((0.55, 1.4, 0.02), (ix0 + 0.4, 0.2, FLOOR + 0.55), "water")
+    # workbench and tool board on the back wall
+    with p.at((1.9, iy1 - 0.35, FLOOR)):
+        p.box((3.2, 0.62, 0.09), (0, 0, 0.88), "planks")
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                p.box((0.09, 0.09, 0.84), (sx * 1.5, sy * 0.25, 0.42), "timber")
+        p.box((3.0, 0.06, 0.08), (0, 0.25, 0.25), "timber")
+        for i in range(3):
+            p.box((0.3, 0.04, 0.04), (-1.0 + i * 0.6, -0.05, 0.95), "timber", rot=(0, 0, rnd.uniform(-0.5, 0.5)))
+            p.box((0.07, 0.12, 0.07), (-0.86 + i * 0.6, -0.05, 0.96), "iron")
+        p.sphere(0.18, (1.1, 0.0, 0.93), "steel", scale=(1, 1, 0.8), seg=12, rings=6)
+        p.box((2.8, 0.05, 1.0), (0, 0.29, 1.7), "planks")
+        for i in range(7):
+            x = -1.2 + i * 0.4
+            p.box((0.03, 0.03, 0.12), (x, 0.24, 2.1), "iron")
+            p.box((0.04, 0.03, 0.55), (x, 0.24, 1.8), "timber" if i % 2 else "iron")
+            p.box((0.14, 0.05, 0.1), (x, 0.23, 1.55), "iron")
+    # weapon rack and shields on the right wall
+    with p.at((ix1, 0.6, FLOOR), (0, 0, PI / 2)):
+        p.box((3.0, 0.08, 1.7), (0, 0.04, 1.55), "planks")
+        for i in range(5):
+            x = -1.15 + i * 0.58
+            with p.at((x, 0.12, 0)):
+                p.box((0.06, 0.03, 0.85), (0, 0, 1.45), "steel")
+                p.box((0.28, 0.06, 0.05), (0, -0.01, 1.9), "gold")
+                p.box((0.05, 0.05, 0.24), (0, -0.01, 2.04), "leather")
+                p.sphere(0.04, (0, -0.01, 2.18), "gold", seg=8, rings=4)
+        for i, x in enumerate((-1.0, 0.0, 1.0)):
+            with p.at((x, 0.12, 2.85), (PI / 2, 0, 0)):
+                p.cyl(0.36, 0.05, (0, 0, 0), "paint_blue", seg=20, smooth=False)
+                p.cyl(0.39, 0.035, (0, 0, -0.012), "iron", seg=20, smooth=False)
+                p.cyl(0.09, 0.08, (0, 0, -0.03), "gold", seg=12)
+    # an axe and a barrel of swords by the bay
+    barrel_up(p, (2.7, iy0 + 0.9, FLOOR))
+    for i in range(3):
+        a = 2 * PI * i / 3
+        with p.at((2.7 + math.cos(a) * 0.12, iy0 + 0.9 + math.sin(a) * 0.12, FLOOR + 0.9), (math.sin(a) * 0.15, math.cos(a) * 0.15, 0)):
+            p.box((0.05, 0.03, 0.5), (0, 0, 0.1), "steel")
+            p.box((0.24, 0.05, 0.05), (0, 0, 0.36), "gold")
+            p.box((0.05, 0.05, 0.22), (0, 0, 0.48), "leather")
+    crate_at(p, (3.4, iy0 + 2.3, FLOOR), 0.7, 0.3)
+    crate_at(p, (3.4, iy0 + 2.3, FLOOR + 0.7), 0.55, -0.2)
+    p.blob(0.5, (-0.4, iy1 - 0.45, FLOOR), "shadow", scale=(1.2, 0.8, 0.5), lumps=0.3, subdiv=2, seed=4)
+    lantern(p, (1.8, -0.4, g - 0.7), hang=0.4, energy=1.1, rng=6.5)
+    p.point("door_out", (bay_x, -d / 2 - 2.8, 0))
+    p.point("door_in", (bay_x, -d / 2 + 1.4, FLOOR))
+    p.point("anvil", (0.5, -0.3, FLOOR))
+    p.point("anvil_look", (fx, fy, FLOOR))
+    p.indoor((-w / 2 + t, -d / 2 + t, -0.5), (w / 2 - t, d / 2 - t, g))
+    return p
+
+
+# ------------------------------------------------------------------ the general store
+
+def general_store(name="general_store"):
+    """Valoria Provisions, on the main street: a counter and shelves of goods."""
+    rnd = random.Random(13)
+    p = Part(name)
+    p.meta.update({"title": "Valoria Provisions", "sub": "General Goods"})
+    w, d, g, t = 8.0, 8.0, 4.0, 0.4
+    door_x, door_w, door_h = 2.3, 1.6, 2.7
+    shell(p, w, d, g, t, front=[(door_x, door_w, 0.0, door_h), (-1.5, 2.6, 0.9, 2.5)],
+          left=[(-1.0, 1.0, 1.3, 2.4)])
+    for i in range(int(g / 0.42)):
+        z = 0.42 * i + 0.21
+        ww = 0.55 if i % 2 == 0 else 0.38
+        for s in (-1, 1):
+            p.box((ww, 0.06, 0.36), (s * (w / 2 - ww / 2 + 0.03), -d / 2 - 0.03, z), "stone_white", bevel=0.02)
+    door_frame(p, door_x, -d / 2, door_w, door_h, "timber")
+    inner = -d / 2 + t + 0.04
+    open_door_leaf(p, door_x - door_w / 2, inner, door_w - 0.1, door_h - 0.1, swing=-1)
+    window_pair(p, -1.5, w, d, t, 1.7, 2.6, 1.6, "front")
+    window_pair(p, -1.0, w, d, t, 1.85, 1.0, 1.1, "left", flowers=False)
+    # striped awning over the shop window
+    with p.at((-1.5, -d / 2 - 0.6, 3.0)):
+        for i in range(5):
+            p.box((0.66, 1.3, 0.05), (-1.32 + i * 0.66, 0.0, -0.22), "cloth_blue" if i % 2 == 0 else "cloth_cream", rot=(-0.33, 0, 0))
+        p.box((3.4, 0.06, 0.26), (0, -0.62, -0.5), "cloth_blue")
+    hanging_sign(p, 3.55, -d / 2, 3.6, "loaf")
+    crate_at(p, (-3.1, -d / 2 - 0.65, 0), 0.7, 0.3)
+    sack(p, (-2.2, -d / 2 - 0.55, 0), 1)
+    barrel_up(p, (3.55, -d / 2 - 0.7, 0))
+    ceiling_beams(p, w, d, g, t)
+    upper_storey(p, w, d, g, 3.0, 0.5, 1.25, rnd, chimney=(-2.4, 2.4))
+
+    ix0, ix1 = -w / 2 + t + 0.04, w / 2 - t - 0.04
+    iy0, iy1 = -d / 2 + t + 0.04, d / 2 - t - 0.04
+    # counter, with scales and a candle
+    cx0, cx1, cy = -3.0, 0.9, 1.1
+    p.box((cx1 - cx0, 0.7, 1.0), ((cx0 + cx1) / 2, cy, FLOOR + 0.5), "planks")
+    p.box((cx1 - cx0 + 0.1, 0.84, 0.08), ((cx0 + cx1) / 2, cy, FLOOR + 1.04), "timber")
+    for i in range(4):
+        p.box((0.1, 0.05, 0.95), (cx0 + 0.2 + i * (cx1 - cx0 - 0.4) / 3, cy - 0.36, FLOOR + 0.5), "timber")
+    with p.at((-1.0, cy, FLOOR + 1.08)):
+        p.cyl(0.03, 0.5, (0, 0, 0.25), "pewter", seg=8)
+        p.box((0.6, 0.03, 0.03), (0, 0, 0.5), "pewter")
+        for s in (-1, 1):
+            p.cyl(0.12, 0.03, (s * 0.28, 0, 0.3), "pewter", seg=12)
+            p.box((0.01, 0.01, 0.2), (s * 0.28, 0, 0.4), "iron")
+    p.cyl(0.07, 0.02, (-2.5, cy, FLOOR + 1.09), "pewter", seg=10)
+    candle(p, (-2.5, cy, FLOOR + 1.1))
+    p.light((-2.5, cy - 0.3, FLOOR + 1.4), (1.0, 0.66, 0.35), 1.0, 4.5, flicker=0.2)
+    for i in range(5):
+        p.sphere(0.06, (0.1 + i * 0.13, cy + rnd.uniform(-0.1, 0.1), FLOOR + 1.14), "apple", seg=8, rings=5)
+    p.sphere(0.12, (-0.4, cy + 0.1, FLOOR + 1.15), "bread", scale=(1.6, 0.8, 0.7), seg=10, rings=6)
+    # shelves of goods along the back wall
+    levels = [FLOOR + 0.55, FLOOR + 1.15, FLOOR + 1.75, FLOOR + 2.35]
+    shelf_unit(p, ix0 + 0.05, ix1 - 0.05, iy1 - 0.22, FLOOR, levels, depth=0.42)
+    for zz in levels:
+        x = ix0 + 0.25
+        while x < ix1 - 0.3:
+            kind = rnd.random()
+            z = zz + 0.025
+            if kind < 0.22:
+                p.cyl(0.18, 0.12, (x, iy1 - 0.22, z + 0.06), "cheese", seg=14)
+                x += 0.42
+            elif kind < 0.4:
+                bottle(p, (x, iy1 - 0.22, z), rnd.choice(["bottle", "pewter"]), h=0.28)
+                x += 0.2
+            elif kind < 0.58:
+                p.lathe([(0.0, 0.0), (0.1, 0.0), (0.12, 0.12), (0.08, 0.24), (0.09, 0.27), (0.0, 0.27)],
+                        loc=(x, iy1 - 0.22, z), mat="iron", seg=12)
+                x += 0.3
+            elif kind < 0.74:
+                p.box((0.34, 0.3, 0.14), (x, iy1 - 0.22, z + 0.07), rnd.choice(["cloth_blue", "cloth_cream", "cloth_red"]))
+                p.box((0.34, 0.3, 0.1), (x, iy1 - 0.22, z + 0.19), rnd.choice(["cloth_blue", "cloth_cream", "cloth_red"]))
+                x += 0.44
+            elif kind < 0.88:
+                p.sphere(0.11, (x, iy1 - 0.22, z + 0.08), "bread", scale=(1.6, 0.8, 0.7), seg=10, rings=6)
+                x += 0.36
+            else:
+                p.cyl(0.14, 0.12, (x, iy1 - 0.22, z + 0.06), "rope", seg=12)
+                x += 0.36
+    # sacks and barrels along the side walls, a display table under the window
+    for i, yy in enumerate((-1.9, -1.3, -0.7)):
+        sack(p, (ix0 + 0.35, yy, FLOOR), seed=i + 3, mat="cloth_cream" if i != 1 else "hay")
+    for yy in (1.4, 2.25):
+        barrel_up(p, (ix1 - 0.45, yy, FLOOR))
+    crate_at(p, (ix1 - 0.45, 0.35, FLOOR), 0.75, 0.15)
+    with p.at((-1.5, iy0 + 0.55, FLOOR)):
+        p.box((2.2, 0.7, 0.07), (0, 0, 0.78), "planks")
+        for sx in (-1, 1):
+            p.box((0.08, 0.6, 0.76), (sx * 1.0, 0, 0.38), "timber")
+        p.box((0.6, 0.45, 0.22), (-0.6, 0, 0.92), "planks")
+        for i in range(10):
+            p.sphere(0.065, (-0.6 + rnd.uniform(-0.22, 0.22), rnd.uniform(-0.15, 0.15), 1.06), "apple", seg=8, rings=5)
+        p.cyl(0.2, 0.14, (0.3, 0, 0.88), "cheese", seg=14)
+        p.cyl(0.17, 0.12, (0.32, 0.02, 1.01), "cheese", seg=14)
+        p.lathe([(0.0, 0.0), (0.18, 0.0), (0.22, 0.14), (0.0, 0.14)], loc=(0.8, 0.05, 0.815), mat="hay", seg=12)
+    p.box((2.4, 1.8, 0.02), (0.2, -1.2, FLOOR + 0.01), "cloth_blue")
+    lantern(p, (0.0, -0.4, g - 0.7), hang=0.4, energy=1.5, rng=7.0)
+    p.point("door_out", (door_x, -d / 2 - 2.4, 0))
+    p.point("door_in", (door_x, -d / 2 + 1.3, FLOOR))
+    p.point("counter", (0.2, -0.5, FLOOR))
+    p.point("counter_look", (-1.2, iy1, FLOOR))
+    p.indoor((-w / 2 + t, -d / 2 + t, -0.5), (w / 2 - t, d / 2 - t, g))
+    return p
+
+
+# ------------------------------------------------------------------ the throne room
+
+def brazier(p: Part, loc, light=True):
+    x, y, z = loc
+    for i in range(3):
+        a = 2 * PI * i / 3 + 0.3
+        p.box((0.06, 0.06, 1.05), (x + math.cos(a) * 0.22, y + math.sin(a) * 0.22, z + 0.5), "iron",
+              rot=(math.sin(a) * 0.25, -math.cos(a) * 0.25, 0))
+    p.lathe([(0.12, 0.0), (0.42, 0.18), (0.46, 0.3), (0.0, 0.3)], loc=(x, y, z + 0.95), mat="iron", seg=16)
+    p.cyl(0.4, 0.04, (x, y, z + 1.24), "embers", seg=16)
+    for i in range(4):
+        a = 2 * PI * i / 4
+        p.blob(0.17, (x + math.cos(a) * 0.14, y + math.sin(a) * 0.14, z + 1.42), "flame", scale=(0.8, 0.8, 1.9),
+               lumps=0.3, subdiv=1, seed=i + int(x * 10))
+    if light:
+        p.light((x, y, z + 1.9), (1.0, 0.58, 0.28), 2.4, 10.0, flicker=0.3)
+
+
+def throne_room(name="throne_room"):
+    """King Aldric's throne hall: pillars, a red carpet, banners, braziers and the throne."""
+    p = Part(name)
+    p.meta.update({"title": "Throne Room", "sub": "Castle of King Aldric the Brave"})
+    W, L, H, T = 16.0, 36.0, 11.0, 1.0
+    y0, y1 = -L / 2, L / 2
+    door_w, door_h = 4.4, 6.2
+    # floor, walls and ceiling
+    p.box((W + 2 * T, L + 2 * T, 0.4), (0, 0, -0.2), "stone_grey")
+    with p.at((0, y0 - T / 2, 0)):
+        wall_run(p, W + 2 * T, H, T, "stone_white", [(0.0, door_w, 0.0, door_h)])
+    p.box((W + 2 * T, T, H), (0, y1 + T / 2, H / 2), "stone_white")
+    for s in (-1, 1):
+        p.box((T, L, H), (s * (W / 2 + T / 2), 0, H / 2), "stone_white")
+    p.box((W + 2 * T, L + 2 * T, 0.5), (0, 0, H + 0.25), "plaster")
+    # skirting and a cornice
+    for s in (-1, 1):
+        p.box((0.25, L, 0.5), (s * (W / 2 - 0.125), 0, 0.25), "stone_grey")
+        p.box((0.4, L, 0.4), (s * (W / 2 - 0.2), 0, H - 0.2), "stone_grey")
+    # roof beams
+    for i in range(10):
+        yy = y0 + 1.8 + i * (L - 3.6) / 9
+        p.box((W, 0.45, 0.6), (0, yy, H - 0.3), "timber")
+        for s in (-1, 1):
+            p.box((0.5, 0.45, 1.4), (s * (W / 2 - 0.25), yy, H - 1.0), "timber")
+            p.box((1.6, 0.3, 0.3), (s * (W / 2 - 0.85), yy, H - 1.25), "timber", rot=(0, s * 0.6, 0))
+    # the entrance passage beyond the doors: dark, leading back outside
+    vy0, vy1 = y0 - T, y0 - T - 4.5
+    p.box((7.0, vy0 - vy1, 0.4), (0, (vy0 + vy1) / 2, -0.2), "stone_grey")
+    for s in (-1, 1):
+        p.box((0.8, vy0 - vy1, 7.0), (s * 3.1, (vy0 + vy1) / 2, 3.5), "stone_white")
+    p.box((7.0, vy0 - vy1, 0.5), (0, (vy0 + vy1) / 2, 7.25), "stone_white")
+    p.box((7.0, 0.4, 7.0), (0, vy1 - 0.2, 3.5), "glass_day")  # daylight at the far end
+    # open doors, swung back against the wall
+    for s in (-1, 1):
+        cx = s * (door_w / 2 + 0.05 + 1.1)
+        p.box((2.2, 0.14, door_h - 0.1), (cx, y0 + 0.08, (door_h - 0.1) / 2), "planks")
+        for zz in (0.8, 3.0, 5.2):
+            p.box((2.0, 0.16, 0.12), (cx, y0 + 0.08, zz), "iron")
+    # door frame on the inside
+    for s in (-1, 1):
+        p.box((0.6, 0.4, door_h), (s * (door_w / 2 + 0.3), y0 + 0.2, door_h / 2), "stone_grey", bevel=0.03)
+    p.box((door_w + 1.6, 0.5, 0.7), (0, y0 + 0.25, door_h + 0.35), "stone_grey", bevel=0.03)
+    with p.at((0, y0 + 0.5, door_h + 1.6)):
+        p.box((2.0, 0.1, 1.2), (0, 0.0, 0), "stone_grey")
+    with p.at((0, y0 + 0.6, door_h + 1.6), (0, 0, PI)):
+        crest_disc(p, r=0.5, loc=(0, 0, 0))
+    # pillars in two rows
+    pillar_y = [-13.0, -7.5, -2.0, 3.5, 9.0]
+    for s in (-1, 1):
+        for yy in pillar_y:
+            x = s * 5.2
+            p.box((1.7, 1.7, 0.5), (x, yy, 0.25), "stone_grey", bevel=0.04)
+            p.cyl(0.8, 0.25, (x, yy, 0.62), "stone_white", seg=20)
+            p.cyl(0.62, H - 1.9, (x, yy, 0.75 + (H - 1.9) / 2), "stone_white", seg=20)
+            p.cyl(0.66, 0.16, (x, yy, 2.0), "gold", seg=20)
+            p.cyl(0.8, 0.3, (x, yy, H - 1.0), "stone_white", seg=20)
+            p.box((1.7, 1.7, 0.4), (x, yy, H - 0.65), "stone_grey", bevel=0.04)
+    # banners on the pillars, facing the carpet
+    for s in (-1, 1):
+        for yy in (-7.5, 3.5):
+            with p.at((s * (5.2 - 0.68), yy, 0), (0, 0, -s * PI / 2)):
+                banner(p, w=1.2, h=3.6, loc=(0, 0, 8.2), wave=0.02)
+    # tall windows between the pillars
+    for s in (-1, 1):
+        for i in range(len(pillar_y) - 1):
+            yy = (pillar_y[i] + pillar_y[i + 1]) / 2
+            with p.at((s * (W / 2 - 0.01), yy, 5.2), (0, 0, -s * PI / 2 + PI)):
+                inner_window(p, 1.5, 4.0)
+                p.cyl(0.75, 0.03, (0, 0.015, 2.0), "glass_day", rot=(PI / 2, 0, 0), seg=16, smooth=False)
+                p.box((2.0, 0.3, 0.2), (0, 0.15, -2.2), "stone_grey")
+    # the carpet down the middle and up the dais
+    p.box((3.0, 28.8, 0.03), (0, y0 + 0.4 + 14.4, 0.015), "cloth_red")
+    for s in (-1, 1):
+        p.box((0.1, 28.8, 0.035), (s * 1.45, y0 + 0.4 + 14.4, 0.018), "gold")
+    steps = [(12.0, 11.0, 0.3), (10.0, 11.8, 0.6), (8.0, 12.6, 0.9)]
+    for sw, sy, sh in steps:
+        p.box((sw, y1 - sy, sh), (0, (sy + y1) / 2, sh / 2), "stone_white", bevel=0.02)
+        p.box((3.0, y1 - sy, 0.02), (0, (sy + y1) / 2, sh + 0.01), "cloth_red")
+        p.box((3.0, 0.02, sh), (0, sy - 0.01, sh / 2), "cloth_red")
+    # the throne
+    with p.at((0, 15.2, 0.9)):
+        p.box((1.6, 1.1, 0.5), (0, 0, 0.25), "gold", bevel=0.03)
+        p.box((1.3, 0.9, 0.14), (0, -0.05, 0.57), "cloth_blue", bevel=0.03)
+        p.box((1.7, 0.3, 3.0), (0, 0.45, 1.5), "gold", bevel=0.03)
+        p.box((1.3, 0.1, 2.3), (0, 0.29, 1.55), "cloth_blue")
+        with p.at((0, 0.27, 3.2)):
+            with p.at((0, 0, 0), (0, 0, 0)):
+                crest_disc(p, r=0.5, loc=(0, 0, 0))
+        for s in (-1, 1):
+            p.box((0.22, 1.1, 0.7), (s * 0.8, 0, 0.7), "gold", bevel=0.02)
+            p.sphere(0.13, (s * 0.8, -0.5, 1.1), "gold", seg=10, rings=6)
+            p.cyl(0.08, 0.5, (s * 0.8, 0.45, 3.25), "gold", seg=10)
+            p.sphere(0.14, (s * 0.8, 0.45, 3.6), "gold", seg=10, rings=6)
+    # banners and a great crest behind the throne
+    for s in (-1, 1):
+        banner(p, w=2.2, h=6.5, loc=(s * 4.0, y1 - 0.08, H - 1.6), wave=0.02)
+    crest_disc(p, r=1.2, loc=(0, y1 - 0.08, 8.0))
+    # braziers along the carpet and by the dais, chandeliers overhead
+    for s in (-1, 1):
+        for yy in (-9.0, 2.0):
+            brazier(p, (s * 2.6, yy, 0.0))
+        brazier(p, (s * 4.6, 10.0, 0.0))
+    for yy in (-7.0, 4.0):
+        chandelier(p, (0, yy, H - 3.2), r=1.6, candles=12, energy=2.0, rng=13.0, drop=1.6)
+    p.point("spawn", (0, y0 + 4.0, 0))
+    p.point("mid", (0, -4.0, 0))
+    p.point("throne_view", (0, 9.0, 0))
+    p.point("throne_look", (0, 15.2, 0))
+    p.point("exit", (0, y0 - T - 1.6, 0))
+    p.indoor((-W / 2, y0, -0.5), (W / 2, y1, H))
+    return p
+
+
+ASSETS = {"tavern": tavern, "blacksmith": blacksmith, "general_store": general_store, "throne_room": throne_room}
+
+
+def main(names):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    OUT.mkdir(parents=True, exist_ok=True)
+    for n in names:
+        part = ASSETS[n]()
+        tris = part.export(str(OUT / f"{n}.glb"))
+        print(f"{n}: {tris} triangles")
+
+
+if __name__ == "__main__":
+    wanted = [a for a in sys.argv[1:] if a in ASSETS] or list(ASSETS)
+    main(wanted)

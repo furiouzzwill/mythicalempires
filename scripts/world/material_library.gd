@@ -15,6 +15,7 @@ const DEFS := {
 	"rock": {"tex": "rock", "tile": 3.0},
 	"cobblestone": {"tex": "cobblestone", "tile": 3.2},
 	"plaster": {"tex": "plaster", "tile": 3.0},
+	"plaster_in": {"tex": "plaster", "tile": 3.0, "tint": Color(0.8, 0.73, 0.62)},
 	"timber": {"tex": "timber", "tile": 1.6},
 	"planks": {"tex": "planks", "tile": 1.6},
 	"paint_blue": {"tex": "paint_blue", "tile": 1.6},
@@ -41,6 +42,13 @@ const DEFS := {
 	"flower_white": {"color": Color(0.96, 0.95, 0.9)},
 	"shadow": {"color": Color(0.02, 0.02, 0.02)},
 	"rope": {"color": Color(0.55, 0.45, 0.3)},
+	"glass_day": {"color": Color(0.78, 0.86, 0.98), "glow": Color(0.7, 0.8, 0.95), "glow_energy": 0.8},
+	"bottle": {"color": Color(0.1, 0.22, 0.12), "rough": 0.25},
+	"leather": {"color": Color(0.35, 0.2, 0.1), "rough": 0.7},
+	"embers": {"color": Color(1.0, 0.35, 0.08), "glow": Color(1.0, 0.3, 0.05), "glow_energy": 3.5},
+	"pewter": {"color": Color(0.6, 0.6, 0.62), "rough": 0.4, "metal": 0.7},
+	"wax": {"color": Color(0.93, 0.88, 0.76)},
+	"steel": {"color": Color(0.72, 0.74, 0.78), "rough": 0.3, "metal": 0.9},
 }
 
 static var _cache := {}

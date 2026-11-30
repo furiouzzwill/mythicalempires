@@ -22,6 +22,11 @@ and press **F6** (Run Current Scene).
 Q/E or the arrow keys turn · right- or left-drag orbits the camera · mouse wheel zooms ·
 H hides the controls card · Esc opens the menu (Resume, Character Select, Quit).
 
+**Buildings you can walk into:** Ironhand Smithy (left, just inside the south gate),
+Valoria Provisions (the general store across the street) and The Gilded Lion (the tavern on
+the west side of the market square). Walk up the royal road and through the castle gate to
+reach King Aldric's throne room; walk back out through its doors to return.
+
 The character creator shows the real 3D model for a race when there's one in
 `assets/characters/`, the concept art when there's a portrait in `assets/ui/portraits/`,
 and a simple stand-in body otherwise. Saved characters go to Godot's user folder as
@@ -32,7 +37,8 @@ and a simple stand-in body otherwise. Saved characters go to Godot's user folder
 ```
 project.godot          Godot project settings (main scene, window, GameData and GameState autoloads)
 data/game_data.json    all game content: sides, races, classes, abilities, monsters, zones, loot
-scenes/                character_creator.tscn (first screen), valoria.tscn (the starting area)
+scenes/                character_creator.tscn (first screen), valoria.tscn (the starting area),
+                       throne_room.tscn (inside the castle)
 scripts/               game_data.gd (loads the JSON), game_state.gd (the character in play),
                        character_creator.gd, characters/ (preview, stand-in body),
                        player/player.gd (WASD movement and camera), world/ (Valoria layout,
@@ -61,8 +67,14 @@ To rebuild them you need Blender 5 (or the `bpy` Python module):
 ```
 blender --background --python tools/blender/build_valoria_kit.py            # all of them
 blender --background --python tools/blender/build_valoria_kit.py -- house_a  # just one
+blender --background --python tools/blender/build_valoria_interiors.py      # the enterable buildings
 python tools/make_valoria_textures.py                                      # the tiling textures
 ```
+
+The enterable buildings (`build_valoria_interiors.py`) have real doorways, rooms and
+furniture, and each saves a small `.json` beside its GLB: the room's lights (hearth, forge,
+lanterns, braziers), named spots like `door_in`/`door_out`, and the box that counts as indoors.
+Indoors, the sky light dims and the camera stays close.
 
 The kit uses plain named materials (`stone_white`, `slate_blue`, `timber`…); Godot swaps them
 for the textured ones in `scripts/world/material_library.gd`, so the look is tuned in one place.
@@ -70,6 +82,13 @@ for the textured ones in `scripts/world/material_library.gd`, so the look is tun
 **Meshy models:** download as GLB, then run
 `python tools/shrink_glb.py big.glb assets/characters/<side>/<race>/<race>_<sex>_v01.glb`
 to bring the 4K textures down to 2K (50 MB → about 5 MB) before committing.
+
+## Recording walkthroughs
+
+`scenes/valoria.tscn` takes `-- --demo=fields`, `--demo=interiors` or `--demo=castle` to walk a set
+route (add `--write-movie out.avi --fixed-fps 24` to record it). `tests/smoke_test.gd` checks the
+creator, WASD movement, walking into the tavern and loading the throne room:
+`godot --headless --path . -s res://tests/smoke_test.gd`.
 
 ## Branches
 

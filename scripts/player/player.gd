@@ -20,6 +20,8 @@ var clips := {"idle": "", "walk": "", "run": ""}
 var cam_yaw := 0.0
 var cam_pitch := -0.32
 var cam_distance := 6.5
+## Caps the camera distance; buildings lower it while you're indoors.
+var max_distance := 16.0
 ## Set by a demo or test to steer the hero instead of the keyboard: a world-space direction
 ## (length 0..1, 1 = run) on the ground plane.
 var autopilot := Vector3.ZERO
@@ -146,7 +148,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(_delta: float) -> void:
 	_pivot.rotation = Vector3(cam_pitch, cam_yaw, 0)
-	_arm.spring_length = lerpf(_arm.spring_length, cam_distance, 0.15)
+	_arm.spring_length = lerpf(_arm.spring_length, minf(cam_distance, max_distance), 0.15)
 
 
 func _animate(speed: float, walking: bool, delta: float) -> void:

@@ -6,6 +6,49 @@ const MODEL_PATH := "res://assets/characters/%s/%s/%s_%s_v%02d.glb"
 
 ## {"name", "side", "race", "sex", "class", "level", "city"}
 var character: Dictionary = {}
+## Where to put the hero in the next scene: {"pos": Vector3, "yaw": float}. Empty = default.
+var spawn: Dictionary = {}
+## The walkthrough being recorded (--demo=...), kept across scene changes.
+var demo := ""
+
+var _fade: ColorRect
+var _travelling := false
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	add_child(layer)
+	_fade = ColorRect.new()
+	_fade.color = Color.BLACK
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.modulate.a = 0.0
+	layer.add_child(_fade)
+
+
+## Fade to black, change scene (putting the hero at spawn_at), and fade back in.
+func travel(scene_path: String, spawn_at: Dictionary = {}) -> void:
+	if _travelling:
+		return
+	_travelling = true
+	spawn = spawn_at
+	var t := create_tween()
+	t.tween_property(_fade, "modulate:a", 1.0, 0.45)
+	await t.finished
+	get_tree().paused = false
+	get_tree().change_scene_to_file(scene_path)
+	for i in 3:
+		await get_tree().process_frame
+	t = create_tween()
+	t.tween_property(_fade, "modulate:a", 0.0, 0.7)
+	await t.finished
+	_travelling = false
+
+
+func is_travelling() -> bool:
+	return _travelling
 
 
 func current() -> Dictionary:
