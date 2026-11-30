@@ -92,7 +92,9 @@ to bring the 4K textures down to 2K (50 MB → about 5 MB) before committing.
 kit piece's name (`barrel.glb`, `crate.glb`, `lamp_post.glb`...), with 1K textures for small
 props (`--size 1024`). The game uses it everywhere instead of the Blender stand-in, including
 the barrels and crates inside the buildings, which are placed as separate models for this
-reason. Rebuilding the Blender kit never touches the `meshy/` folder.
+reason. Rebuilding the Blender kit never touches the `meshy/` folder. Kit pieces face +Z (the
+front of a stall, the door of a house); to see which way a new model faces, run
+`godot --path . -s res://tools/preview_model.gd -- res://<model>.glb views.png` (front, side, top, back).
 
 ## Recording walkthroughs
 
