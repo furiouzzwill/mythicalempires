@@ -81,6 +81,11 @@ Indoors, the sky light dims and the camera stays close. Doors are separate model
 `scripts/world/door.gd`; anything in the `interactable` group gets the F prompt
 (`scripts/world/interactor.gd`), so NPCs and chests can plug into the same thing later.
 
+**Ground and wall textures from ChatGPT:** ask for a flat, top-down, evenly lit, seamless
+square image, then run `python tools/make_tiling_texture.py picture.png <name>`: it evens out
+the seams, builds a normal map from the image and saves `<name>_albedo.jpg` and
+`<name>_normal.jpg` in `assets/textures/valoria/`, ready to point a material at.
+
 The kit uses plain named materials (`stone_white`, `slate_blue`, `timber`…); Godot swaps them
 for the textured ones in `scripts/world/material_library.gd`, so the look is tuned in one place.
 

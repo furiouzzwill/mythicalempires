@@ -10,3 +10,4 @@ One row per asset (or pack) that came from a tool, store or another person.
 | `world/valoria/*.glb` | Modelled with Python in Blender (`tools/blender/build_valoria_kit.py`) | Claude for Will | Ours | 2026-11-30 |
 | `textures/valoria/*` | Generated procedurally (`tools/make_valoria_textures.py`); `banner_crest.jpg` and `crest_disc.jpg` are crops of our concept art | Claude for Will | Ours | 2026-11-30 |
 | `world/valoria/meshy/barrel.glb`, `crate.glb`, `lamp_post.glb`, `well.glb`, `market_stall.glb` | Meshy (Rustic Oak Barrel, Royal Lion Crate, Victorian Street Lantern, Moonlit Village Well, Blue Canopy Market Stall), remeshed to about 3K triangles, textures shrunk to 1K with `tools/shrink_glb.py` | Will | Meshy output, owned under the Meshy plan's terms | 2026-11-30 |
+| `textures/valoria/cobblestone_street_*` | ChatGPT image (Will's prompt), made tileable with a normal map by `tools/make_tiling_texture.py` | Will, Claude | Ours | 2026-11-30 |

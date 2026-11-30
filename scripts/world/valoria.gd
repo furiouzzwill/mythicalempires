@@ -135,6 +135,9 @@ func _build_environment() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.6
+	# take some of the sky's blue out of the shadows so stone stays stone-coloured
+	env.ambient_light_color = Color(0.86, 0.8, 0.72)
+	env.ambient_light_sky_contribution = 0.6
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.05
 	env.glow_enabled = true
