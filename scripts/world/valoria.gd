@@ -236,10 +236,21 @@ func _build_walls() -> void:
 	for zz in range(-76, 25, 10):
 		place("wall", Vector3(-61, 0, zz), -90)
 		place("wall", Vector3(61, 0, zz), 90)
+	# towers turn their windows outward, away from the city's middle
 	for c in [Vector2(-61, 31), Vector2(61, 31), Vector2(-61, -82), Vector2(61, -82)]:
-		place("tower", Vector3(c.x, 0, c.y), 0, 1.2)
+		place("tower", Vector3(c.x, 0, c.y), _outward(c), 1.2)
 	for c in [Vector2(-61, -26), Vector2(61, -26), Vector2(-31, 31), Vector2(31, 31), Vector2(-31, -82), Vector2(31, -82)]:
-		place("tower", Vector3(c.x, 0, c.y), 0, 1.0)
+		place("tower", Vector3(c.x, 0, c.y), _outward(c), 1.0)
+
+
+## The yaw (degrees) that turns a piece's front (+Z) to face away from the city's middle.
+func _outward(c: Vector2) -> float:
+	var away := Vector2(c.x / 61.0, (c.y + 25.5) / 56.5)  # roughly -1..1 across the walls
+	if absf(away.x) < 0.6:
+		away.x = 0.0
+	if absf(away.y) < 0.6:
+		away.y = 0.0
+	return rad_to_deg(atan2(away.x, away.y))
 
 
 # ---------------------------------------------------------------- houses
