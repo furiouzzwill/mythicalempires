@@ -14,10 +14,16 @@ static var _scenes := {}
 static var use_meshy := true
 
 
+## Kit pieces that share a Meshy model until their own variant exists (oak_b looks like oak_a...).
+const SHARES := {"oak_b": "oak_a", "oak_c": "oak_a", "pine_b": "pine_a"}
+
+
 ## The model for a kit piece: the Meshy one when meshy/ has it, otherwise Blender's stand-in.
 static func scene(asset: String) -> PackedScene:
 	if not _scenes.has(asset):
 		var better := MESHY % asset
+		if use_meshy and not ResourceLoader.exists(better) and SHARES.has(asset):
+			better = MESHY % SHARES[asset]
 		_scenes[asset] = load(better if use_meshy and ResourceLoader.exists(better) else KIT % asset)
 	return _scenes[asset]
 
