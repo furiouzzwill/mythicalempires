@@ -339,10 +339,9 @@ def crate_at(p: Part, loc, s=0.8, yaw=0.0):
     p.prop("crate", loc, yaw=yaw, height=s)
 
 
-def sack(p: Part, loc, seed=0, mat="cloth_cream"):
-    x, y, z = loc
-    p.blob(0.28, (x, y, z + 0.27), mat, scale=(1, 0.9, 1.15), lumps=0.12, subdiv=2, seed=seed)
-    p.cyl(0.07, 0.1, (x, y, z + 0.6), "rope", seg=8)
+def sacks_at(p: Part, loc, yaw=0.0):
+    """A pile of grain sacks (front toward -Y, turned by yaw). The game places the sacks model."""
+    p.prop("sacks", loc, yaw=yaw, height=0.7)
 
 
 def stool(p: Part, loc):
@@ -684,7 +683,7 @@ def general_store(name="general_store"):
         p.box((3.4, 0.06, 0.26), (0, -0.62, -0.5), "cloth_blue")
     hanging_sign(p, 3.55, -d / 2, 3.6, "loaf")
     crate_at(p, (-3.1, -d / 2 - 0.65, 0), 0.7, 0.3)
-    sack(p, (-2.2, -d / 2 - 0.55, 0), 1)
+    sacks_at(p, (-1.9, -d / 2 - 0.85, 0))
     barrel_up(p, (3.55, -d / 2 - 0.7, 0))
     ceiling_beams(p, w, d, g, t)
     upper_storey(p, w, d, g, 3.0, 0.5, 1.25, rnd, chimney=(-2.4, 2.4))
@@ -738,8 +737,7 @@ def general_store(name="general_store"):
                 p.cyl(0.14, 0.12, (x, iy1 - 0.22, z + 0.06), "rope", seg=12)
                 x += 0.36
     # sacks and barrels along the side walls, a display table under the window
-    for i, yy in enumerate((-1.9, -1.3, -0.7)):
-        sack(p, (ix0 + 0.35, yy, FLOOR), seed=i + 3, mat="cloth_cream" if i != 1 else "hay")
+    sacks_at(p, (ix0 + 0.5, -1.3, FLOOR), yaw=PI / 2)
     for yy in (1.4, 2.25):
         barrel_up(p, (ix1 - 0.45, yy, FLOOR))
     crate_at(p, (ix1 - 0.45, 0.35, FLOOR), 0.75, 0.15)
