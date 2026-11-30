@@ -41,6 +41,26 @@ static func add_lights(parent: Node, xform: Transform3D, m: Dictionary) -> Array
 	return made
 
 
+## The piece's doors, hinged and ready to open; double doors are partnered. Returns them.
+static func add_doors(parent: Node, xform: Transform3D, m: Dictionary) -> Array:
+	var made := []
+	var pairs := {}
+	for d in m.get("doors", []):
+		var leaf: PackedScene = load("res://assets/world/valoria/%s.glb" % d.asset)
+		var local := Transform3D(Basis(Vector3.UP, float(d.yaw)), v3(d.hinge))
+		var door := Door.make(leaf, xform * local, float(d.width), float(d.height), float(d.open), bool(d.get("start_open", false)))
+		parent.add_child(door)
+		made.append(door)
+		var pair = d.get("pair")
+		if pair != null:
+			if pairs.has(pair):
+				door.partner = pairs[pair]
+				pairs[pair].partner = door
+			else:
+				pairs[pair] = door
+	return made
+
+
 ## The piece's named spots in world space.
 static func points(xform: Transform3D, m: Dictionary) -> Dictionary:
 	var out := {}

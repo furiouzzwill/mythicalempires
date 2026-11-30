@@ -9,6 +9,8 @@ const OUTSIDE := {"pos": Vector3(0, 0, -173.0), "yaw": PI}
 var player: Player
 var hud: WorldHud
 var points := {}
+var doors: Array = []
+var interactor: Interactor
 
 
 func _ready() -> void:
@@ -25,12 +27,15 @@ func _ready() -> void:
 	var m := KitBuilding.meta("throne_room")
 	KitBuilding.add_lights(self, inst.transform, m)
 	points = KitBuilding.points(inst.transform, m)
+	doors = KitBuilding.add_doors(self, inst.transform, m)
 	KitBuilding.trigger(self, points.exit + Vector3(0, 1.5, 0), Vector3(6, 4, 2.4), _on_exit)
 	_spawn_player()
 	hud = WorldHud.new()
 	add_child(hud)
 	hud.setup(GameState.current())
 	hud.show_zone(m.get("title", ""), m.get("sub", ""))
+	interactor = Interactor.new(player, hud)
+	add_child(interactor)
 	if GameState.demo == "castle":
 		_start_demo()
 	_apply_test_args()
@@ -97,7 +102,8 @@ func _start_demo() -> void:
 	add_child(DemoPilot.new(player, [
 		["wait", 1.0], ["go", points.mid, 1.0], ["go", points.throne_view, 0.35],
 		["face", points.throne_look, 1.5], ["look", 0.0, 2.5, 0.14, 6.5],
-		["look", PI, 1.4, -0.15, 5.2], ["go", points.mid, 1.0], ["go", points.exit, 1.0], ["wait", 30.0],
+		["look", PI, 1.4, -0.15, 5.2], ["go", points.mid, 1.0], ["go", Vector3(0, 0, points.spawn.z + 1.9), 0.35, 0.2],
+		["wait", 0.4], ["call", interactor.use], ["wait", 1.3], ["go", points.exit, 1.0], ["wait", 30.0],
 	]))
 
 

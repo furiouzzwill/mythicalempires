@@ -1,6 +1,22 @@
 {
  "title": "Valoria Provisions",
  "sub": "General Goods",
+ "doors": [
+  {
+   "asset": "door_store",
+   "hinge": [
+    1.51,
+    0.13,
+    3.66
+   ],
+   "yaw": 0.0,
+   "open": 1.5707963267948966,
+   "width": 1.58,
+   "height": 2.5500000000000003,
+   "start_open": false,
+   "pair": null
+  }
+ ],
  "lights": [
   {
    "pos": [

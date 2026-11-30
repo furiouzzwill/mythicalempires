@@ -3,9 +3,11 @@ extends Node
 ## Walks the hero along a list of steps for the walkthrough videos (--demo=... on the command
 ## line). Steps:
 ##   ["wait", seconds]
-##   ["go", Vector3 target, speed 0..1]        speed 1 runs, about 0.35 walks
+##   ["go", Vector3 target, speed 0..1, stop]  speed 1 runs, about 0.35 walks; stops within
+##                                             `stop` metres of the target (default 0.6)
 ##   ["face", Vector3 target, seconds]         turn the hero and camera toward a spot
 ##   ["look", yaw, seconds, pitch, distance]   swing the camera
+##   ["call", Callable]                       run something (open a door...)
 ##   ["end"]                                   quit (ends the recording)
 
 var player: Player
@@ -29,7 +31,7 @@ func _process(delta: float) -> void:
 		"go":
 			var target: Vector3 = step[1]
 			var to := Vector3(target.x - p.x, 0, target.z - p.z)
-			if to.length() < 0.6:
+			if to.length() < (float(step[3]) if step.size() > 3 else 0.6):
 				_next()
 				return
 			var dir := to.normalized()
@@ -54,6 +56,9 @@ func _process(delta: float) -> void:
 			if step.size() > 4:
 				player.cam_distance = lerpf(player.cam_distance, float(step[4]), 0.03)
 			_tick(delta, float(step[2]))
+		"call":
+			(step[1] as Callable).call()
+			_next()
 		"end":
 			player.autopilot = Vector3.ZERO
 			get_tree().quit()

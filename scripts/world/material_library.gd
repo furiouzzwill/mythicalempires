@@ -42,6 +42,7 @@ const DEFS := {
 	"flower_white": {"color": Color(0.96, 0.95, 0.9)},
 	"shadow": {"color": Color(0.02, 0.02, 0.02)},
 	"rope": {"color": Color(0.55, 0.45, 0.3)},
+	"glass": {"color": Color(0.74, 0.82, 0.86, 0.16), "rough": 0.04, "alpha": true, "two_sided": true},
 	"glass_day": {"color": Color(0.78, 0.86, 0.98), "glow": Color(0.7, 0.8, 0.95), "glow_energy": 0.8},
 	"bottle": {"color": Color(0.1, 0.22, 0.12), "rough": 0.25},
 	"leather": {"color": Color(0.35, 0.2, 0.1), "rough": 0.7},
@@ -79,6 +80,9 @@ static func get_material(name: String) -> Material:
 		m.emission_enabled = true
 		m.emission = d.glow
 		m.emission_energy_multiplier = d.get("glow_energy", 1.0)
+	if d.get("alpha", false):
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.metallic_specular = 0.9
 	if d.get("two_sided", false):
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_cache[name] = m

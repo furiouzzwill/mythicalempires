@@ -1,6 +1,36 @@
 {
  "title": "Ironhand Smithy",
  "sub": "Blacksmith",
+ "doors": [
+  {
+   "asset": "door_smithy",
+   "hinge": [
+    -2.99,
+    0.13,
+    4.06
+   ],
+   "yaw": 0.0,
+   "open": 1.5707963267948966,
+   "width": 2.18,
+   "height": 3.15,
+   "start_open": true,
+   "pair": "bay"
+  },
+  {
+   "asset": "door_smithy",
+   "hinge": [
+    1.39,
+    0.13,
+    4.06
+   ],
+   "yaw": 3.141592653589793,
+   "open": -1.5707963267948966,
+   "width": 2.18,
+   "height": 3.15,
+   "start_open": true,
+   "pair": "bay"
+  }
+ ],
  "lights": [
   {
    "pos": [

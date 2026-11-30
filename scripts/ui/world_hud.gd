@@ -9,6 +9,8 @@ var _zone_box: VBoxContainer
 var _help: PanelContainer
 var _menu: Control
 var _zone_tween: Tween
+var _prompt: PanelContainer
+var _prompt_text: RichTextLabel
 
 
 func setup(c: Dictionary) -> void:
@@ -21,6 +23,7 @@ func setup(c: Dictionary) -> void:
 	root.add_child(_player_frame(c))
 	_build_zone_title(root)
 	_build_help(root)
+	_build_prompt(root)
 	_build_menu(root)
 
 
@@ -107,9 +110,35 @@ func _build_help(root: Control) -> void:
 	t.custom_minimum_size = Vector2(300, 0)
 	t.text = "[color=#e2bd6b]WASD[/color]  move     [color=#e2bd6b]Shift[/color]  walk     [color=#e2bd6b]Space[/color]  jump\n" + \
 		"[color=#e2bd6b]Right-drag[/color]  turn the camera     [color=#e2bd6b]Wheel[/color]  zoom\n" + \
+		"[color=#e2bd6b]F[/color]  open doors and use things\n" + \
 		"[color=#e2bd6b]H[/color]  hide this     [color=#e2bd6b]Esc[/color]  menu"
 	_help.add_child(t)
 	root.add_child(_help)
+
+
+## "F  Open door" near the bottom of the screen when something can be used.
+func _build_prompt(root: Control) -> void:
+	_prompt = PanelContainer.new()
+	_prompt.add_theme_stylebox_override("panel", UIKit.box(Color(0.03, 0.025, 0.02, 0.78), Color(UIKit.GOLD_DIM, 0.8), 1, 4, 16, 8))
+	_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_prompt.offset_bottom = -150
+	_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prompt_text = UIKit.rich(20)
+	_prompt_text.fit_content = true
+	_prompt_text.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_prompt.add_child(_prompt_text)
+	_prompt.visible = false
+	root.add_child(_prompt)
+
+
+func show_prompt(text: String) -> void:
+	if _prompt == null:
+		return
+	_prompt.visible = text != ""
+	if text != "":
+		_prompt_text.text = "[color=#e2bd6b][b]F[/b][/color]   " + text
 
 
 func hide_help() -> void:

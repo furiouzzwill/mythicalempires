@@ -187,7 +187,7 @@ static func _register_keys() -> void:
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A], "move_right": [KEY_D],
 		"turn_left": [KEY_Q, KEY_LEFT], "turn_right": [KEY_E, KEY_RIGHT],
-		"walk": [KEY_SHIFT], "jump": [KEY_SPACE],
+		"walk": [KEY_SHIFT], "jump": [KEY_SPACE], "interact": [KEY_F],
 	}
 	for action in keys:
 		if InputMap.has_action(action):

@@ -24,8 +24,10 @@ H hides the controls card · Esc opens the menu (Resume, Character Select, Quit)
 
 **Buildings you can walk into:** Ironhand Smithy (left, just inside the south gate),
 Valoria Provisions (the general store across the street) and The Gilded Lion (the tavern on
-the west side of the market square). Walk up the royal road and through the castle gate to
-reach King Aldric's throne room; walk back out through its doors to return.
+the west side of the market square). Their doors swing open and shut with **F** when you're
+close (a prompt shows), and their windows are real glass you can see through both ways. Walk
+up the royal road and through the castle gate to reach King Aldric's throne room; open its
+great doors and walk out to return.
 
 The character creator shows the real 3D model for a race when there's one in
 `assets/characters/`, the concept art when there's a portrait in `assets/ui/portraits/`,
@@ -74,7 +76,10 @@ python tools/make_valoria_textures.py                                      # the
 The enterable buildings (`build_valoria_interiors.py`) have real doorways, rooms and
 furniture, and each saves a small `.json` beside its GLB: the room's lights (hearth, forge,
 lanterns, braziers), named spots like `door_in`/`door_out`, and the box that counts as indoors.
-Indoors, the sky light dims and the camera stays close.
+Indoors, the sky light dims and the camera stays close. Doors are separate models
+(`door_tavern`, `door_store`, `door_smithy`, `door_throne`) hung on hinges by
+`scripts/world/door.gd`; anything in the `interactable` group gets the F prompt
+(`scripts/world/interactor.gd`), so NPCs and chests can plug into the same thing later.
 
 The kit uses plain named materials (`stone_white`, `slate_blue`, `timber`…); Godot swaps them
 for the textured ones in `scripts/world/material_library.gd`, so the look is tuned in one place.
@@ -87,7 +92,8 @@ to bring the 4K textures down to 2K (50 MB → about 5 MB) before committing.
 
 `scenes/valoria.tscn` takes `-- --demo=fields`, `--demo=interiors` or `--demo=castle` to walk a set
 route (add `--write-movie out.avi --fixed-fps 24` to record it). `tests/smoke_test.gd` checks the
-creator, WASD movement, walking into the tavern and loading the throne room:
+creator, WASD movement, the tavern door (shut blocks you, F opens it), walking in and out, and
+loading the throne room:
 `godot --headless --path . -s res://tests/smoke_test.gd`.
 
 ## Branches

@@ -1,6 +1,36 @@
 {
  "title": "Throne Room",
  "sub": "Castle of King Aldric the Brave",
+ "doors": [
+  {
+   "asset": "door_throne",
+   "hinge": [
+    -2.15,
+    0.01,
+    18.1
+   ],
+   "yaw": 0.0,
+   "open": 1.5707963267948966,
+   "width": 2.14,
+   "height": 6.16,
+   "start_open": false,
+   "pair": "great"
+  },
+  {
+   "asset": "door_throne",
+   "hinge": [
+    2.15,
+    0.01,
+    18.1
+   ],
+   "yaw": 3.141592653589793,
+   "open": -1.5707963267948966,
+   "width": 2.14,
+   "height": 6.16,
+   "start_open": false,
+   "pair": "great"
+  }
+ ],
  "lights": [
   {
    "pos": [

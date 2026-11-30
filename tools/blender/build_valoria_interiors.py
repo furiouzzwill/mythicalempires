@@ -83,9 +83,11 @@ def door_sill(p: Part, x, width, wall_y, depth):
         p.prism([(-run, 0.0), (0.0, 0.0), (0.0, FLOOR)], -(width + 0.3) / 2, (width + 0.3) / 2, "stone_grey")
 
 
-def inner_window(p: Part, w, h):
-    """A daylit window on an inside wall facing +Y (into the room), centred on the frame."""
-    p.box((w, 0.03, h), (0, 0.015, 0), "glass_day")
+def inner_window(p: Part, w, h, pane=True):
+    """A window frame on an inside wall facing +Y (into the room), centred on the frame.
+    pane=True fills it with a glowing daylight pane (for rooms with no outside to see)."""
+    if pane:
+        p.box((w, 0.03, h), (0, 0.015, 0), "glass_day")
     t = 0.1
     p.box((w + 2 * t, 0.08, t), (0, 0.05, h / 2 + t / 2), "timber")
     p.box((w + 2 * t + 0.1, 0.2, 0.08), (0, 0.1, -h / 2 - 0.04), "timber")
@@ -95,20 +97,63 @@ def inner_window(p: Part, w, h):
     p.box((w, 0.06, 0.04), (0, 0.04, h * 0.15), "timber")
 
 
+def outer_frame(p: Part, w, h, shutters="paint_blue", flower_box=True):
+    """The outside of a window (frame, cross bars, shutters, flower box) with no pane, on a
+    wall facing -Y and centred on the frame: kit_lib's window() minus its lit glass."""
+    t = 0.12
+    p.box((w + 2 * t, 0.16, t), (0, -0.04, h / 2 + t / 2), "timber")
+    p.box((w + 2 * t, 0.2, t), (0, -0.06, -h / 2 - t / 2), "timber")
+    for s in (-1, 1):
+        p.box((t, 0.16, h), (s * (w / 2 + t / 2), -0.04, 0), "timber")
+    p.box((0.05, 0.1, h), (0, -0.05, 0), "timber")
+    p.box((w, 0.1, 0.05), (0, -0.05, 0.1), "timber")
+    if shutters:
+        for s in (-1, 1):
+            with p.at((s * (w / 2 + t + w / 4 + 0.02), -0.07, 0), (0, 0, s * 0.35)):
+                p.box((w / 2, 0.06, h + 0.05), (0, 0, 0), shutters)
+                for zz in (-h / 3, h / 3):
+                    p.box((w / 2 + 0.02, 0.08, 0.06), (0, -0.01, zz), "iron")
+    if flower_box:
+        with p.at((0, -0.28, -h / 2 - t - 0.12)):
+            p.box((w + 0.4, 0.42, 0.28), (0, 0, 0), "planks")
+            rnd = random.Random(int(w * 1000 + h * 100))
+            for i in range(7):
+                fx = -w / 2 - 0.1 + (w + 0.2) * i / 6
+                p.blob(0.13, (fx, rnd.uniform(-0.08, 0.08), 0.2), "leaves", lumps=0.4, subdiv=1, seed=i)
+                p.blob(0.09, (fx + 0.05, rnd.uniform(-0.12, 0.05), 0.3), rnd.choice(["flower_blue", "flower_white", "flower_blue"]),
+                       lumps=0.5, subdiv=1, seed=i * 3.1)
+
+
+def leaded_pane(p: Part, w, h):
+    """Clear glass with thin lead lines, centred on the frame, facing along Y."""
+    p.box((w, 0.02, h), (0, 0, 0), "glass")
+    n = max(1, int(w / 0.3))
+    for i in range(1, n):
+        p.box((0.012, 0.03, h), (-w / 2 + i * w / n, 0, 0), "iron")
+    m = max(1, int(h / 0.3))
+    for i in range(1, m):
+        p.box((w, 0.03, 0.012), (0, 0, -h / 2 + i * h / m), "iron")
+
+
 def window_pair(p: Part, x, w, d, t, z, ww, wh, side="front", shutters="paint_blue", flowers=True, lined=True):
-    """An outside window and its inside counterpart on one of the walls."""
+    """A real window through one of the walls: frames outside and in, and a clear leaded pane
+    in the middle of the wall, so you can see into the room from the street and out from it."""
     inset = t + (0.04 if lined else 0.0) + 0.005
     if side == "front":
         with p.at((x, -d / 2 - 0.04, z)):
-            window(p, ww, wh, shutters=shutters, flower_box=flowers)
+            outer_frame(p, ww, wh, shutters=shutters, flower_box=flowers)
+        with p.at((x, -d / 2 + t / 2, z)):
+            leaded_pane(p, ww, wh)
         with p.at((x, -d / 2 + inset, z)):
-            inner_window(p, ww, wh)
+            inner_window(p, ww, wh, pane=False)
     else:
         s = -1 if side == "left" else 1
         with p.at((s * (w / 2 + 0.04), x, z), (0, 0, s * PI / 2)):
-            window(p, ww, wh, shutters=shutters, flower_box=flowers)
+            outer_frame(p, ww, wh, shutters=shutters, flower_box=flowers)
+        with p.at((s * (w / 2 - t / 2), x, z), (0, 0, s * PI / 2)):
+            leaded_pane(p, ww, wh)
         with p.at((s * (w / 2 - inset), x, z), (0, 0, s * PI / 2)):
-            inner_window(p, ww, wh)
+            inner_window(p, ww, wh, pane=False)
 
 
 def ceiling_beams(p: Part, w, d, g, t, every=1.8):
@@ -182,13 +227,60 @@ def door_frame(p: Part, x, wall_y, width, height, mat="stone_white"):
     p.box((width + 0.84, 0.26, 0.36), (x, wall_y - 0.1, height + 0.18), mat, bevel=0.02)
 
 
-def open_door_leaf(p: Part, hinge_x, wall_inner_y, width, height, swing=1):
-    """A plank door swung open into the room, flat against the inside of the front wall.
-    swing=1 opens toward +X from a hinge on the doorway's right edge... -1 toward -X."""
-    cx = hinge_x + swing * width / 2
-    p.box((width, 0.08, height), (cx, wall_inner_y + 0.06, FLOOR + height / 2), "planks")
-    for zz in (0.45, height - 0.45):
-        p.box((width * 0.8, 0.1, 0.08), (cx, wall_inner_y + 0.07, FLOOR + zz), "iron")
+def door(p: Part, asset, hinge, direction, width, height, start_open=False, pair=None, angle=PI / 2):
+    """Record a hinged door for the game (it's a separate model, door_<asset>.glb). hinge is the
+    bottom of the hinge in the building's space; the closed leaf runs from it toward +X
+    (direction 1) or -X (-1), and it swings open into the room (+Y)."""
+    g = p._godot(hinge)
+    p.meta.setdefault("doors", []).append({
+        "asset": asset, "hinge": g, "yaw": 0.0 if direction > 0 else PI,
+        "open": angle if direction > 0 else -angle, "width": width, "height": height,
+        "start_open": start_open, "pair": pair})
+
+
+def door_leaf(name, width, height, style="plank"):
+    """One door leaf: hinge edge on the Z axis, running along +X, bottom at z=0, centred on
+    y=0 and finished the same on both faces. Styles: plank, barn, great."""
+    p = Part(name)
+    th = 0.09 if style != "great" else 0.14
+    p.box((width, th, height), (width / 2, 0, height / 2), "planks")
+    n = max(2, int(width / 0.24))
+    for i in range(1, n):
+        for s in (-1, 1):
+            p.box((0.016, 0.01, height - 0.06), (i * width / n, s * (th / 2 + 0.004), height / 2), "timber")
+    for s in (-1, 1):  # a frame of rails round the edge
+        y = s * (th / 2 + 0.012)
+        p.box((width, 0.024, 0.12), (width / 2, y, 0.06), "timber")
+        p.box((width, 0.024, 0.12), (width / 2, y, height - 0.06), "timber")
+        p.box((0.12, 0.024, height), (0.06, y, height / 2), "timber")
+        p.box((0.12, 0.024, height), (width - 0.06, y, height / 2), "timber")
+        if style == "barn":
+            a = math.atan2(height - 0.3, width - 0.25)
+            p.box((math.hypot(width - 0.25, height - 0.3), 0.026, 0.14), (width / 2, y, height / 2), "timber", rot=(0, -a, 0))
+    straps = [0.38, height - 0.42] if height < 4.0 else [0.6, height * 0.36, height * 0.64, height - 0.6]
+    for zz in straps:
+        p.cyl(0.04, 0.22, (0, 0, zz), "iron", seg=8)
+        for s in (-1, 1):
+            y = s * (th / 2 + 0.03)
+            p.box((width * 0.78, 0.022, 0.1), (width * 0.39 + 0.02, y, zz), "iron")
+            p.sphere(0.06, (width * 0.78 + 0.02, y, zz), "iron", scale=(1, 0.3, 1), seg=8, rings=4)
+    hz = min(1.05, height * 0.4)
+    for s in (-1, 1):
+        y = s * (th / 2 + 0.03)
+        p.cyl(0.06, 0.03, (width - 0.2, y, hz + 0.08), "iron", rot=(PI / 2, 0, 0), seg=10)
+        with p.at((width - 0.2, y + s * 0.02, hz - 0.02), (PI / 2, 0, 0)):
+            for i in range(12):
+                a = 2 * PI * i / 12
+                p.box((0.035, 0.02, 0.02), (math.cos(a) * 0.09, math.sin(a) * 0.09, 0), "iron", rot=(0, 0, a + PI / 2))
+    if style == "great":
+        for s in (-1, 1):
+            y = s * (th / 2 + 0.03)
+            for row in range(9):
+                for col in range(4):
+                    zz = 0.9 + row * (height - 1.8) / 8
+                    xx = 0.3 + col * (width - 0.6) / 3
+                    p.sphere(0.035, (xx, y, zz), "gold", seg=8, rings=4)
+    return p
 
 
 def lantern(p: Part, loc, hang=0.6, light=True, energy=1.2, rng=6.0):
@@ -381,9 +473,10 @@ def tavern(name="tavern"):
         for s in (-1, 1):
             p.box((ww, 0.06, 0.36), (s * (w / 2 - ww / 2 + 0.03), -d / 2 - 0.03, z), "stone_white", bevel=0.02)
     door_frame(p, 0.0, -d / 2, door_w, door_h)
-    inner = -d / 2 + t + 0.04
-    open_door_leaf(p, -door_w / 2, inner, door_w / 2 - 0.05, door_h - 0.1, swing=-1)
-    open_door_leaf(p, door_w / 2, inner, door_w / 2 - 0.05, door_h - 0.1, swing=1)
+    hinge_y = -d / 2 + t - 0.06
+    leaf_h = door_h - FLOOR - 0.03
+    door(p, "door_tavern", (-door_w / 2 + 0.01, hinge_y, FLOOR + 0.01), 1, door_w / 2 - 0.02, leaf_h, pair="front")
+    door(p, "door_tavern", (door_w / 2 - 0.01, hinge_y, FLOOR + 0.01), -1, door_w / 2 - 0.02, leaf_h, pair="front")
     with p.at((0, -d / 2 - 0.15, 3.78)):
         crest_disc(p, r=0.4, loc=(0, 0, 0))
     for s in (-1, 1):
@@ -478,6 +571,10 @@ def blacksmith(name="blacksmith"):
         p.box((0.3, 0.7, 0.12), (bay_x + s * (bay_w / 2 + 0.16), -d / 2 - 0.2, bay_h - 0.4), "timber", rot=(0.6, 0, 0))
     window_pair(p, 3.1, w, d, t, 1.85, 1.0, 1.1, "front", lined=False)
     window_pair(p, -2.6, w, d, t, 1.95, 1.0, 1.1, "right", flowers=False, lined=False)
+    leaf_w = bay_w / 2 - 0.02
+    for sx, direction in ((-1, 1), (1, -1)):
+        door(p, "door_smithy", (bay_x + sx * (bay_w / 2 - 0.01), -d / 2 + t - 0.06, FLOOR + 0.01), direction,
+             leaf_w, bay_h - FLOOR - 0.03, start_open=True, pair="bay")
     hanging_sign(p, 2.0, -d / 2, 4.05, "shield")
     # grindstone and a barrel outside
     with p.at((3.4, -d / 2 - 1.1, 0)):
@@ -592,8 +689,7 @@ def general_store(name="general_store"):
         for s in (-1, 1):
             p.box((ww, 0.06, 0.36), (s * (w / 2 - ww / 2 + 0.03), -d / 2 - 0.03, z), "stone_white", bevel=0.02)
     door_frame(p, door_x, -d / 2, door_w, door_h, "timber")
-    inner = -d / 2 + t + 0.04
-    open_door_leaf(p, door_x - door_w / 2, inner, door_w - 0.1, door_h - 0.1, swing=-1)
+    door(p, "door_store", (door_x - door_w / 2 + 0.01, -d / 2 + t - 0.06, FLOOR + 0.01), 1, door_w - 0.02, door_h - FLOOR - 0.03)
     window_pair(p, -1.5, w, d, t, 1.7, 2.6, 1.6, "front")
     window_pair(p, -1.0, w, d, t, 1.85, 1.0, 1.1, "left", flowers=False)
     # striped awning over the shop window
@@ -733,12 +829,9 @@ def throne_room(name="throne_room"):
         p.box((0.8, vy0 - vy1, 7.0), (s * 3.1, (vy0 + vy1) / 2, 3.5), "stone_white")
     p.box((7.0, vy0 - vy1, 0.5), (0, (vy0 + vy1) / 2, 7.25), "stone_white")
     p.box((7.0, 0.4, 7.0), (0, vy1 - 0.2, 3.5), "glass_day")  # daylight at the far end
-    # open doors, swung back against the wall
-    for s in (-1, 1):
-        cx = s * (door_w / 2 + 0.05 + 1.1)
-        p.box((2.2, 0.14, door_h - 0.1), (cx, y0 + 0.08, (door_h - 0.1) / 2), "planks")
-        for zz in (0.8, 3.0, 5.2):
-            p.box((2.0, 0.16, 0.12), (cx, y0 + 0.08, zz), "iron")
+    # the great doors (separate models; they open into the hall)
+    for sx, direction in ((-1, 1), (1, -1)):
+        door(p, "door_throne", (sx * (door_w / 2 - 0.05), y0 - 0.1, 0.01), direction, door_w / 2 - 0.06, door_h - 0.04, pair="great")
     # door frame on the inside
     for s in (-1, 1):
         p.box((0.6, 0.4, door_h), (s * (door_w / 2 + 0.3), y0 + 0.2, door_h / 2), "stone_grey", bevel=0.03)
@@ -814,7 +907,13 @@ def throne_room(name="throne_room"):
     return p
 
 
-ASSETS = {"tavern": tavern, "blacksmith": blacksmith, "general_store": general_store, "throne_room": throne_room}
+ASSETS = {
+    "tavern": tavern, "blacksmith": blacksmith, "general_store": general_store, "throne_room": throne_room,
+    "door_tavern": lambda: door_leaf("door_tavern", 1.08, 2.75),
+    "door_store": lambda: door_leaf("door_store", 1.58, 2.55),
+    "door_smithy": lambda: door_leaf("door_smithy", 2.18, 3.15, "barn"),
+    "door_throne": lambda: door_leaf("door_throne", 2.14, 6.16, "great"),
+}
 
 
 def main(names):

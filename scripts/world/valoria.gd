@@ -36,6 +36,9 @@ var player: Player
 var hud: WorldHud
 ## Each enterable building's named spots in world space (door_out, door_in, ...).
 var buildings := {}
+## Each enterable building's doors.
+var doors := {}
+var interactor: Interactor
 var _scenes := {}
 var _shapes := {}
 var _rng := RandomNumberGenerator.new()
@@ -64,6 +67,8 @@ func _ready() -> void:
 	hud = WorldHud.new()
 	add_child(hud)
 	hud.setup(GameState.current())
+	interactor = Interactor.new(player, hud)
+	add_child(interactor)
 	_apply_test_args()
 
 
@@ -310,6 +315,7 @@ func _build_enterables() -> void:
 		KitBuilding.add_lights(self, inst.transform, m)
 		KitBuilding.add_indoor_areas(self, inst.transform, m, _on_indoor_enter.bind(m), _on_indoor_exit)
 		buildings[asset] = KitBuilding.points(inst.transform, m)
+		doors[asset] = KitBuilding.add_doors(self, inst.transform, m)
 
 
 func _on_indoor_enter(body: Node3D, m: Dictionary) -> void:
@@ -648,15 +654,22 @@ func _interiors_tour() -> Array:
 	var smith: Dictionary = buildings.blacksmith
 	var store: Dictionary = buildings.general_store
 	var tav: Dictionary = buildings.tavern
+	var store_step: Vector3 = store.door_out.lerp(store.door_in, 0.25)  # in reach of the door
+	var tav_step: Vector3 = tav.door_out.lerp(tav.door_in, 0.22)
+	var press := ["call", interactor.use]  # what pressing F does
 	player.global_position = Vector3(0, 0.2, 27.0)
 	player.face(0.0)
 	return [
 		["wait", 1.2],
 		["go", smith.door_out, 1.0], ["go", smith.door_in, 0.35], ["go", smith.anvil, 0.35],
 		["face", smith.anvil_look, 2.5], ["go", smith.door_in, 0.35], ["go", smith.door_out, 1.0],
-		["go", store.door_out, 1.0], ["go", store.door_in, 0.35], ["go", store.counter, 0.35],
-		["face", store.counter_look, 2.5], ["go", store.door_in, 0.35], ["go", store.door_out, 1.0],
+		["go", store.door_out, 1.0], ["go", store_step, 0.35, 0.2], ["face", store.door_in, 0.5], ["wait", 0.5],
+		press, ["wait", 1.1], ["go", store.door_in, 0.35], ["go", store.counter, 0.35],
+		["face", store.counter_look, 2.0], ["face", store.door_in, 0.6], ["face", store.door_out, 0.6],
+		["go", store.door_in, 0.35], ["go", store_step, 0.35, 0.2], ["face", store.door_in, 0.9], press, ["wait", 1.2],
 		["go", Vector3(4, 0, -2), 1.0], ["go", Vector3(-14, 0, -16.5), 1.0],
-		["go", tav.door_out, 1.0], ["go", tav.door_in, 0.35], ["go", tav.fire, 0.35],
-		["face", tav.fire_look, 3.0], ["go", tav.bar, 0.35], ["face", tav.bar_look, 2.5], ["end"],
+		["go", tav.door_out, 1.0], ["go", tav_step, 0.35, 0.2], ["face", tav.door_in, 0.5], ["wait", 0.5], press, ["wait", 1.2],
+		["go", tav.door_in, 0.35], ["go", tav.fire, 0.35],
+		["face", tav.fire_look, 2.5], ["go", tav.bar, 0.35], ["face", tav.bar_look, 1.5],
+		["face", tav.door_in, 1.0], ["face", tav.door_out, 2.0], ["end"],
 	]

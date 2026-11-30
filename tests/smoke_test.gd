@@ -85,10 +85,26 @@ func _world() -> void:
 			await physics_frame
 		var gap: float = player.global_position.y - (world.terrain.height(spot.x, spot.y) + 0.05)
 		check(player.is_on_floor() and absf(gap) < 0.03, "feet on the road at %s (gap %.3f m)" % [spot, gap])
-	# walk in through the tavern door: indoors kicks in, then walk back out
+	# the tavern door: shut, it blocks the way; F opens both leaves; then in and back out
 	var tav: Dictionary = world.buildings.tavern
-	player.global_position = tav.door_out + Vector3(0, 0.3, 0)
+	var step: Vector3 = tav.door_out.lerp(tav.door_in, 0.22)
+	player.global_position = step + Vector3(0, 0.3, 0)
 	player.use_autopilot = true
+	for i in 90:
+		var to: Vector3 = tav.door_in - player.global_position
+		to.y = 0
+		player.autopilot = to.normalized() * 0.6
+		await physics_frame
+	player.autopilot = Vector3.ZERO
+	await process_frame
+	await process_frame
+	check(not world.is_indoors(), "a shut door blocks the way")
+	check(world.interactor._current is Door, "the door's F prompt is in reach")
+	world.interactor.use()
+	for i in 70:
+		await physics_frame
+	var leaves: Array = world.doors.tavern
+	check(leaves.size() == 2 and leaves[0].is_open and leaves[1].is_open and leaves[0].openness() > 0.95, "F swings both leaves open")
 	for target in [tav.door_in, tav.door_out]:
 		for i in 150:
 			var to: Vector3 = target - player.global_position
@@ -114,5 +130,13 @@ func _world() -> void:
 		await physics_frame
 	check(hall.player.is_on_floor(), "standing in the throne room")
 	check(hall.points.has("exit") and hall.points.has("throne_view"), "throne room spots loaded")
+	hall.player.global_position = Vector3(0, 0.3, hall.points.spawn.z + 1.9)
+	for i in 10:
+		await physics_frame
+	check(hall.interactor._current is Door, "the great doors' F prompt is in reach")
+	hall.interactor.use()
+	for i in 70:
+		await physics_frame
+	check(hall.doors.size() == 2 and hall.doors[0].openness() > 0.95 and hall.doors[1].openness() > 0.95, "the great doors swing open")
 	hall.queue_free()
 	await process_frame
