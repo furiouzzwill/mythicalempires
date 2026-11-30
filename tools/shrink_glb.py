@@ -4,13 +4,17 @@ Meshy exports 4K PNG textures, which makes a character ~50 MB. This resizes ever
 image to at most --size pixels (default 2048) and re-encodes it as JPEG, then repacks the
 binary buffer. Meshes, skins and animations are copied unchanged.
 
-    python tools/shrink_glb.py in.glb out.glb [--size 2048] [--quality 90]
+    python tools/shrink_glb.py in.glb out.glb [--size 2048] [--quality 90] [--yaw 180]
+
+--yaw turns the model around its vertical axis (degrees), for a model that faces the wrong
+way (kit pieces face +Z; tools/preview_model.gd shows which way a model faces).
 
 Needs Pillow (pip install pillow).
 """
 import argparse
 import io
 import json
+import math
 import struct
 
 from PIL import Image
@@ -50,9 +54,17 @@ def main():
     ap.add_argument("dst")
     ap.add_argument("--size", type=int, default=2048)
     ap.add_argument("--quality", type=int, default=90)
+    ap.add_argument("--yaw", type=float, default=0.0)
     a = ap.parse_args()
 
     doc, binary = read_glb(a.src)
+    if a.yaw:
+        # wrap the scene's root nodes in one that turns them about +Y
+        half = math.radians(a.yaw) / 2
+        scene = doc["scenes"][doc.get("scene", 0)]
+        doc["nodes"].append({"name": "turn", "rotation": [0.0, math.sin(half), 0.0, math.cos(half)],
+                             "children": scene["nodes"]})
+        scene["nodes"] = [len(doc["nodes"]) - 1]
     views = doc.get("bufferViews", [])
     replaced = {}
     for img in doc.get("images", []):

@@ -24,6 +24,7 @@ const VIEWS := {
 	"props": [Vector3(6.0, 0, 13.6), -0.9, -0.3, 1.6],      # the barrel and crate by the store
 	"stall": [Vector3(16.2, 0, -4.6), -0.92, -0.3, 1.6],     # barrels and crates by a market stall
 	"well": [Vector3(3.6, 0, -9.8), 0.6, -0.12, 2.4],         # the well in the market square
+	"cart": [Vector3(4.4, 0, 17.4), -2.36, -0.16, 2.2],      # the cart inside the south gate
 }
 
 ## The buildings you can walk into: where they stand and which way their door faces.
