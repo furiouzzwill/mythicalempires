@@ -9,3 +9,4 @@ One row per asset (or pack) that came from a tool, store or another person.
 | `characters/good/valorian/valorian_male_v01.glb` | Meshy (image-to-3D from our concept art, remeshed and rigged in Meshy, textures shrunk with `tools/shrink_glb.py`) | Will | Meshy output, owned under the Meshy plan's terms | 2026-11-30 |
 | `world/valoria/*.glb` | Modelled with Python in Blender (`tools/blender/build_valoria_kit.py`) | Claude for Will | Ours | 2026-11-30 |
 | `textures/valoria/*` | Generated procedurally (`tools/make_valoria_textures.py`); `banner_crest.jpg` and `crest_disc.jpg` are crops of our concept art | Claude for Will | Ours | 2026-11-30 |
+| `world/valoria/meshy/barrel.glb`, `crate.glb` | Meshy (Rustic Oak Barrel, Royal Lion Crate), remeshed to about 3K triangles, textures shrunk to 1K with `tools/shrink_glb.py` | Will | Meshy output, owned under the Meshy plan's terms | 2026-11-30 |

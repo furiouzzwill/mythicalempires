@@ -78,6 +78,63 @@
    "flicker": 0.06
   }
  ],
+ "props": [
+  {
+   "asset": "barrel",
+   "pos": [
+    -5.01,
+    0.12,
+    3.96
+   ],
+   "yaw": 1.5708,
+   "height": 0.9,
+   "lie": true
+  },
+  {
+   "asset": "barrel",
+   "pos": [
+    -5.01,
+    0.12,
+    3.01
+   ],
+   "yaw": 1.5708,
+   "height": 0.9,
+   "lie": true
+  },
+  {
+   "asset": "barrel",
+   "pos": [
+    -4.01,
+    0.12,
+    4.01
+   ],
+   "yaw": 0.0,
+   "height": 0.9,
+   "lie": false
+  },
+  {
+   "asset": "barrel",
+   "pos": [
+    1.0,
+    0.12,
+    -4.06
+   ],
+   "yaw": 0.0,
+   "height": 0.9,
+   "lie": false
+  },
+  {
+   "asset": "crate",
+   "pos": [
+    0.15,
+    0.12,
+    -4.06
+   ],
+   "yaw": 0.2,
+   "height": 0.6,
+   "lie": false
+  }
+ ],
  "points": {
   "door_out": [
    0.0,

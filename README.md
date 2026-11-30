@@ -88,6 +88,12 @@ for the textured ones in `scripts/world/material_library.gd`, so the look is tun
 `python tools/shrink_glb.py big.glb assets/characters/<side>/<race>/<race>_<sex>_v01.glb`
 to bring the 4K textures down to 2K (50 MB → about 5 MB) before committing.
 
+**Swapping a kit piece for a Meshy one:** save it in `assets/world/valoria/meshy/` under the
+kit piece's name (`barrel.glb`, `crate.glb`, `lamp_post.glb`...), with 1K textures for small
+props (`--size 1024`). The game uses it everywhere instead of the Blender stand-in, including
+the barrels and crates inside the buildings, which are placed as separate models for this
+reason. Rebuilding the Blender kit never touches the `meshy/` folder.
+
 ## Recording walkthroughs
 
 `scenes/valoria.tscn` takes `-- --demo=fields`, `--demo=interiors` or `--demo=castle` to walk a set

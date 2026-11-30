@@ -5,6 +5,68 @@ extends RefCounted
 ## and the boxes that count as indoors, all in the piece's own space.
 
 const DIR := "res://assets/world/valoria/%s.json"
+const KIT := "res://assets/world/valoria/%s.glb"
+## A model here with the same name as a kit piece replaces it everywhere (Meshy versions).
+const MESHY := "res://assets/world/valoria/meshy/%s.glb"
+
+static var _scenes := {}
+## Off = always use Blender's stand-ins (for before/after comparisons).
+static var use_meshy := true
+
+
+## The model for a kit piece: the Meshy one when meshy/ has it, otherwise Blender's stand-in.
+static func scene(asset: String) -> PackedScene:
+	if not _scenes.has(asset):
+		var better := MESHY % asset
+		_scenes[asset] = load(better if use_meshy and ResourceLoader.exists(better) else KIT % asset)
+	return _scenes[asset]
+
+
+## The bounds of everything a model draws, in its own space.
+static func model_aabb(root: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var t := Transform3D.IDENTITY
+		var n: Node = mi
+		while n != root and n is Node3D:
+			t = (n as Node3D).transform * t
+			n = n.get_parent()
+		var b: AABB = t * (mi as MeshInstance3D).mesh.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	return box
+
+
+## Barrels, crates and other separate models a building asks for, fitted to the size it gives
+## (lying ones on their side), each with a simple box to bump into.
+static func add_props(parent: Node, xform: Transform3D, m: Dictionary) -> void:
+	for pr in m.get("props", []):
+		var inst: Node3D = scene(pr.asset).instantiate()
+		var box := model_aabb(inst)
+		var want = pr.get("height")
+		var s: float = float(want) / box.size.y if want != null and box.size.y > 0.01 else 1.0
+		var yaw := Basis(Vector3.UP, float(pr.yaw))
+		var pos := v3(pr.pos)
+		var local: Transform3D
+		if pr.get("lie", false):
+			var length := box.size.y * s
+			var radius := maxf(box.size.x, box.size.z) * 0.5 * s
+			local = Transform3D((yaw * Basis(Vector3(0, 0, 1), PI / 2)).scaled(Vector3.ONE * s),
+				pos + yaw * Vector3(length / 2.0, radius, 0))
+		else:
+			local = Transform3D(yaw.scaled(Vector3.ONE * s), pos - Vector3(0, box.position.y * s, 0))
+		inst.transform = xform * local
+		parent.add_child(inst)
+		MaterialLibrary.apply_to_scene(inst)
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = box.size
+		cs.shape = shape
+		cs.position = box.get_center()
+		body.add_child(cs)
+		inst.add_child(body)
 
 
 static func meta(asset: String) -> Dictionary:

@@ -325,33 +325,18 @@ def bottle(p: Part, loc, mat="bottle", h=0.3):
 
 
 def barrel_up(p: Part, loc, r=0.38, h=0.9):
-    x, y, z = loc
-    k = r / 0.4
-    prof = [(0.32 * k, 0.0), (0.37 * k, 0.15 * h / 0.9), (0.4 * k, 0.45 * h / 0.9), (0.37 * k, 0.75 * h / 0.9), (0.32 * k, h)]
-    p.lathe(prof, loc=(x, y, z), mat="planks", seg=18)
-    for zz in (0.08, 0.28, 0.62, 0.82):
-        rr = (0.32 + 0.08 * math.sin(PI * zz / 0.9)) * k + 0.012
-        p.cyl(rr, 0.05, (x, y, z + zz * h / 0.9), "iron", seg=18)
+    """A standing barrel. The game places the barrel model here (Meshy's when we have one)."""
+    p.prop("barrel", loc, height=h)
 
 
 def barrel_side(p: Part, loc, yaw=0.0):
-    """A barrel lying on its side along X (turned by yaw), resting on z."""
-    x, y, z = loc
-    with p.at((x, y, z + 0.4), (0, 0, yaw)):
-        with p.at((-0.45, 0, 0), (0, PI / 2, 0)):
-            barrel_up(p, (0, 0, 0))
-        p.cyl(0.05, 0.12, (0.47, 0, -0.22), "timber", rot=(0, PI / 2, 0), seg=8)
+    """A barrel lying on its side along X (turned by yaw), its middle over loc."""
+    p.prop("barrel", loc, yaw=yaw, height=0.9, lie=True)
 
 
 def crate_at(p: Part, loc, s=0.8, yaw=0.0):
-    x, y, z = loc
-    with p.at((x, y, z), (0, 0, yaw)):
-        p.box((s, s, s), (0, 0, s / 2), "planks", bevel=0.015)
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                p.box((0.09, 0.09, s + 0.02), (sx * s / 2, sy * s / 2, s / 2), "timber")
-        p.box((s + 0.04, s + 0.04, 0.08), (0, 0, s - 0.06), "timber")
-        p.box((s + 0.04, s + 0.04, 0.08), (0, 0, 0.06), "timber")
+    """A crate s metres tall. The game places the crate model here."""
+    p.prop("crate", loc, yaw=yaw, height=s)
 
 
 def sack(p: Part, loc, seed=0, mat="cloth_cream"):

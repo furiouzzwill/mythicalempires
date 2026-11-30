@@ -21,6 +21,8 @@ const VIEWS := {
 	"castle": [Vector3(12, 0, -132), 0.17, 0.2, 8.0],
 	"road": [Vector3(11.8, 0, 98), 0.0, -0.04, 8.5],  # where the walkthrough ends
 	"feet": [Vector3(11.8, 0, 98), 0.6, -0.08, 3.2],
+	"props": [Vector3(6.0, 0, 13.6), -0.9, -0.3, 1.6],      # the barrel and crate by the store
+	"stall": [Vector3(16.2, 0, -4.6), -0.92, -0.3, 1.6],     # barrels and crates by a market stall
 }
 
 ## The buildings you can walk into: where they stand and which way their door faces.
@@ -51,6 +53,7 @@ var _name_tag: Label3D
 
 func _ready() -> void:
 	_rng.seed = 2026
+	KitBuilding.use_meshy = _arg("meshy") != "off"
 	_build_environment()
 	terrain = ValoriaTerrain.new()
 	add_child(terrain.build(_ground_material()))
@@ -75,9 +78,7 @@ func _ready() -> void:
 # ---------------------------------------------------------------- placing kit pieces
 
 func _scene(asset: String) -> PackedScene:
-	if not _scenes.has(asset):
-		_scenes[asset] = load(KIT % asset)
-	return _scenes[asset]
+	return KitBuilding.scene(asset)  # Meshy's version when there is one
 
 
 ## Put a kit piece in the world. collide: "mesh" (exact), "trunk" (a tree trunk) or "none".
@@ -313,6 +314,7 @@ func _build_enterables() -> void:
 		var inst := place(asset, spec[0], spec[1])
 		var m := KitBuilding.meta(asset)
 		KitBuilding.add_lights(self, inst.transform, m)
+		KitBuilding.add_props(self, inst.transform, m)
 		KitBuilding.add_indoor_areas(self, inst.transform, m, _on_indoor_enter.bind(m), _on_indoor_exit)
 		buildings[asset] = KitBuilding.points(inst.transform, m)
 		doors[asset] = KitBuilding.add_doors(self, inst.transform, m)
@@ -606,6 +608,9 @@ func _apply_test_args() -> void:
 		if GameState.demo == "":
 			GameState.demo = "fields" if demo == "yes" else demo
 		_start_demo(GameState.demo + ("_back" if _returned else ""))
+	if _arg("hideplayer") != "":  # for close-ups of the world
+		player.model.visible = false
+		_name_tag.visible = false
 	var shot := _arg("shot")
 	if shot != "":
 		_screenshot(shot)
