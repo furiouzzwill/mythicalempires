@@ -8,6 +8,7 @@ binary buffer. Meshes, skins and animations are copied unchanged.
 
 --yaw turns the model around its vertical axis (degrees), for a model that faces the wrong
 way (kit pieces face +Z; tools/preview_model.gd shows which way a model faces).
+--scale sx,sy,sz stretches it, e.g. to make a wall section exactly the kit's 10 m long.
 
 Needs Pillow (pip install pillow).
 """
@@ -55,15 +56,19 @@ def main():
     ap.add_argument("--size", type=int, default=2048)
     ap.add_argument("--quality", type=int, default=90)
     ap.add_argument("--yaw", type=float, default=0.0)
+    ap.add_argument("--scale", default="")
     a = ap.parse_args()
 
     doc, binary = read_glb(a.src)
-    if a.yaw:
-        # wrap the scene's root nodes in one that turns them about +Y
+    if a.yaw or a.scale:
+        # wrap the scene's root nodes in one that turns them about +Y and/or stretches them
         half = math.radians(a.yaw) / 2
+        wrap = {"name": "fit", "rotation": [0.0, math.sin(half), 0.0, math.cos(half)]}
+        if a.scale:
+            wrap["scale"] = [float(v) for v in a.scale.split(",")]
         scene = doc["scenes"][doc.get("scene", 0)]
-        doc["nodes"].append({"name": "turn", "rotation": [0.0, math.sin(half), 0.0, math.cos(half)],
-                             "children": scene["nodes"]})
+        wrap["children"] = scene["nodes"]
+        doc["nodes"].append(wrap)
         scene["nodes"] = [len(doc["nodes"]) - 1]
     views = doc.get("bufferViews", [])
     replaced = {}
