@@ -1,5 +1,8 @@
-"""Cut a GLB's triangle count in Blender, keeping its textures and UVs (for Meshy models that
-skipped Remesh, or big ones like wall sections that repeat a lot).
+"""Cut a GLB's triangle count in Blender, keeping its textures and UVs.
+
+Only for small props that skipped Meshy's Remesh. On big, flat models (walls, towers) it
+warps the stone pattern and the baked normal map; keep those at full detail instead (Godot
+builds lighter versions for distance on its own) or use Meshy's Remesh, which re-bakes.
 
     python tools/blender/decimate_glb.py in.glb out.glb 8000      # about 8,000 triangles
 
