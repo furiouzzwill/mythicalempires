@@ -6,3 +6,6 @@ One row per asset (or pack) that came from a tool, store or another person.
 |----------------|--------|-------------------|---------|------|
 | `fonts/Cinzel-Variable.ttf`, `fonts/CinzelDecorative-Bold.ttf` | Google Fonts (Natanael Gama) | Downloaded | SIL Open Font License 1.1 (`fonts/OFL-Cinzel.txt`) | 2026-11-30 |
 | `fonts/AlegreyaSans-*.ttf` | Google Fonts (Huerta Tipográfica) | Downloaded | SIL Open Font License 1.1 (`fonts/OFL-AlegreyaSans.txt`) | 2026-11-30 |
+| `characters/good/valorian/valorian_male_v01.glb` | Meshy (image-to-3D from our concept art, remeshed and rigged in Meshy, textures shrunk with `tools/shrink_glb.py`) | Will | Meshy output, owned under the Meshy plan's terms | 2026-11-30 |
+| `world/valoria/*.glb` | Modelled with Python in Blender (`tools/blender/build_valoria_kit.py`) | Claude for Will | Ours | 2026-11-30 |
+| `textures/valoria/*` | Generated procedurally (`tools/make_valoria_textures.py`); `banner_crest.jpg` and `crest_disc.jpg` are crops of our concept art | Claude for Will | Ours | 2026-11-30 |

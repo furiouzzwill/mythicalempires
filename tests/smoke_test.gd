@@ -1,0 +1,81 @@
+extends SceneTree
+## Quick end-to-end check: the character creator's choices and save, then Valoria with WASD.
+##   godot --headless --path . -s res://tests/smoke_test.gd
+
+var fails := 0
+
+
+func check(ok: bool, what: String) -> void:
+	if not ok:
+		fails += 1
+		print("FAIL ", what)
+
+
+func _initialize() -> void:
+	await _creator()
+	await _world()
+	print("RESULT: %s" % ("PASS" if fails == 0 else "%d FAILED" % fails))
+	quit(fails)
+
+
+func _creator() -> void:
+	var data := root.get_node("GameData")
+	var save := ProjectSettings.globalize_path("user://characters.json")
+	DirAccess.remove_absolute(save)
+	var scene: Control = load("res://scenes/character_creator.tscn").instantiate()
+	scene.entering_world = false  # stay on the creator so we can keep checking
+	root.add_child(scene)
+	await process_frame
+	scene._pick_side("dark")
+	check(scene.side == "dark" and scene.race_id == "grimgrove", "side switch picks the first Dark race")
+	scene._pick_race("drakefang")
+	scene._pick_class("ranger")
+	scene._pick_sex("female")
+	var n: String = scene._name_edit.text
+	check(n != "" and data.races["drakefang"].names.female.has(n), "random name fits race and sex: " + n)
+	check(scene._enter_title.text == "Enter Drakefang", "enter button names the race")
+	scene._name_edit.text = "x1"
+	scene._enter_world()
+	check(scene._name_error.text != "", "bad name is refused")
+	scene._name_edit.text = "vexa"
+	scene._enter_world()
+	var saved = JSON.parse_string(FileAccess.get_file_as_string("user://characters.json"))
+	var c: Dictionary = saved.characters[0] if saved else {}
+	check(c.get("name") == "Vexa" and c.get("race") == "drakefang" and c.get("class") == "ranger" and c.get("sex") == "female", "character saved: %s" % c)
+	check(root.get_node("GameState").character.get("name") == "Vexa", "GameState holds the new hero")
+	scene._name_edit.text = "Vexa"
+	scene._enter_world()
+	saved = JSON.parse_string(FileAccess.get_file_as_string("user://characters.json"))
+	check(saved.characters.size() == 1, "same name replaces the old save")
+	scene._randomize_all()
+	check(data.races.has(scene.race_id), "randomize picks a real race")
+	scene.queue_free()
+	DirAccess.remove_absolute(save)
+	await process_frame
+
+
+func _world() -> void:
+	root.get_node("GameState").character = {}  # use the default Valorian
+	var world: Node3D = load("res://scenes/valoria.tscn").instantiate()
+	root.add_child(world)
+	for i in 30:
+		await physics_frame
+	var player: CharacterBody3D = world.player
+	check(player.is_on_floor(), "player stands on the ground")
+	var start := player.global_position
+	player.cam_yaw = 0.0
+	Input.action_press("move_forward")
+	for i in 60:
+		await physics_frame
+	Input.action_release("move_forward")
+	var moved := player.global_position - start
+	check(moved.z < -3.0 and absf(moved.x) < 0.5, "W runs forward (moved %s)" % moved)
+	start = player.global_position
+	Input.action_press("move_right")
+	for i in 60:
+		await physics_frame
+	Input.action_release("move_right")
+	moved = player.global_position - start
+	check(moved.x > 3.0, "D strafes right (moved %s)" % moved)
+	world.queue_free()
+	await process_frame

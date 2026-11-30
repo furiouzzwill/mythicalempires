@@ -13,10 +13,13 @@ const FACE_PATH := "res://assets/ui/portraits/%s_%s_face.png"
 const CLASS_ICON := "res://assets/ui/icons/class_%s.png"
 const BLUR_SHADER := preload("res://shaders/blurred_backdrop.gdshader")
 const SAVE_PATH := "user://characters.json"
+const WORLD_SCENE := "res://scenes/valoria.tscn"
 const NAME_RULE := "^[A-Za-z][A-Za-z']{1,15}$"
 const SIDE_LABEL := {"good": "Good Realms", "dark": "Dark Realms"}
 const BACKDROP_TINT := {"good": Color(1.0, 0.95, 0.88), "dark": Color(0.62, 0.42, 0.95)}
 
+## Off in tests, which only check the saving.
+var entering_world := true
 var side := "good"
 var race_id := "valoria"
 var sex := "male"
@@ -739,22 +742,26 @@ func _enter_world() -> void:
 		_name_error.text = "Names are 2 to 16 letters, with no spaces or numbers."
 		return
 	n = n.substr(0, 1).to_upper() + n.substr(1)
-	var saved := _load_characters()
-	for c in saved:
-		if str(c.get("name", "")).to_lower() == n.to_lower():
-			_name_error.text = "You already have a hero called %s." % n
-			return
 	var r: Dictionary = GameData.races[race_id]
-	saved.append({
+	var hero := {
 		"name": n, "side": side, "race": race_id, "sex": sex, "class": cls_id,
 		"level": 1, "city": r.get("city", ""), "created": Time.get_datetime_string_from_system(true),
-	})
+	}
+	# a hero with the same name is replaced by this one
+	var saved := _load_characters().filter(func(c): return str(c.get("name", "")).to_lower() != n.to_lower())
+	saved.append(hero)
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"characters": saved}, "\t"))
+	f = null
 	_name_edit.text = n
 	_name_is_generated = false
-	_show_toast("%s the %s %s is saved. %s is being built next." % [n, r.get("name", ""), GameData.classes[cls_id].get("name", ""), r.get("city", "")])
+	GameState.character = hero
+	if r.get("city", "") != "Valoria":
+		_show_toast("%s isn't built yet, so %s starts in Valoria for now." % [r.get("city", ""), n])
+		await get_tree().create_timer(1.6).timeout
+	if entering_world:
+		get_tree().change_scene_to_file(WORLD_SCENE)
 
 
 func _load_characters() -> Array:

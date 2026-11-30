@@ -1,0 +1,90 @@
+"""Shrink the textures inside a GLB (e.g. a Meshy download) so it fits in normal Git.
+
+Meshy exports 4K PNG textures, which makes a character ~50 MB. This resizes every embedded
+image to at most --size pixels (default 2048) and re-encodes it as JPEG, then repacks the
+binary buffer. Meshes, skins and animations are copied unchanged.
+
+    python tools/shrink_glb.py in.glb out.glb [--size 2048] [--quality 90]
+
+Needs Pillow (pip install pillow).
+"""
+import argparse
+import io
+import json
+import struct
+
+from PIL import Image
+
+
+def read_glb(path):
+    data = open(path, "rb").read()
+    magic, version, _length = struct.unpack_from("<4sII", data, 0)
+    assert magic == b"glTF" and version == 2, "not a glTF 2.0 binary"
+    off = 12
+    doc, binary = None, b""
+    while off < len(data):
+        clen, ctype = struct.unpack_from("<I4s", data, off)
+        chunk = data[off + 8: off + 8 + clen]
+        if ctype == b"JSON":
+            doc = json.loads(chunk.decode("utf-8"))
+        elif ctype == b"BIN\x00":
+            binary = chunk
+        off += 8 + clen
+    return doc, binary
+
+
+def write_glb(path, doc, binary):
+    js = json.dumps(doc, separators=(",", ":")).encode("utf-8")
+    js += b" " * (-len(js) % 4)
+    binary += b"\x00" * (-len(binary) % 4)
+    total = 12 + 8 + len(js) + 8 + len(binary)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<4sII", b"glTF", 2, total))
+        f.write(struct.pack("<I4s", len(js), b"JSON") + js)
+        f.write(struct.pack("<I4s", len(binary), b"BIN\x00") + binary)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("src")
+    ap.add_argument("dst")
+    ap.add_argument("--size", type=int, default=2048)
+    ap.add_argument("--quality", type=int, default=90)
+    a = ap.parse_args()
+
+    doc, binary = read_glb(a.src)
+    views = doc.get("bufferViews", [])
+    replaced = {}
+    for img in doc.get("images", []):
+        if "bufferView" not in img:
+            continue
+        v = views[img["bufferView"]]
+        raw = binary[v.get("byteOffset", 0): v.get("byteOffset", 0) + v["byteLength"]]
+        im = Image.open(io.BytesIO(raw))
+        before = im.size
+        im = im.convert("RGB")  # Meshy maps carry no useful alpha
+        if max(im.size) > a.size:
+            im.thumbnail((a.size, a.size), Image.LANCZOS)
+        out = io.BytesIO()
+        im.save(out, "JPEG", quality=a.quality, optimize=True)
+        replaced[img["bufferView"]] = out.getvalue()
+        img["mimeType"] = "image/jpeg"
+        print(f"  {img.get('name', 'image')}: {before} {len(raw) / 1e6:.1f} MB -> {im.size} {len(out.getvalue()) / 1e6:.1f} MB")
+
+    # Repack every buffer view in order, 4-byte aligned.
+    packed = bytearray()
+    for i, v in enumerate(views):
+        chunk = replaced.get(i)
+        if chunk is None:
+            chunk = binary[v.get("byteOffset", 0): v.get("byteOffset", 0) + v["byteLength"]]
+        packed += b"\x00" * (-len(packed) % 4)
+        v["byteOffset"] = len(packed)
+        v["byteLength"] = len(chunk)
+        packed += chunk
+    doc["buffers"][0]["byteLength"] = len(packed)
+    write_glb(a.dst, doc, bytes(packed))
+    print(f"wrote {a.dst}")
+
+
+if __name__ == "__main__":
+    main()

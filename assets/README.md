@@ -17,10 +17,13 @@ assets/
     weapons/            swords, staves, bows, shields
     armor/              helms, chest pieces, shoulders, cloaks
   world/
+    valoria/            the Valoria kit made in Blender (tools/blender/build_valoria_kit.py):
+                        houses, walls, towers, gate, castle, stalls, props, trees, rocks
     buildings/          houses, towers, walls, gates, market stalls
     props/              barrels, crates, carts, signs, lanterns, banners
     nature/             trees, rocks, bushes, grass, cliffs
   textures/             tiling ground, stone, wood and metal materials
+    valoria/            Valoria's set (made by tools/make_valoria_textures.py)
   vfx/                  spell and hit textures, flipbooks, glows
   ui/
     icons/              class icons (made by tools/make_class_icons.py)
@@ -65,7 +68,8 @@ When a model comes from a concept image, give the image the same name and put it
 | Props | 500–5k |
 | Buildings | 5k–20k |
 
-4. Download as `.glb` and drop it in the matching folder.
+4. Download as `.glb`, shrink its 4K textures to 2K with
+   `python tools/shrink_glb.py download.glb <folder>/<name>.glb`, and save it in the matching folder.
 
 Player race models are found by name, so the character creator shows them as soon as
 they're in place: `characters/<side>/<race>/<race>_<sex>_v01.glb`, for example
@@ -81,10 +85,11 @@ weapon art.
 
 ## Big files
 
-Models, textures, audio and video in this folder are stored with Git LFS
-(see `.gitattributes` at the repo root), which keeps the repo fast to clone.
-Git for Windows already includes Git LFS; run `git lfs install` once on a new computer.
-Concept art in `concept/` and the small images in `ui/` are the exception: they stay in normal Git.
+Models (`.glb`) and images stay in normal Git, so keep each file well under 25 MB:
+`tools/shrink_glb.py` takes a Meshy character from about 50 MB to about 5 MB.
+Heavy source files (`.blend`, `.psd`, `.exr`, `.hdr`, `.fbx`) and audio and video go through
+Git LFS (see `.gitattributes` at the repo root). Git for Windows already includes Git LFS;
+run `git lfs install` once on a new computer.
 
 ## Credits
 
