@@ -230,8 +230,13 @@ func _show_3d(node: Node3D) -> void:
 	_play_idle(node)
 
 
-## Rigged models from Meshy come with clips like Idle, Walking and Running: loop the idle
-## (or the first clip if there's no idle) so the character stands naturally, arms down.
+## Standing clips, best first. Meshy's library calls its calm standing loops things like
+## "Idle", "Alert" or "Breathing Idle".
+const IDLE_WORDS := ["idle", "alert", "breath", "stand"]
+
+
+## Rigged models from Meshy come with clips like Walking, Running and an idle: loop the
+## standing one (or the first clip if there isn't one) so the character stands naturally.
 func _play_idle(node: Node) -> void:
 	var anim := node.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if anim == null:
@@ -240,9 +245,14 @@ func _play_idle(node: Node) -> void:
 	if names.is_empty():
 		return
 	var pick: String = names[0]
-	for n in names:
-		if "idle" in String(n).to_lower():
-			pick = n
+	var found := false
+	for word in IDLE_WORDS:
+		for n in names:
+			if word in String(n).to_lower():
+				pick = n
+				found = true
+				break
+		if found:
 			break
 	anim.get_animation(pick).loop_mode = Animation.LOOP_LINEAR
 	anim.play(pick)
