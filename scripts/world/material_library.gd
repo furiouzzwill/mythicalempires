@@ -18,6 +18,11 @@ const DEFS := {
 	"plaster_in": {"tex": "plaster", "tile": 3.0, "tint": Color(0.8, 0.73, 0.62)},
 	"timber": {"tex": "timber", "tile": 1.6},
 	"planks": {"tex": "planks", "tile": 1.6},
+	# Inside rooms. "uv" materials follow the model's own UVs (in metres), so wood grain runs along
+	# a beam and boards cross the ceiling whichever way the building faces.
+	"stone_in": {"tex": "stone_block", "tile": 2.0},
+	"ceiling": {"tex": "ceiling_planks", "tile": 2.0, "uv": true},
+	"beam": {"tex": "beam_oak", "tile": 2.0, "uv": true},
 	"paint_blue": {"tex": "paint_blue", "tile": 1.6},
 	"slate_blue": {"tex": "slate_blue", "tile": 2.2},
 	"thatch": {"tex": "thatch", "tile": 2.0},
@@ -71,9 +76,10 @@ static func get_material(name: String) -> Material:
 		m.albedo_texture = load(TEX % [tex, "albedo"])
 		m.normal_enabled = true
 		m.normal_texture = load(TEX % [tex, "normal"])
-		m.uv1_triplanar = true
-		m.uv1_world_triplanar = true
-		m.uv1_triplanar_sharpness = 4.0
+		if not d.get("uv", false):
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_triplanar_sharpness = 4.0
 		m.uv1_scale = Vector3.ONE / float(d.tile)
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	m.albedo_color = d.get("tint", d.get("color", Color.WHITE))

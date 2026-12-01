@@ -873,15 +873,21 @@ def blacksmith_inside(name="blacksmith_inside"):
     # cobbled floor, stone walls lining the shell, plank ceiling on beams
     p.box((w, d, FLOOR), (cx, cy, FLOOR / 2), "cobblestone")
     with p.at((cx, yf + t / 2, 0)):
-        wall_run(p, w, g, t, "stone_grey", [(bay_cx - cx, bay_w, 0.0, g), (win_x - cx, win_w, win_b, win_t)])
+        wall_run(p, w, g, t, "stone_in", [(bay_cx - cx, bay_w, 0.0, g), (win_x - cx, win_w, win_b, win_t)])
     with p.at((cx, yb - t / 2, 0)):
-        wall_run(p, w, g, t, "stone_grey")
+        wall_run(p, w, g, t, "stone_in")
     for side, x in ((-1, x0), (1, x1)):
         with p.at((x - side * t / 2, cy, 0), (0, 0, PI / 2)):
-            wall_run(p, d - 2 * t, g, t, "stone_grey")
-    p.box((w, d, 0.14), (cx, cy, g + 0.07), "planks")
+            wall_run(p, d - 2 * t, g, t, "stone_in")
+    # ceiling boards run across the beams, one board length from beam to beam, so their nailed
+    # ends meet over a beam; the beams are hewn oak with the grain along them
+    beam0, gap = x0 + 0.6, (w - 1.2) / 4
+    p.box((w, d, 0.14), (cx, cy, g + 0.07), "ceiling", grain="x", uv_offset=(cx - beam0, 0.0),
+          uv_scale=(2.0 / gap, 1.4))
+    brnd = random.Random(5)
     for i in range(5):
-        p.box((0.22, d - 2 * t, 0.26), (x0 + 0.6 + i * (w - 1.2) / 4, cy, g - 0.13), "timber")
+        p.box((0.22, d - 2 * t, 0.26), (beam0 + i * gap, cy, g - 0.13), "beam", bevel=0.03, grain="y",
+              uv_offset=(brnd.uniform(0, 6), brnd.uniform(0, 2)))
     # a cobbled ramp out to the street, so the street's cobbles run straight in
     door_sill(p, bay_cx, bay_w, yf, t + 0.05, mat="cobblestone", run=1.55)
     # the window: frame inside, clear leaded glass in the shell's opening

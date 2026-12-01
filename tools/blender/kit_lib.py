@@ -63,6 +63,22 @@ def _new() -> bmesh.types.BMesh:
     return bm
 
 
+def _grain_uvs(bm, axis, offset, scale):
+    """UVs in metres: u along `axis` on the faces it runs across, v along the face's other direction."""
+    uv = bm.loops.layers.uv.active
+    for f in bm.faces:
+        n = [abs(c) for c in f.normal]
+        facing = n.index(max(n))
+        others = [i for i in range(3) if i != facing]
+        if axis in others:
+            u_ax, v_ax = axis, [i for i in others if i != axis][0]
+        else:  # an end face: the grain comes straight out of it
+            u_ax, v_ax = others
+        for loop in f.loops:
+            co = loop.vert.co
+            loop[uv].uv = ((co[u_ax] + offset[0]) * scale[0], (co[v_ax] + offset[1]) * scale[1])
+
+
 def _xf(loc=(0, 0, 0), rot=(0, 0, 0), scale=None) -> Matrix:
     m = Matrix.Translation(Vector(loc)) @ Euler(rot, "XYZ").to_matrix().to_4x4()
     if scale is not None:
@@ -114,7 +130,11 @@ class Part:
             f.material_index = mi
 
     # ---- shapes
-    def box(self, size, loc=(0, 0, 0), mat="stone_white", rot=(0, 0, 0), bevel=0.0):
+    def box(self, size, loc=(0, 0, 0), mat="stone_white", rot=(0, 0, 0), bevel=0.0, grain=None,
+            uv_offset=(0.0, 0.0), uv_scale=(1.0, 1.0)):
+        """grain ("x", "y" or "z", the box's own axis) gives the box UVs in metres with the texture's
+        width running along that axis on every side face: wood grain down a beam, boards across a
+        ceiling. Materials marked "uv" in the game's MaterialLibrary use these instead of triplanar."""
         tmp = _new()
         bmesh.ops.create_cube(tmp, size=1.0)
         bmesh.ops.scale(tmp, vec=Vector(size), verts=tmp.verts)
@@ -123,6 +143,8 @@ class Part:
                             affect="EDGES", profile=0.5, clamp_overlap=True)
         for f in tmp.faces:
             f.smooth = False
+        if grain is not None:
+            _grain_uvs(tmp, "xyz".index(grain), uv_offset, uv_scale)
         self._merge(tmp, mat, _xf(loc, rot))
 
     def cyl(self, r1, h, loc=(0, 0, 0), mat="stone_white", rot=(0, 0, 0), r2=None, seg=16, smooth=True):

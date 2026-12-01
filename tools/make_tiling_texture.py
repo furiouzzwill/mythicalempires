@@ -6,6 +6,10 @@
   dark areas (dark joints sink, light stones rise), into assets/textures/valoria/.
 
     python tools/make_tiling_texture.py picture.png cobblestone_street [--size 1024] [--strength 6]
+        [--rotate 90] [--light-joints]
+
+--rotate turns the picture first (degrees anticlockwise), e.g. so boards run along the image's width.
+--light-joints is for light mortar between dark stones: the joints sink instead of rising.
 
 Then point a material at it in scripts/world/material_library.gd ("tex": "cobblestone_street").
 Needs numpy and Pillow.
@@ -68,9 +72,14 @@ def main():
     ap.add_argument("name")
     ap.add_argument("--size", type=int, default=1024)
     ap.add_argument("--strength", type=float, default=6.0, help="how deep the normal map reads")
+    ap.add_argument("--rotate", type=int, default=0, help="turn the picture first (degrees anticlockwise)")
+    ap.add_argument("--light-joints", action="store_true", help="light mortar between darker stones")
     a = ap.parse_args()
 
-    img = np.asarray(Image.open(a.src).convert("RGB")).astype(float)
+    src = Image.open(a.src).convert("RGB")
+    if a.rotate:
+        src = src.rotate(a.rotate, expand=True)
+    img = np.asarray(src).astype(float)
     img = fix_seams(img, band=max(8, img.shape[1] // 24))
     albedo = Image.fromarray(img.astype(np.uint8)).resize((a.size, a.size), Image.LANCZOS)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -79,6 +88,8 @@ def main():
     lum = albedo.convert("L")
     fine = wrap_blur(lum, 1.2) / 255.0
     broad = wrap_blur(lum, a.size / 160) / 255.0  # rounded stone tops, sunken joints
+    if a.light_joints:
+        broad = 1.0 - broad
     height = 0.45 * fine + 0.55 * broad
     height = (height - height.min()) / max(1e-6, height.max() - height.min())
     normal = normal_from_height(height, a.strength)
