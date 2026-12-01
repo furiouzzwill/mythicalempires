@@ -36,6 +36,7 @@ const VIEWS := {
 	"hill": [Vector3(-14.0, 0, -118.0), 1.25, 0.04, 6.0],         # woods west of the royal road
 	"overlook": [Vector3(-60.0, 0, 70.0), -0.35, -0.12, 9.0],     # over the fields toward the farm
 	"row": [Vector3(4.5, 0, -34.0), -0.3, 0.1, 3.0],               # a row of houses on the main street
+	"lane": [Vector3(-27.5, 0, 26.0), 0.0, 0.08, 3.0],             # the back lane west of the main street
 }
 
 ## The buildings you can walk into: where they stand and which way their door faces.
