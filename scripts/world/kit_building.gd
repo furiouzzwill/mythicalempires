@@ -66,7 +66,12 @@ static func add_props(parent: Node, xform: Transform3D, m: Dictionary) -> void:
 		var yaw := Basis(Vector3.UP, float(pr.yaw))
 		var pos := v3(pr.pos)
 		var local: Transform3D
-		if pr.get("lie", false):
+		var fit = pr.get("fit")
+		if fit != null:  # an exact size on each axis, centred over pos
+			var sc := Vector3(float(fit[0]) / box.size.x, float(fit[1]) / box.size.y, float(fit[2]) / box.size.z)
+			var c := box.get_center() * sc
+			local = Transform3D(yaw * Basis.from_scale(sc), pos - yaw * Vector3(c.x, box.position.y * sc.y, c.z))
+		elif pr.get("lie", false):
 			var length := box.size.y * s
 			var radius := maxf(box.size.x, box.size.z) * 0.5 * s
 			local = Transform3D((yaw * Basis(Vector3(0, 0, 1), PI / 2)).scaled(Vector3.ONE * s),

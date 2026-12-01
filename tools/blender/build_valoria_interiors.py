@@ -787,6 +787,53 @@ def forge(name="forge"):
     return p
 
 
+# Ceiling beams are built from beam sections the shape of the Meshy one (1.9 m long, 0.38 wide,
+# 0.37 tall), set end to end and stretched a little so they fill each span exactly.
+BEAM_H = 0.28
+BEAM_W = BEAM_H * 0.382 / 0.37
+BEAM_LEN = BEAM_H * 1.903 / 0.37
+CORBEL_H = 0.55
+CORBEL_DEEP = CORBEL_H * 1.604 / 1.903  # how far the Meshy support sticks out from the wall
+BAY_DOOR_H = 2.88  # the smithy's bay doors clear the header beam
+
+
+def beam_run(p, a, b, z_top, flip=0):
+    """A ceiling beam from a to b (x, y), its top at z_top."""
+    (ax, ay), (bx, by) = a, b
+    length = math.hypot(bx - ax, by - ay)
+    n = max(1, round(length / BEAM_LEN))
+    ang = math.atan2(by - ay, bx - ax)
+    for k in range(n):
+        t = (k + 0.5) / n
+        p.prop("beam", (ax + (bx - ax) * t, ay + (by - ay) * t, z_top - BEAM_H),
+               yaw=ang + (PI if (k + flip) % 2 else 0.0), fit=(length / n, BEAM_H, BEAM_W), solid=False)
+
+
+def corbel(p, wall_pt, into_room, z_top):
+    """A carved support on the wall at wall_pt (x, y), sticking out along into_room, its top at z_top."""
+    (x, y), (dx, dy) = wall_pt, into_room
+    p.prop("corbel", (x + dx * CORBEL_DEEP / 2, y + dy * CORBEL_DEEP / 2, z_top - CORBEL_H),
+           yaw=math.atan2(-dy, -dx), height=CORBEL_H, solid=False)
+
+
+def beam(name="beam"):
+    """One beam section (the stand-in for the Meshy beam): hewn oak with an iron band near each end."""
+    p = Part(name)
+    p.box((1.903, 0.382, 0.37), (0, 0, 0.185), "beam", bevel=0.03, grain="x")
+    for s in (-1, 1):
+        p.box((0.07, 0.40, 0.385), (s * 0.72, 0, 0.185), "iron")
+    return p
+
+
+def corbel_piece(name="corbel"):
+    """A wall support for a beam end (the stand-in for the Meshy one): its back on +X, reaching to -X."""
+    p = Part(name)
+    p.box((0.42, 0.78, 1.9), (0.59, 0, 0.95), "timber")
+    p.box((1.6, 0.78, 0.34), (0, 0, 1.73), "timber")
+    p.box((0.26, 0.7, 1.35), (0.05, 0, 1.05), "timber", rot=(0, -0.72, 0))
+    return p
+
+
 def forge_hood(name="forge_hood"):
     """The stone hood that hangs over the forge and narrows up into the chimney, on an iron rim."""
     p = Part(name)
@@ -884,10 +931,17 @@ def blacksmith_inside(name="blacksmith_inside"):
     beam0, gap = x0 + 0.6, (w - 1.2) / 4
     p.box((w, d, 0.14), (cx, cy, g + 0.07), "ceiling", grain="x", uv_offset=(cx - beam0, 0.0),
           uv_scale=(2.0 / gap, 1.4))
-    brnd = random.Random(5)
+    # a header beam across the top of the bay, then the beams front to back resting on it or on
+    # the walls, with a carved support under each end that meets a wall
+    beam_run(p, (xi0, yi0 + BEAM_W / 2), (bay_r + 0.5, yi0 + BEAM_W / 2), g, flip=1)
     for i in range(5):
-        p.box((0.22, d - 2 * t, 0.26), (beam0 + i * gap, cy, g - 0.13), "beam", bevel=0.03, grain="y",
-              uv_offset=(brnd.uniform(0, 6), brnd.uniform(0, 2)))
+        bx = beam0 + i * gap
+        on_header = bx < bay_r + 0.5
+        beam_run(p, (bx, yi0 + (BEAM_W if on_header else 0.0)), (bx, yi1), g, flip=i)
+        corbel(p, (bx, yi1), (0, -1), g - BEAM_H)
+        if not on_header and not win_x - win_w / 2 - 0.2 < bx < win_x + win_w / 2 + 0.2:  # not over the window
+            corbel(p, (bx, yi0), (0, 1), g - BEAM_H)
+    corbel(p, (xi0, yi0 + BEAM_W / 2), (1, 0), g - BEAM_H)
     # a cobbled ramp out to the street, so the street's cobbles run straight in
     door_sill(p, bay_cx, bay_w, yf, t + 0.05, mat="cobblestone", run=1.55)
     # the window: frame inside, clear leaded glass in the shell's opening
@@ -899,8 +953,8 @@ def blacksmith_inside(name="blacksmith_inside"):
     # the right one swings right round to lie flat against the front wall, out of the way
     leaf = bay_w / 2 - 0.02
     hy = yi0 + 0.06
-    door(p, "door_smithy_bay", (bay_l + 0.01, hy, FLOOR + 0.01), 1, leaf, 3.1, start_open=True, pair="bay")
-    door(p, "door_smithy_bay", (bay_r - 0.01, hy, FLOOR + 0.01), -1, leaf, 3.1, start_open=True, pair="bay",
+    door(p, "door_smithy_bay", (bay_l + 0.01, hy, FLOOR + 0.01), 1, leaf, BAY_DOOR_H, start_open=True, pair="bay")
+    door(p, "door_smithy_bay", (bay_r - 0.01, hy, FLOOR + 0.01), -1, leaf, BAY_DOOR_H, start_open=True, pair="bay",
          angle=PI * 0.97)
     # the forge (2.12 x 1.82 m) against the right wall under the chimney, its crest toward the
     # room, with the hood above it from just over head height up to the ceiling, and the forge's glow
@@ -1085,8 +1139,9 @@ ASSETS = {
     "door_store": lambda: door_leaf("door_store", 1.58, 2.55),
     "door_smithy": lambda: door_leaf("door_smithy", 2.18, 3.15, "barn"),
     "door_throne": lambda: door_leaf("door_throne", 2.14, 6.16, "great"),
-    "door_smithy_bay": lambda: door_leaf("door_smithy_bay", 2.02, 3.1, "barn"),
+    "door_smithy_bay": lambda: door_leaf("door_smithy_bay", 2.02, BAY_DOOR_H, "barn"),
     "blacksmith_inside": blacksmith_inside,
+    "beam": beam, "corbel": corbel_piece,
     "anvil": anvil, "forge": forge, "forge_hood": forge_hood, "bellows": bellows, "workbench": workbench,
     "weapon_rack": weapon_rack, "quench_trough": quench_trough,
 }

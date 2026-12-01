@@ -2,6 +2,633 @@
  "title": "Ironhand Smithy",
  "sub": "Blacksmith",
  "shell": true,
+ "props": [
+  {
+   "asset": "beam",
+   "pos": [
+    -3.595,
+    3.02,
+    2.455
+   ],
+   "yaw": 3.1416,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.67,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -1.925,
+    3.02,
+    2.455
+   ],
+   "yaw": 0.0,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.67,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -0.255,
+    3.02,
+    2.455
+   ],
+   "yaw": 3.1416,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.67,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -3.95,
+    3.02,
+    1.543
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.5352297297297297,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -3.95,
+    3.02,
+    0.008
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.5352297297297297,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -3.95,
+    3.02,
+    -1.527
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.5352297297297297,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -3.95,
+    3.02,
+    -3.062
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.5352297297297297,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "corbel",
+   "pos": [
+    -3.95,
+    2.47,
+    -3.598
+   ],
+   "yaw": 1.5708,
+   "height": 0.55,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -1.975,
+    3.02,
+    1.543
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.5352297297297297,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -1.975,
+    3.02,
+    0.008
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.5352297297297297,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -1.975,
+    3.02,
+    -1.527
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.5352297297297297,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -1.975,
+    3.02,
+    -3.062
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.5352297297297297,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "corbel",
+   "pos": [
+    -1.975,
+    2.47,
+    -3.598
+   ],
+   "yaw": 1.5708,
+   "height": 0.55,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    0.0,
+    3.02,
+    1.543
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.5352297297297297,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    0.0,
+    3.02,
+    0.008
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.5352297297297297,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    0.0,
+    3.02,
+    -1.527
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.5352297297297297,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    0.0,
+    3.02,
+    -3.062
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.5352297297297297,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "corbel",
+   "pos": [
+    0.0,
+    2.47,
+    -3.598
+   ],
+   "yaw": 1.5708,
+   "height": 0.55,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    1.975,
+    3.02,
+    1.796
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.6075,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    1.975,
+    3.02,
+    0.189
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.6075,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    1.975,
+    3.02,
+    -1.419
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.6075,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    1.975,
+    3.02,
+    -3.026
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.6075,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "corbel",
+   "pos": [
+    1.975,
+    2.47,
+    -3.598
+   ],
+   "yaw": 1.5708,
+   "height": 0.55,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    3.95,
+    3.02,
+    1.796
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.6075,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    3.95,
+    3.02,
+    0.189
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.6075,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    3.95,
+    3.02,
+    -1.419
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.6075,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    3.95,
+    3.02,
+    -3.026
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.6075,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "corbel",
+   "pos": [
+    3.95,
+    2.47,
+    -3.598
+   ],
+   "yaw": 1.5708,
+   "height": 0.55,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "corbel",
+   "pos": [
+    3.95,
+    2.47,
+    2.368
+   ],
+   "yaw": -1.5708,
+   "height": 0.55,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "corbel",
+   "pos": [
+    -4.198,
+    2.47,
+    2.455
+   ],
+   "yaw": 3.1416,
+   "height": 0.55,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "forge",
+   "pos": [
+    3.47,
+    0.12,
+    0.15
+   ],
+   "yaw": -1.5708,
+   "height": null,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "forge_hood",
+   "pos": [
+    3.28,
+    1.87,
+    0.15
+   ],
+   "yaw": -1.5708,
+   "height": 1.4299999999999997,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "bellows",
+   "pos": [
+    3.57,
+    0.12,
+    -1.99
+   ],
+   "yaw": -1.5708,
+   "height": null,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "quench_trough",
+   "pos": [
+    4.07,
+    0.12,
+    1.99
+   ],
+   "yaw": -1.5708,
+   "height": null,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "anvil",
+   "pos": [
+    1.35,
+    0.12,
+    -0.45
+   ],
+   "yaw": -0.55,
+   "height": null,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "workbench",
+   "pos": [
+    -1.15,
+    0.12,
+    -3.13
+   ],
+   "yaw": 0.0,
+   "height": null,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "weapon_rack",
+   "pos": [
+    -4.01,
+    0.12,
+    -1.55
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "barrel",
+   "pos": [
+    0.95,
+    0.12,
+    2.05
+   ],
+   "yaw": 0.0,
+   "height": 0.9,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "barrel",
+   "pos": [
+    -3.98,
+    0.12,
+    -3.38
+   ],
+   "yaw": 0.0,
+   "height": 0.9,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "crate",
+   "pos": [
+    1.25,
+    0.12,
+    -3.38
+   ],
+   "yaw": 0.3,
+   "height": 0.7,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "crate",
+   "pos": [
+    1.25,
+    0.82,
+    -3.38
+   ],
+   "yaw": -0.2,
+   "height": 0.55,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  }
+ ],
  "doors": [
   {
    "asset": "door_smithy_bay",
@@ -13,7 +640,7 @@
    "yaw": 0.0,
    "open": 1.5707963267948966,
    "width": 2.02,
-   "height": 3.1,
+   "height": 2.88,
    "start_open": true,
    "pair": "bay"
   },
@@ -27,143 +654,9 @@
    "yaw": 3.141592653589793,
    "open": -3.0473448739820994,
    "width": 2.02,
-   "height": 3.1,
+   "height": 2.88,
    "start_open": true,
    "pair": "bay"
-  }
- ],
- "props": [
-  {
-   "asset": "forge",
-   "pos": [
-    3.47,
-    0.12,
-    0.15
-   ],
-   "yaw": -1.5708,
-   "height": null,
-   "lie": false,
-   "solid": true
-  },
-  {
-   "asset": "forge_hood",
-   "pos": [
-    3.28,
-    1.87,
-    0.15
-   ],
-   "yaw": -1.5708,
-   "height": 1.4299999999999997,
-   "lie": false,
-   "solid": false
-  },
-  {
-   "asset": "bellows",
-   "pos": [
-    3.57,
-    0.12,
-    -1.99
-   ],
-   "yaw": -1.5708,
-   "height": null,
-   "lie": false,
-   "solid": true
-  },
-  {
-   "asset": "quench_trough",
-   "pos": [
-    4.07,
-    0.12,
-    1.99
-   ],
-   "yaw": -1.5708,
-   "height": null,
-   "lie": false,
-   "solid": true
-  },
-  {
-   "asset": "anvil",
-   "pos": [
-    1.35,
-    0.12,
-    -0.45
-   ],
-   "yaw": -0.55,
-   "height": null,
-   "lie": false,
-   "solid": true
-  },
-  {
-   "asset": "workbench",
-   "pos": [
-    -1.15,
-    0.12,
-    -3.13
-   ],
-   "yaw": 0.0,
-   "height": null,
-   "lie": false,
-   "solid": true
-  },
-  {
-   "asset": "weapon_rack",
-   "pos": [
-    -4.01,
-    0.12,
-    -1.55
-   ],
-   "yaw": 1.5708,
-   "height": null,
-   "lie": false,
-   "solid": true
-  },
-  {
-   "asset": "barrel",
-   "pos": [
-    0.95,
-    0.12,
-    2.05
-   ],
-   "yaw": 0.0,
-   "height": 0.9,
-   "lie": false,
-   "solid": true
-  },
-  {
-   "asset": "barrel",
-   "pos": [
-    -3.98,
-    0.12,
-    -3.38
-   ],
-   "yaw": 0.0,
-   "height": 0.9,
-   "lie": false,
-   "solid": true
-  },
-  {
-   "asset": "crate",
-   "pos": [
-    1.25,
-    0.12,
-    -3.38
-   ],
-   "yaw": 0.3,
-   "height": 0.7,
-   "lie": false,
-   "solid": true
-  },
-  {
-   "asset": "crate",
-   "pos": [
-    1.25,
-    0.82,
-    -3.38
-   ],
-   "yaw": -0.2,
-   "height": 0.55,
-   "lie": false,
-   "solid": true
   }
  ],
  "lights": [

@@ -323,17 +323,19 @@ class Part:
         """A named spot the game can use: door_in, door_out, a stop on a walk route."""
         self.meta.setdefault("points", {})[name] = self._godot(loc)
 
-    def prop(self, asset, loc, yaw=0.0, height=None, lie=False, solid=True):
+    def prop(self, asset, loc, yaw=0.0, height=None, lie=False, solid=True, fit=None):
         """A separate kit model the game places here (a barrel, a crate...) instead of building
         it into this mesh, so a better version of it (say a Meshy one) shows up everywhere it's
         used. loc is the bottom centre; for a prop lying on its side, the floor under its middle.
         height is the size it should be (its length when lying); None keeps the model's own.
-        solid=False leaves out its collision box (for things overhead, like a forge hood)."""
+        solid=False leaves out its collision box (for things overhead, like a forge hood).
+        fit=(x, y, z) sizes it exactly on its own axes in the game's terms (x across its front,
+        y up, z front to back), e.g. a beam section stretched a little to fill a span."""
         m = self.M
         frame_yaw = math.atan2(m[1][0], m[0][0])
         self.meta.setdefault("props", []).append({
             "asset": asset, "pos": self._godot(loc), "yaw": round(frame_yaw + yaw, 4),
-            "height": height, "lie": lie, "solid": solid})
+            "height": height, "lie": lie, "solid": solid, "fit": list(fit) if fit else None})
 
     def indoor(self, lo, hi):
         """A box (two opposite corners) that counts as being inside the building."""
