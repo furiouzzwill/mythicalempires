@@ -10,6 +10,8 @@ uniform sampler2D rock_albedo : source_color, filter_linear_mipmap_anisotropic, 
 uniform sampler2D rock_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float grass_tile = 7.0;
 uniform float dirt_tile = 5.0;
+// a soft, large-scale pattern for where the grass dries out (independent of the dirt texture)
+uniform sampler2D patch_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform float rock_tile = 6.0;
 
 varying vec3 world_pos;
@@ -25,7 +27,7 @@ void fragment() {
 	g = mix(g, texture(grass_albedo, p / (grass_tile * 5.3) + 0.37).rgb, 0.35);
 	// big, soft patches of darker and drier grass so open fields aren't one flat green
 	float big = texture(grass_albedo, p / 160.0 + 0.11).g * 2.0 - 0.5;
-	float dry = smoothstep(0.42, 0.62, texture(dirt_albedo, p / 230.0 + 0.53).r * 1.6);
+	float dry = smoothstep(0.42, 0.62, texture(patch_tex, p / 230.0 + 0.53).r * 1.6);
 	g *= mix(0.72, 1.02, clamp(big, 0.0, 1.0));
 	g = mix(g, g * vec3(1.25, 1.08, 0.62), dry * 0.55);
 	// meadow-sized patches from the terrain (blue channel): lush hollows and sun-dried rises

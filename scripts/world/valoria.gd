@@ -37,6 +37,7 @@ const VIEWS := {
 	"overlook": [Vector3(-60.0, 0, 70.0), -0.35, -0.12, 9.0],     # over the fields toward the farm
 	"row": [Vector3(4.5, 0, -34.0), -0.3, 0.1, 3.0],               # a row of houses on the main street
 	"lane": [Vector3(-27.5, 0, 26.0), 0.0, 0.08, 3.0],             # the back lane west of the main street
+	"wall_lane": [Vector3(52.0, 0, 6.0), 0.0, -0.25, 3.5],          # the dirt lane inside the east wall
 }
 
 ## The buildings you can walk into: where they stand and which way their door faces.
@@ -68,6 +69,8 @@ var _name_tag: Label3D
 func _ready() -> void:
 	_rng.seed = 2026
 	KitBuilding.use_meshy = _arg("meshy") != "off"
+	if _arg("olddirt") != "":
+		MaterialLibrary.swap["dirt_earth"] = "dirt"
 	_build_environment()
 	terrain = ValoriaTerrain.new()
 	add_child(terrain.build(_ground_material()))
@@ -189,9 +192,12 @@ func _ground_material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/ground.gdshader")
 	# which texture set each ground layer uses (grass_meadow is Will's ChatGPT meadow)
-	var sets := {"grass": "grass_meadow", "dirt": "dirt", "rock": "rock"}
+	var sets := {"grass": "grass_meadow", "dirt": "dirt_earth", "rock": "rock"}
+	m.set_shader_parameter("patch_tex", load(MaterialLibrary.TEX % ["dirt", "albedo"]))
 	if _arg("oldgrass") != "":
 		sets.grass = "grass"
+	if _arg("olddirt") != "":
+		sets.dirt = "dirt"
 	if sets.grass == "grass_meadow":
 		m.set_shader_parameter("grass_tile", 4.5)  # smaller blades than the old grass
 	for t in sets:

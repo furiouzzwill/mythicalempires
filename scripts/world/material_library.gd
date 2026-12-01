@@ -30,7 +30,7 @@ const DEFS := {
 	"pine_leaves": {"tex": "leaves", "tile": 2.2, "tint": Color(0.55, 0.72, 0.6)},
 	"bark": {"tex": "bark", "tile": 1.6},
 	"grass": {"tex": "grass", "tile": 6.0},
-	"dirt": {"tex": "dirt", "tile": 4.0},
+	"dirt": {"tex": "dirt_earth", "tile": 4.0},
 	"gold": {"color": Color(0.85, 0.64, 0.26), "rough": 0.3, "metal": 1.0},
 	"glass_lit": {"color": Color(1.0, 0.78, 0.45), "glow": Color(1.0, 0.7, 0.35), "glow_energy": 1.6},
 	"flame": {"color": Color(1.0, 0.6, 0.2), "glow": Color(1.0, 0.5, 0.12), "glow_energy": 5.0},
@@ -53,6 +53,8 @@ const DEFS := {
 }
 
 static var _cache := {}
+## Texture sets to swap in for others (e.g. {"dirt_earth": "dirt"} to compare with the old dirt).
+static var swap := {}
 static var _done_meshes := {}
 
 
@@ -65,9 +67,10 @@ static func get_material(name: String) -> Material:
 	var m := StandardMaterial3D.new()
 	m.resource_name = name
 	if d.has("tex"):
-		m.albedo_texture = load(TEX % [d.tex, "albedo"])
+		var tex: String = swap.get(d.tex, d.tex)
+		m.albedo_texture = load(TEX % [tex, "albedo"])
 		m.normal_enabled = true
-		m.normal_texture = load(TEX % [d.tex, "normal"])
+		m.normal_texture = load(TEX % [tex, "normal"])
 		m.uv1_triplanar = true
 		m.uv1_world_triplanar = true
 		m.uv1_triplanar_sharpness = 4.0
