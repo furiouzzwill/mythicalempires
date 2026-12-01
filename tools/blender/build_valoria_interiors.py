@@ -1004,6 +1004,281 @@ def blacksmith_inside(name="blacksmith_inside"):
     return p
 
 
+# ------------------------------------------------------------------ the tavern (Meshy shell)
+
+def window_tunnel(p: Part, w, h, depth, mat="stone_in"):
+    """Lining between a room's window opening and the shell's glass further out: a short stone
+    tunnel centred on the frame, running from y=0 out to y=-depth, so the gap behind the shell's
+    wall never shows through the glass."""
+    p.box((w + 0.12, depth, 0.06), (0, -depth / 2, h / 2 + 0.03), mat)
+    p.box((w + 0.12, depth, 0.06), (0, -depth / 2, -h / 2 - 0.03), mat)
+    for s in (-1, 1):
+        p.box((0.06, depth, h), (s * (w / 2 + 0.03), -depth / 2, 0), mat)
+
+
+def tavern_inside(name="tavern_inside"):
+    """The taproom fitted inside Will's Meshy tavern (The Golden Lion Inn), after
+    tools/blender/cut_shell.py opened its doorway and six ground-floor windows. Sizes come from
+    measuring that model: walls at x +-4.55 and from y -3.95 (front) to 5.65 (back), the doorway
+    a 0.45 m deep stone arch 2.36 m wide, windows flat on the walls, the chimney back left.
+    Furniture is laid out for Will's Meshy pieces; until they arrive, simple stand-ins."""
+    p = Part(name)
+    p.meta.update({"title": "The Gilded Lion", "sub": "Tavern", "shell": True})
+    x0, x1, yf, yb, g, t = -4.42, 4.42, -3.48, 5.58, 3.0, 0.12
+    w, d = x1 - x0, yb - yf
+    cx, cy = (x0 + x1) / 2, (yf + yb) / 2
+    xi0, xi1, yi0, yi1 = x0 + t, x1 - t, yf + t, yb - t
+    door_w, door_h = 2.36, 2.5
+    front_glass, side_glass = -3.95, 4.56  # where the shell's window glass sits
+    front_wins = [(-3.035, 1.16), (3.055, 1.13)]            # (x centre, width), sill 1.22, head 2.36
+    left_wins, right_wins = [(-1.26, 1.1), (2.72, 1.1)], [(-1.27, 1.13), (2.70, 1.17)]  # (y centre, width)
+    wb, wt = 1.22, 2.33
+    # plank floor, stone walls lining the shell
+    p.box((w, d, FLOOR), (cx, cy, FLOOR / 2), "planks")
+    with p.at((cx, yf + t / 2, 0)):
+        wall_run(p, w, g, t, "stone_in", [(0.0, door_w, 0.0, door_h)] + [(x, ww + 0.04, wb, wt) for x, ww in front_wins])
+    with p.at((cx, yb - t / 2, 0)):
+        wall_run(p, w, g, t, "stone_in")
+    for side, x, wins in ((-1, x0, left_wins), (1, x1, right_wins)):
+        with p.at((x - side * t / 2, cy, 0), (0, 0, PI / 2)):
+            wall_run(p, d - 2 * t, g, t, "stone_in", [(y - cy, ww + 0.04, wb, wt) for y, ww in wins])
+    # windows: a frame inside, a stone lining out to the shell, clear leaded glass where its glass was
+    for x, ww in front_wins:
+        with p.at((x, yi0 + 0.005, (wb + wt) / 2)):
+            inner_window(p, ww - 0.16, wt - wb - 0.16, pane=False)
+        with p.at((x, yf, (wb + wt) / 2)):
+            window_tunnel(p, ww, wt - wb, yf - front_glass + 0.02)
+        with p.at((x, front_glass + 0.03, (wb + wt) / 2)):
+            leaded_pane(p, ww, wt - wb)
+    for side, wins in ((-1, left_wins), (1, right_wins)):
+        xi, xo = (xi0, x0) if side < 0 else (xi1, x1)
+        for y, ww in wins:
+            with p.at((xi - side * 0.005, y, (wb + wt) / 2), (0, 0, -side * PI / 2)):
+                inner_window(p, ww - 0.16, wt - wb - 0.16, pane=False)
+            with p.at((xo, y, (wb + wt) / 2), (0, 0, side * PI / 2)):
+                window_tunnel(p, ww, wt - wb, side_glass - abs(xo) + 0.02)
+            with p.at((side * (side_glass - 0.03), y, (wb + wt) / 2), (0, 0, PI / 2)):
+                leaded_pane(p, ww, wt - wb)
+    # ceiling boards across the beams, beams front to back with carved supports at the walls
+    beam0, gap = x0 + 0.6, (w - 1.2) / 4
+    p.box((w, d, 0.14), (cx, cy, g + 0.07), "ceiling", grain="x", uv_offset=(cx - beam0, 0.0),
+          uv_scale=(2.0 / gap, 1.4))
+    for i in range(5):
+        bx = beam0 + i * gap
+        beam_run(p, (bx, yi0), (bx, yi1), g, flip=i)
+        corbel(p, (bx, yi1), (0, -1), g - BEAM_H)
+        clear_door = abs(bx) > door_w / 2 + 0.25
+        clear_win = all(abs(bx - x) > ww / 2 + 0.2 for x, ww in front_wins)
+        if clear_door and clear_win:
+            corbel(p, (bx, yi0), (0, 1), g - BEAM_H)
+    # the doorway: a step up from the square, and double doors that open inward with F
+    door_sill(p, 0.0, door_w, yf, t + 0.04, mat="cobblestone", run=0.8)
+    leaf, hy = door_w / 2 - 0.02, yi0 + 0.06
+    door(p, "door_tavern_in", (-door_w / 2 + 0.01, hy, FLOOR + 0.01), 1, leaf, door_h - FLOOR - 0.03, pair="front")
+    door(p, "door_tavern_in", (door_w / 2 - 0.01, hy, FLOOR + 0.01), -1, leaf, door_h - FLOOR - 0.03, pair="front")
+    # the hearth on the back wall under the chimney, with its fire and glow
+    fx = -1.7
+    p.prop("fireplace", (fx, yi1 - 0.45, FLOOR), height=2.0)
+    rnd = random.Random(31)
+    for i in range(5):
+        p.blob(0.13, (fx - 0.36 + i * 0.18, yi1 - 0.42 + rnd.uniform(-0.05, 0.05), FLOOR + 0.3 + 0.05 * (i % 2)), "flame",
+               scale=(0.6, 0.7, 1.6), lumps=0.35, subdiv=1, seed=50 + i)
+    p.light((fx, yi1 - 1.2, FLOOR + 0.9), (1.0, 0.52, 0.22), 2.6, 9.0, flicker=0.35)
+    p.prop("barrel", (xi0 + 0.45, yi1 - 0.45, FLOOR), height=0.9)
+    p.prop("barrel", (xi0 + 0.45, yi1 - 1.35, FLOOR), yaw=0.6, height=0.9)
+    # the bar along the back right: counter, shelves of bottles behind it, kegs in the corner, stools
+    bar_x, bar_y = 2.2, yi1 - 1.55
+    p.prop("bar_counter", (bar_x, bar_y, FLOOR), height=1.1)
+    p.prop("bar_shelf", (bar_x - 0.25, yi1 - 0.24, FLOOR), height=2.05)
+    p.prop("keg_rack", (xi1 - 0.5, yi1 - 0.5, FLOOR), yaw=PI / 4, height=1.6)
+    for xx in (1.35, 2.2, 3.05):
+        p.prop("bar_stool", (xx, bar_y - 0.85, FLOOR), yaw=rnd.uniform(-0.4, 0.4), height=0.78)
+    lantern(p, (bar_x, bar_y, g - 0.45), hang=0.3, energy=1.0, rng=5.5)
+    # a long table with benches by the left wall, round tables with chairs, food on the tables
+    lt_x, lt_y = -2.85, -1.45
+    p.prop("long_table", (lt_x, lt_y, FLOOR), yaw=PI / 2, height=0.8)
+    for s in (-1, 1):
+        p.prop("tavern_bench", (lt_x + s * 0.78, lt_y, FLOOR), yaw=PI / 2, height=0.48)
+    p.prop("food_platter", (lt_x, lt_y + 0.3, FLOOR + 0.8), yaw=0.3, height=0.3)
+    for i, (tx, ty) in enumerate(((-2.75, 1.75), (2.35, 0.55), (2.6, -2.15))):
+        p.prop("round_table", (tx, ty, FLOOR), yaw=rnd.uniform(0, PI), height=0.8)
+        a0 = rnd.uniform(0, PI / 2)
+        for k in range(3 if i == 2 else 4):
+            a = a0 + 2 * PI * k / (3 if i == 2 else 4)
+            p.prop("tavern_chair", (tx + math.cos(a) * 0.95, ty + math.sin(a) * 0.95, FLOOR),
+                   yaw=a - PI / 2 + rnd.uniform(-0.25, 0.25), height=1.0)
+        if i == 1:
+            p.prop("food_platter", (tx, ty, FLOOR + 0.8), yaw=1.2, height=0.3)
+        else:
+            mug(p, (tx + 0.2, ty - 0.1, FLOOR + 0.8))
+    # chandeliers between the beams, over the long table and the middle of the room
+    for (hx, hy2) in ((-2.87, -1.45), (0.95, 0.6)):
+        p.prop("chandelier", (hx, hy2, g - 0.9), height=0.9, solid=False)
+        p.light((hx, hy2, g - 0.95), (1.0, 0.66, 0.36), 1.4, 8.5, flicker=0.06)
+    # the quest notice board by the door, and a boar's head trophy between the left windows
+    p.prop("notice_board", (1.95, yi0 + 0.35, FLOOR), yaw=PI, height=2.1)
+    p.prop("boar_head", (xi0 + 0.22, 0.73, FLOOR + 1.75), yaw=PI / 2, height=0.8, solid=False)
+    p.prop("crate", (xi1 - 0.45, yi0 + 0.45, FLOOR), yaw=0.2, height=0.7)
+    # where the game walks and what counts as inside
+    p.point("door_out", (0.0, yf - 3.2, 0))
+    p.point("door_in", (0.0, yi0 + 1.4, FLOOR))
+    p.point("fire", (-1.0, yi1 - 2.25, FLOOR))
+    p.point("fire_look", (fx, yi1, FLOOR))
+    p.point("bar", (0.25, bar_y - 1.05, FLOOR))
+    p.point("bar_look", (bar_x, yi1, FLOOR))
+    # inside starts behind the door leaves, so standing at the shut door still counts as outside
+    p.indoor((xi0, yi0 + 0.3, -0.5), (xi1, yi1, g))
+    return p
+
+
+# Stand-ins for the tavern furniture Will is making in Meshy (each faces -Y, like the kit).
+
+def bar_counter(name="bar_counter"):
+    p = Part(name)
+    p.box((3.2, 0.62, 1.0), (0, 0.04, 0.5), "planks")
+    p.box((3.3, 0.78, 0.1), (0, 0, 1.05), "timber", bevel=0.02)
+    for i in range(5):
+        p.box((0.1, 0.06, 0.96), (-1.5 + i * 0.75, -0.29, 0.48), "timber")
+    p.cyl(0.025, 3.1, (0, -0.42, 0.18), "gold", rot=(0, PI / 2, 0), seg=8)
+    return p
+
+
+def bar_shelf(name="bar_shelf"):
+    p = Part(name)
+    rnd = random.Random(7)
+    shelf_unit(p, -1.1, 1.1, 0.0, 0.0, [0.75, 1.25, 1.75], depth=0.4)
+    p.box((2.3, 0.44, 0.12), (0, 0, 2.0), "timber")
+    for zz in (0.78, 1.28, 1.78):
+        x = -0.95
+        while x < 0.95:
+            if rnd.random() < 0.7:
+                bottle(p, (x, 0.0, zz), rnd.choice(["bottle", "bottle", "glass_lit"]), h=rnd.uniform(0.24, 0.32))
+            else:
+                mug(p, (x, 0.0, zz))
+            x += rnd.uniform(0.16, 0.26)
+    return p
+
+
+def keg_rack(name="keg_rack"):
+    p = Part(name)
+    for s in (-1, 1):
+        p.box((0.1, 0.8, 1.5), (s * 0.55, 0, 0.75), "timber")
+    for zz in (0.42, 0.98):
+        p.box((1.2, 0.8, 0.08), (0, 0, zz - 0.3), "timber")
+    for i, (xx, zz) in enumerate(((-0.27, 0.42), (0.27, 0.42), (0.0, 0.98))):
+        p.cyl(0.27, 0.7, (xx, 0, zz), "planks", rot=(PI / 2, 0, 0), seg=14)
+        for yy in (-0.22, 0.22):
+            p.cyl(0.285, 0.05, (xx, yy, zz), "iron", rot=(PI / 2, 0, 0), seg=14)
+        p.box((0.05, 0.12, 0.05), (xx, -0.41, zz - 0.1), "gold")
+    return p
+
+
+def fireplace(name="fireplace"):
+    p = Part(name)
+    p.box((2.4, 0.9, 2.0), (0, 0, 1.0), "stone_grey", bevel=0.03)
+    p.box((1.4, 0.05, 1.0), (0, -0.43, 0.55), "shadow")
+    p.box((2.6, 1.0, 0.16), (0, -0.05, 1.45), "timber")
+    for i, xx in enumerate((-0.3, 0.0, 0.3)):
+        p.cyl(0.07, 0.8, (xx * 0.6, -0.25, 0.1 + 0.1 * (i % 2)), "bark", rot=(0, PI / 2, 0.3 * (i - 1)), seg=8)
+    return p
+
+
+def chandelier_piece(name="chandelier"):
+    p = Part(name)
+    r = 0.6
+    for i in range(16):
+        a = 2 * PI * i / 16
+        p.box((r * 2 * PI / 16 + 0.02, 0.06, 0.06), (math.cos(a) * r, math.sin(a) * r, 0.05), "iron", rot=(0, 0, a + PI / 2))
+    for i in range(4):
+        a = 2 * PI * i / 4
+        tilt = math.atan2(r, 0.75)
+        with p.at((math.cos(a) * r / 2, math.sin(a) * r / 2, 0.45), (0, 0, a)):
+            p.box((0.02, 0.02, math.hypot(r, 0.75)), (0, 0, 0), "iron", rot=(0, -tilt, 0))
+    p.cyl(0.06, 0.06, (0, 0, 0.85), "iron", seg=8)
+    for i in range(8):
+        a = 2 * PI * (i + 0.5) / 8
+        candle(p, (math.cos(a) * r, math.sin(a) * r, 0.08), h=0.14)
+    return p
+
+
+def round_table_piece(name="round_table"):
+    p = Part(name)
+    p.cyl(0.6, 0.07, (0, 0, 0.765), "planks", seg=20)
+    p.cyl(0.09, 0.72, (0, 0, 0.36), "timber", seg=10)
+    p.box((0.9, 0.1, 0.08), (0, 0, 0.04), "timber")
+    p.box((0.1, 0.9, 0.08), (0, 0, 0.04), "timber")
+    return p
+
+
+def long_table(name="long_table"):
+    p = Part(name)
+    p.box((2.4, 0.9, 0.08), (0, 0, 0.76), "planks")
+    for s in (-1, 1):
+        p.box((0.1, 0.7, 0.72), (s * 0.95, 0, 0.36), "timber")
+    p.box((1.9, 0.08, 0.08), (0, 0, 0.3), "timber")
+    return p
+
+
+def tavern_bench(name="tavern_bench"):
+    p = Part(name)
+    bench(p, (0, 0, 0), 2.2)
+    return p
+
+
+def tavern_chair(name="tavern_chair"):
+    p = Part(name)
+    p.box((0.46, 0.44, 0.06), (0, 0, 0.45), "planks")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p.box((0.05, 0.05, 0.45 if sy < 0 else 1.0), (sx * 0.19, sy * 0.18, 0.225 if sy < 0 else 0.5), "timber")
+    for zz in (0.65, 0.8, 0.95):
+        p.box((0.42, 0.04, 0.06), (0, 0.18, zz), "timber")
+    return p
+
+
+def bar_stool(name="bar_stool"):
+    p = Part(name)
+    p.cyl(0.2, 0.06, (0, 0, 0.75), "planks", seg=12)
+    for i in range(3):
+        a = 2 * PI * i / 3
+        p.box((0.05, 0.05, 0.75), (math.cos(a) * 0.13, math.sin(a) * 0.13, 0.37), "timber",
+              rot=(math.sin(a) * 0.1, -math.cos(a) * 0.1, 0))
+    p.cyl(0.17, 0.03, (0, 0, 0.3), "iron", seg=12)
+    return p
+
+
+def food_platter(name="food_platter"):
+    p = Part(name)
+    p.cyl(0.24, 0.03, (0, 0, 0.015), "timber", seg=14)
+    p.blob(0.1, (-0.05, 0.02, 0.09), "bread", scale=(1.3, 1.0, 0.8), lumps=0.2, subdiv=1, seed=3)
+    p.blob(0.07, (0.1, -0.06, 0.07), "cheese", scale=(1.0, 0.8, 0.7), lumps=0.1, subdiv=1, seed=4)
+    p.sphere(0.04, (0.08, 0.1, 0.07), "apple", seg=8, rings=5)
+    mug(p, (0.3, 0.05, 0.0))
+    return p
+
+
+def notice_board(name="notice_board"):
+    p = Part(name)
+    rnd = random.Random(9)
+    for s in (-1, 1):
+        p.box((0.1, 0.1, 2.0), (s * 0.6, 0, 1.0), "timber")
+    p.box((1.15, 0.05, 0.9), (0, 0, 1.4), "planks")
+    p.cyl(0.85, 0.3, (0, 0, 2.05), "slate_blue", r2=0.05, seg=4, rot=(0, 0, PI / 4))
+    for i in range(6):
+        p.box((0.22, 0.01, 0.28), (-0.4 + (i % 3) * 0.4 + rnd.uniform(-0.05, 0.05), -0.035, 1.18 + (i // 3) * 0.42), "cloth_cream",
+              rot=(0, rnd.uniform(-0.12, 0.12), 0))
+    return p
+
+
+def boar_head(name="boar_head"):
+    p = Part(name)
+    p.box((0.55, 0.06, 0.7), (0, 0.19, 0.35), "timber", bevel=0.02)
+    p.blob(0.2, (0, -0.02, 0.4), "leather", scale=(1.0, 1.4, 0.95), lumps=0.2, subdiv=1, seed=5)
+    for s in (-1, 1):
+        p.cyl(0.02, 0.14, (s * 0.09, -0.2, 0.34), "pewter", r2=0.0, rot=(-0.6, 0, 0), seg=6)
+    return p
+
+
 # ------------------------------------------------------------------ the throne room
 
 def brazier(p: Part, loc, light=True):
@@ -1142,6 +1417,12 @@ ASSETS = {
     "door_smithy_bay": lambda: door_leaf("door_smithy_bay", 2.02, BAY_DOOR_H, "barn"),
     "blacksmith_inside": blacksmith_inside,
     "beam": beam, "corbel": corbel_piece,
+    "tavern_inside": tavern_inside,
+    "door_tavern_in": lambda: door_leaf("door_tavern_in", 1.16, 2.35),
+    "bar_counter": bar_counter, "bar_shelf": bar_shelf, "keg_rack": keg_rack, "fireplace": fireplace,
+    "chandelier": chandelier_piece, "round_table": round_table_piece, "long_table": long_table,
+    "tavern_bench": tavern_bench, "tavern_chair": tavern_chair, "bar_stool": bar_stool,
+    "food_platter": food_platter, "notice_board": notice_board, "boar_head": boar_head,
     "anvil": anvil, "forge": forge, "forge_hood": forge_hood, "bellows": bellows, "workbench": workbench,
     "weapon_rack": weapon_rack, "quench_trough": quench_trough,
 }

@@ -1,0 +1,1188 @@
+{
+ "title": "The Gilded Lion",
+ "sub": "Tavern",
+ "shell": true,
+ "props": [
+  {
+   "asset": "beam",
+   "pos": [
+    -3.82,
+    2.72,
+    2.625
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -3.82,
+    2.72,
+    1.155
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -3.82,
+    2.72,
+    -0.315
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -3.82,
+    2.72,
+    -1.785
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -3.82,
+    2.72,
+    -3.255
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -3.82,
+    2.72,
+    -4.725
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "corbel",
+   "pos": [
+    -3.82,
+    2.17,
+    -5.228
+   ],
+   "yaw": 1.5708,
+   "height": 0.55,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "corbel",
+   "pos": [
+    -3.82,
+    2.17,
+    3.128
+   ],
+   "yaw": -1.5708,
+   "height": 0.55,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -1.91,
+    2.72,
+    2.625
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -1.91,
+    2.72,
+    1.155
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -1.91,
+    2.72,
+    -0.315
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -1.91,
+    2.72,
+    -1.785
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -1.91,
+    2.72,
+    -3.255
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    -1.91,
+    2.72,
+    -4.725
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "corbel",
+   "pos": [
+    -1.91,
+    2.17,
+    -5.228
+   ],
+   "yaw": 1.5708,
+   "height": 0.55,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "corbel",
+   "pos": [
+    -1.91,
+    2.17,
+    3.128
+   ],
+   "yaw": -1.5708,
+   "height": 0.55,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    0.0,
+    2.72,
+    2.625
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    0.0,
+    2.72,
+    1.155
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    0.0,
+    2.72,
+    -0.315
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    0.0,
+    2.72,
+    -1.785
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    0.0,
+    2.72,
+    -3.255
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    0.0,
+    2.72,
+    -4.725
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "corbel",
+   "pos": [
+    0.0,
+    2.17,
+    -5.228
+   ],
+   "yaw": 1.5708,
+   "height": 0.55,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    1.91,
+    2.72,
+    2.625
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    1.91,
+    2.72,
+    1.155
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    1.91,
+    2.72,
+    -0.315
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    1.91,
+    2.72,
+    -1.785
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    1.91,
+    2.72,
+    -3.255
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    1.91,
+    2.72,
+    -4.725
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "corbel",
+   "pos": [
+    1.91,
+    2.17,
+    -5.228
+   ],
+   "yaw": 1.5708,
+   "height": 0.55,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "corbel",
+   "pos": [
+    1.91,
+    2.17,
+    3.128
+   ],
+   "yaw": -1.5708,
+   "height": 0.55,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    3.82,
+    2.72,
+    2.625
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    3.82,
+    2.72,
+    1.155
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    3.82,
+    2.72,
+    -0.315
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    3.82,
+    2.72,
+    -1.785
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    3.82,
+    2.72,
+    -3.255
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "beam",
+   "pos": [
+    3.82,
+    2.72,
+    -4.725
+   ],
+   "yaw": 4.7124,
+   "height": null,
+   "lie": false,
+   "solid": false,
+   "fit": [
+    1.47,
+    0.28,
+    0.2890810810810811
+   ]
+  },
+  {
+   "asset": "corbel",
+   "pos": [
+    3.82,
+    2.17,
+    -5.228
+   ],
+   "yaw": 1.5708,
+   "height": 0.55,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "fireplace",
+   "pos": [
+    -1.7,
+    0.12,
+    -5.01
+   ],
+   "yaw": 0.0,
+   "height": 2.0,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "barrel",
+   "pos": [
+    -3.85,
+    0.12,
+    -5.01
+   ],
+   "yaw": 0.0,
+   "height": 0.9,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "barrel",
+   "pos": [
+    -3.85,
+    0.12,
+    -4.11
+   ],
+   "yaw": 0.6,
+   "height": 0.9,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "bar_counter",
+   "pos": [
+    2.2,
+    0.12,
+    -3.91
+   ],
+   "yaw": 0.0,
+   "height": 1.1,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "bar_shelf",
+   "pos": [
+    1.95,
+    0.12,
+    -5.22
+   ],
+   "yaw": 0.0,
+   "height": 2.05,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "keg_rack",
+   "pos": [
+    3.8,
+    0.12,
+    -4.96
+   ],
+   "yaw": 0.7854,
+   "height": 1.6,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "bar_stool",
+   "pos": [
+    1.35,
+    0.12,
+    -3.06
+   ],
+   "yaw": -0.31,
+   "height": 0.78,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "bar_stool",
+   "pos": [
+    2.2,
+    0.12,
+    -3.06
+   ],
+   "yaw": -0.2146,
+   "height": 0.78,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "bar_stool",
+   "pos": [
+    3.05,
+    0.12,
+    -3.06
+   ],
+   "yaw": 0.2061,
+   "height": 0.78,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "long_table",
+   "pos": [
+    -2.85,
+    0.12,
+    1.45
+   ],
+   "yaw": 1.5708,
+   "height": 0.8,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "tavern_bench",
+   "pos": [
+    -3.63,
+    0.12,
+    1.45
+   ],
+   "yaw": 1.5708,
+   "height": 0.48,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "tavern_bench",
+   "pos": [
+    -2.07,
+    0.12,
+    1.45
+   ],
+   "yaw": 1.5708,
+   "height": 0.48,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "food_platter",
+   "pos": [
+    -2.85,
+    0.92,
+    1.15
+   ],
+   "yaw": 0.3,
+   "height": 0.3,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "round_table",
+   "pos": [
+    -2.75,
+    0.12,
+    -1.75
+   ],
+   "yaw": 0.4631,
+   "height": 0.8,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "tavern_chair",
+   "pos": [
+    -2.374,
+    0.12,
+    -2.622
+   ],
+   "yaw": -0.3263,
+   "height": 1.0,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "tavern_chair",
+   "pos": [
+    -3.622,
+    0.12,
+    -2.126
+   ],
+   "yaw": 0.9817,
+   "height": 1.0,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "tavern_chair",
+   "pos": [
+    -3.126,
+    0.12,
+    -0.878
+   ],
+   "yaw": 2.752,
+   "height": 1.0,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "tavern_chair",
+   "pos": [
+    -1.878,
+    0.12,
+    -1.374
+   ],
+   "yaw": 4.2789,
+   "height": 1.0,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "round_table",
+   "pos": [
+    2.35,
+    0.12,
+    -0.55
+   ],
+   "yaw": 1.2961,
+   "height": 0.8,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "tavern_chair",
+   "pos": [
+    2.355,
+    0.12,
+    -1.5
+   ],
+   "yaw": -0.2092,
+   "height": 1.0,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "tavern_chair",
+   "pos": [
+    1.4,
+    0.12,
+    -0.555
+   ],
+   "yaw": 1.3252,
+   "height": 1.0,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "tavern_chair",
+   "pos": [
+    2.345,
+    0.12,
+    0.4
+   ],
+   "yaw": 3.3558,
+   "height": 1.0,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "tavern_chair",
+   "pos": [
+    3.3,
+    0.12,
+    -0.545
+   ],
+   "yaw": 4.6581,
+   "height": 1.0,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "food_platter",
+   "pos": [
+    2.35,
+    0.92,
+    -0.55
+   ],
+   "yaw": 1.2,
+   "height": 0.3,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "round_table",
+   "pos": [
+    2.6,
+    0.12,
+    2.15
+   ],
+   "yaw": 0.6236,
+   "height": 0.8,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "tavern_chair",
+   "pos": [
+    3.425,
+    0.12,
+    1.679
+   ],
+   "yaw": -1.1195,
+   "height": 1.0,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "tavern_chair",
+   "pos": [
+    1.78,
+    0.12,
+    1.671
+   ],
+   "yaw": 1.27,
+   "height": 1.0,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "tavern_chair",
+   "pos": [
+    2.595,
+    0.12,
+    3.1
+   ],
+   "yaw": 2.992,
+   "height": 1.0,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "chandelier",
+   "pos": [
+    -2.87,
+    2.1,
+    1.45
+   ],
+   "yaw": 0.0,
+   "height": 0.9,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "chandelier",
+   "pos": [
+    0.95,
+    2.1,
+    -0.6
+   ],
+   "yaw": 0.0,
+   "height": 0.9,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "notice_board",
+   "pos": [
+    1.95,
+    0.12,
+    3.01
+   ],
+   "yaw": 3.1416,
+   "height": 2.1,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  },
+  {
+   "asset": "boar_head",
+   "pos": [
+    -4.08,
+    1.87,
+    -0.73
+   ],
+   "yaw": 1.5708,
+   "height": 0.8,
+   "lie": false,
+   "solid": false,
+   "fit": null
+  },
+  {
+   "asset": "crate",
+   "pos": [
+    3.85,
+    0.12,
+    2.91
+   ],
+   "yaw": 0.2,
+   "height": 0.7,
+   "lie": false,
+   "solid": true,
+   "fit": null
+  }
+ ],
+ "doors": [
+  {
+   "asset": "door_tavern_in",
+   "hinge": [
+    -1.17,
+    0.13,
+    3.3
+   ],
+   "yaw": 0.0,
+   "open": 1.5707963267948966,
+   "width": 1.16,
+   "height": 2.35,
+   "start_open": false,
+   "pair": "front"
+  },
+  {
+   "asset": "door_tavern_in",
+   "hinge": [
+    1.17,
+    0.13,
+    3.3
+   ],
+   "yaw": 3.141592653589793,
+   "open": -1.5707963267948966,
+   "width": 1.16,
+   "height": 2.35,
+   "start_open": false,
+   "pair": "front"
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    -1.7,
+    1.02,
+    -4.26
+   ],
+   "color": [
+    1.0,
+    0.52,
+    0.22
+   ],
+   "energy": 2.6,
+   "range": 9.0,
+   "flicker": 0.35
+  },
+  {
+   "pos": [
+    2.2,
+    2.35,
+    -3.91
+   ],
+   "color": [
+    1.0,
+    0.62,
+    0.32
+   ],
+   "energy": 1.0,
+   "range": 5.5,
+   "flicker": 0.08
+  },
+  {
+   "pos": [
+    -2.87,
+    2.05,
+    1.45
+   ],
+   "color": [
+    1.0,
+    0.66,
+    0.36
+   ],
+   "energy": 1.4,
+   "range": 8.5,
+   "flicker": 0.06
+  },
+  {
+   "pos": [
+    0.95,
+    2.05,
+    -0.6
+   ],
+   "color": [
+    1.0,
+    0.66,
+    0.36
+   ],
+   "energy": 1.4,
+   "range": 8.5,
+   "flicker": 0.06
+  }
+ ],
+ "points": {
+  "door_out": [
+   0.0,
+   0.0,
+   6.68
+  ],
+  "door_in": [
+   0.0,
+   0.12,
+   1.96
+  ],
+  "fire": [
+   -1.0,
+   0.12,
+   -3.21
+  ],
+  "fire_look": [
+   -1.7,
+   0.12,
+   -5.46
+  ],
+  "bar": [
+   0.25,
+   0.12,
+   -2.86
+  ],
+  "bar_look": [
+   2.2,
+   0.12,
+   -5.46
+  ]
+ },
+ "indoor": [
+  {
+   "min": [
+    -4.3,
+    -0.5,
+    -5.46
+   ],
+   "max": [
+    4.3,
+    3.0,
+    3.06
+   ]
+  }
+ ]
+}

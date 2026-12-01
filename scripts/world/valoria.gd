@@ -49,7 +49,7 @@ const VIEWS := {
 const ENTERABLE := {
 	"blacksmith": [Vector3(-12.5, 0, 22.5), 90.0],      # just inside the south gate, clear of its tower
 	"general_store": [Vector3(12.5, 0, 8.0), -90.0],    # across the main street
-	"tavern": [Vector3(-31.5, 0, -16.5), 90.0],         # on the market square
+	"tavern": [Vector3(-30.7, 0, -16.5), 90.0],         # on the market square, its front where the old one stood
 }
 const THRONE_ROOM := "res://scenes/throne_room.tscn"
 
