@@ -41,6 +41,8 @@ const VIEWS := {
 	"smithy": [Vector3(-3.5, 0, 24.0), 1.25, 0.05, 4.5],             # the smithy from the main street
 	"smithy_door": [Vector3(-5.5, 0, 24.5), 1.57, 0.22, 2.4],        # the smithy's threshold up close
 	"smithy_gate": [Vector3(3.0, 0, 12.0), 2.45, 0.08, 4.0],         # the smithy beside the south gate
+	"short_a": [Vector3(0.0, 0, 8.0), 0.0, -0.08, 7.0],               # Shorts: up the main street to the castle
+	"short_b": [Vector3(4.0, 0, 72.0), 0.06, -0.12, 10.0],            # Shorts: the gate from the field road
 }
 
 ## The buildings you can walk into: where they stand and which way their door faces.
@@ -72,6 +74,10 @@ var _name_tag: Label3D
 func _ready() -> void:
 	_rng.seed = 2026
 	KitBuilding.use_meshy = _arg("meshy") != "off"
+	for a in _arg("meshy-only").split(",", false):  # build-progress videos: only these are Meshy
+		KitBuilding.meshy_only[a] = true
+	if _arg("oldcobble") != "":
+		MaterialLibrary.swap["cobblestone_street"] = "cobblestone"
 	if _arg("olddirt") != "":
 		MaterialLibrary.swap["dirt_earth"] = "dirt"
 	_build_environment()
@@ -659,6 +665,8 @@ func _apply_test_args() -> void:
 		if GameState.demo == "":
 			GameState.demo = "fields" if demo == "yes" else demo
 		_start_demo(GameState.demo + ("_back" if _returned else ""))
+	if _arg("nohud") != "" and hud:  # for filming
+		hud.visible = false
 	if _arg("hideplayer") != "":  # for close-ups of the world
 		player.model.visible = false
 		_name_tag.visible = false

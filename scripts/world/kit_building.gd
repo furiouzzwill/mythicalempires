@@ -12,6 +12,8 @@ const MESHY := "res://assets/world/valoria/meshy/%s.glb"
 static var _scenes := {}
 ## Off = always use Blender's stand-ins (for before/after comparisons).
 static var use_meshy := true
+## When not empty, only these kit pieces use their Meshy models (for build-progress videos).
+static var meshy_only := {}
 
 
 ## Kit pieces that share a Meshy model until their own variant exists (oak_b looks like oak_a...).
@@ -23,15 +25,18 @@ const SHARES := {"oak_b": "oak_a", "oak_c": "oak_a", "pine_b": "pine_a",
 static func scene(asset: String) -> PackedScene:
 	if not _scenes.has(asset):
 		var better := MESHY % asset
+		var key := asset
 		if use_meshy and not ResourceLoader.exists(better) and SHARES.has(asset):
 			better = MESHY % SHARES[asset]
-		_scenes[asset] = load(better if use_meshy and ResourceLoader.exists(better) else KIT % asset)
+			key = SHARES[asset]
+		var allowed := meshy_only.is_empty() or meshy_only.has(key)
+		_scenes[asset] = load(better if use_meshy and allowed and ResourceLoader.exists(better) else KIT % asset)
 	return _scenes[asset]
 
 
 ## True when the game is using a Meshy model for this kit piece.
 static func is_meshy(asset: String) -> bool:
-	return use_meshy and ResourceLoader.exists(MESHY % asset)
+	return use_meshy and (meshy_only.is_empty() or meshy_only.has(asset)) and ResourceLoader.exists(MESHY % asset)
 
 
 ## The bounds of everything a model draws, in its own space.
