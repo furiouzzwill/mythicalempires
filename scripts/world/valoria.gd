@@ -38,13 +38,14 @@ const VIEWS := {
 	"row": [Vector3(4.5, 0, -34.0), -0.3, 0.1, 3.0],               # a row of houses on the main street
 	"lane": [Vector3(-27.5, 0, 26.0), 0.0, 0.08, 3.0],             # the back lane west of the main street
 	"wall_lane": [Vector3(52.0, 0, 6.0), 0.0, -0.25, 3.5],          # the dirt lane inside the east wall
-	"smithy": [Vector3(-3.5, 0, 25.5), 1.25, 0.05, 4.5],             # the smithy from the main street
-	"smithy_door": [Vector3(-5.5, 0, 26.0), 1.57, 0.22, 2.4],        # the smithy's threshold up close
+	"smithy": [Vector3(-3.5, 0, 24.0), 1.25, 0.05, 4.5],             # the smithy from the main street
+	"smithy_door": [Vector3(-5.5, 0, 24.5), 1.57, 0.22, 2.4],        # the smithy's threshold up close
+	"smithy_gate": [Vector3(3.0, 0, 12.0), 2.45, 0.08, 4.0],         # the smithy beside the south gate
 }
 
 ## The buildings you can walk into: where they stand and which way their door faces.
 const ENTERABLE := {
-	"blacksmith": [Vector3(-12.5, 0, 24.0), 90.0],      # just inside the south gate
+	"blacksmith": [Vector3(-12.5, 0, 22.5), 90.0],      # just inside the south gate, clear of its tower
 	"general_store": [Vector3(12.5, 0, 8.0), -90.0],    # across the main street
 	"tavern": [Vector3(-31.5, 0, -16.5), 90.0],         # on the market square
 }
@@ -692,6 +693,7 @@ func _start_demo(kind: String) -> void:
 			player.face(PI / 2)
 			steps = [["wait", 1.0], ["go", smith.door_out, 0.6], ["face", smith.door_in, 1.2],
 				["go", smith.door_in, 0.35], ["go", smith.anvil, 0.35], ["face", smith.anvil_look, 2.5],
+				["face", smith.bench_look, 2.2], ["face", smith.rack_look, 2.0],
 				["face", smith.door_out, 2.0], ["go", smith.door_in, 0.35], ["go", smith.door_out, 0.6],
 				["look", -PI / 2, 2.5, -0.06, 7.0], ["end"]]
 		"castle":

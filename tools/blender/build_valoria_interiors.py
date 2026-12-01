@@ -851,17 +851,19 @@ def blacksmith_inside(name="blacksmith_inside"):
     """The room fitted inside Will's Meshy smithy (Blue Shingle Smithy), after
     tools/blender/cut_shell.py opened its bay and window. Sizes come from measuring that model:
     ground floor 9.4 x 6.9 m inside thin walls, a 4.1 m bay between posts at x -4.0..0.08 under
-    a 3.24 m beam, a window at x 1.9..3.5 on the right of the front, the chimney on the right."""
+    a 3.24 m beam, a window at x 1.9..3.5 on the right of the front, the chimney on the right.
+    The furniture is laid out for Will's Meshy pieces (sizes in the comments)."""
     p = Part(name)
     p.meta.update({"title": "Ironhand Smithy", "sub": "Blacksmith", "shell": True})
     x0, x1, yf, yb, g, t = -4.55, 4.55, -2.72, 3.95, 3.3, 0.12
     w, d = x1 - x0, yb - yf
     cx, cy = (x0 + x1) / 2, (yf + yb) / 2
+    xi0, xi1, yi0, yi1 = x0 + t, x1 - t, yf + t, yb - t  # inner faces of the walls
     bay_l, bay_r = -4.0, 0.08
     bay_cx, bay_w = (bay_l + bay_r) / 2, bay_r - bay_l
     win_x, win_w, win_b, win_t = 2.7, 1.5, 1.25, 2.55
-    # floor, walls (lining the shell), ceiling
-    p.box((w, d, FLOOR), (cx, cy, FLOOR / 2), "dirt")
+    # cobbled floor, stone walls lining the shell, plank ceiling on beams
+    p.box((w, d, FLOOR), (cx, cy, FLOOR / 2), "cobblestone")
     with p.at((cx, yf + t / 2, 0)):
         wall_run(p, w, g, t, "stone_grey", [(bay_cx - cx, bay_w, 0.0, g), (win_x - cx, win_w, win_b, win_t)])
     with p.at((cx, yb - t / 2, 0)):
@@ -874,37 +876,63 @@ def blacksmith_inside(name="blacksmith_inside"):
         p.box((0.22, d - 2 * t, 0.26), (x0 + 0.6 + i * (w - 1.2) / 4, cy, g - 0.13), "timber")
     door_sill(p, bay_cx, bay_w, yf, t + 0.05)
     # the window: frame inside, clear leaded glass in the shell's opening
-    with p.at((win_x, yf + t + 0.005, (win_b + win_t) / 2)):
+    with p.at((win_x, yi0 + 0.005, (win_b + win_t) / 2)):
         inner_window(p, win_w - 0.2, win_t - win_b - 0.2, pane=False)
     with p.at((win_x, yf + 0.05, (win_b + win_t) / 2)):
         leaded_pane(p, win_w - 0.2, win_t - win_b - 0.2)
-    # barn doors across the bay, open by day
+    # barn doors across the bay, open by day: the left leaf folds back beside the left wall,
+    # the right one swings right round to lie flat against the front wall, out of the way
     leaf = bay_w / 2 - 0.02
-    door(p, "door_smithy_bay", (bay_l + 0.01, yf + 0.1, FLOOR + 0.01), 1, leaf, 3.1, start_open=True, pair="bay")
-    door(p, "door_smithy_bay", (bay_r - 0.01, yf + 0.1, FLOOR + 0.01), -1, leaf, 3.1, start_open=True, pair="bay")
-    # the forge against the right wall under the chimney, with its hood up to the ceiling
-    fx, fy = x1 - t - 0.85, -0.1
+    hy = yi0 + 0.06
+    door(p, "door_smithy_bay", (bay_l + 0.01, hy, FLOOR + 0.01), 1, leaf, 3.1, start_open=True, pair="bay")
+    door(p, "door_smithy_bay", (bay_r - 0.01, hy, FLOOR + 0.01), -1, leaf, 3.1, start_open=True, pair="bay",
+         angle=PI * 0.97)
+    # the forge (2.12 x 1.82 m) against the right wall under the chimney, its crest toward the
+    # room, with a stone hood up to the ceiling and the forge's glow
+    fx, fy = xi1 - 0.96, -0.15
     p.prop("forge", (fx, fy, FLOOR), yaw=-PI / 2)
-    hood_z = FLOOR + 2.0
-    p.cyl(1.15 * math.sqrt(2), g - hood_z, (fx, fy, (hood_z + g) / 2), "stone_grey", r2=0.42 * math.sqrt(2),
+    hood_z = FLOOR + 2.05
+    p.cyl(1.3 * math.sqrt(2), g - hood_z, (fx, fy, (hood_z + g) / 2), "stone_grey", r2=0.42 * math.sqrt(2),
           seg=4, rot=(0, 0, PI / 4), smooth=False)
-    p.box((1.9, 2.4, 0.12), (fx, fy, hood_z - 0.06), "iron")
-    p.light((fx - 0.7, fy, FLOOR + 1.35), (1.0, 0.45, 0.15), 3.2, 8.5, flicker=0.4)
-    p.prop("bellows", (fx + 0.15, fy - 1.55, FLOOR), yaw=-PI / 2)
-    p.prop("quench_trough", (x1 - t - 0.45, 2.3, FLOOR), yaw=-PI / 2)
-    # anvil in the middle, bench on the back wall, weapons on the left wall
-    p.prop("anvil", (0.9, 0.5, FLOOR), yaw=0.4)
-    p.prop("workbench", (-0.4, yb - t - 0.36, FLOOR))
-    p.prop("weapon_rack", (x0 + t + 0.08, 1.7, FLOOR), yaw=PI / 2)
-    p.prop("barrel", (x0 + t + 0.5, yb - t - 0.5, FLOOR), height=0.9)
-    p.prop("crate", (2.3, yb - t - 0.45, FLOOR), yaw=0.3, height=0.7)
-    p.prop("crate", (2.3, yb - t - 0.45, FLOOR + 0.7), yaw=-0.2, height=0.55)
-    lantern(p, (-1.6, 0.8, g - 0.55), hang=0.3, energy=1.2, rng=7.0)
+    p.box((2.0, 2.3, 0.12), (fx, fy, hood_z - 0.06), "iron")
+    p.light((fx - 0.4, fy, FLOOR + 1.6), (1.0, 0.52, 0.24), 2.8, 9.0, flicker=0.4)
+    # bellows (2.08 m long) behind the forge, nozzle into its side
+    p.prop("bellows", (fx + 0.1, fy + 1.06 + 1.08, FLOOR), yaw=-PI / 2)
+    # quench trough (1.32 m) on the forge's other side, along the right wall
+    p.prop("quench_trough", (xi1 - 0.36, fy - 1.06 - 0.78, FLOOR), yaw=-PI / 2)
+    # the anvil out in the room, between the bay and the forge
+    p.prop("anvil", (1.35, 0.45, FLOOR), yaw=-0.55)
+    # workbench (3.43 x 1.29 m) on the back wall, tools toward the room
+    p.prop("workbench", (-1.15, yi1 - 0.7, FLOOR))
+    # weapon rack (2.4 m) on the left wall, shields toward the room
+    p.prop("weapon_rack", (xi0 + 0.42, 1.55, FLOOR), yaw=PI / 2)
+    # a barrel of finished swords by the door, the stock in the corners
+    bx, by = 0.95, yi0 + 0.55
+    p.prop("barrel", (bx, by, FLOOR), height=0.9)
+    rnd = random.Random(23)
+    for i in range(4):
+        a = 2 * PI * i / 4 + 0.4
+        with p.at((bx + math.cos(a) * 0.13, by + math.sin(a) * 0.13, FLOOR + 0.92), (math.sin(a) * 0.16, -math.cos(a) * 0.16, rnd.uniform(0, PI))):
+            p.box((0.06, 0.02, 0.62), (0, 0, 0.18), "steel")
+            p.box((0.26, 0.05, 0.05), (0, 0, 0.5), "gold")
+            p.box((0.05, 0.05, 0.22), (0, 0, 0.63), "leather")
+            p.sphere(0.04, (0, 0, 0.76), "gold", seg=8, rings=4)
+    p.prop("barrel", (xi0 + 0.45, yi1 - 0.45, FLOOR), height=0.9)
+    p.prop("crate", (1.25, yi1 - 0.45, FLOOR), yaw=0.3, height=0.7)
+    p.prop("crate", (1.25, yi1 - 0.45, FLOOR + 0.7), yaw=-0.2, height=0.55)
+    # a heap of coal beside the forge's front corner
+    for i in range(9):
+        p.blob(0.16 + 0.04 * (i % 3), (fx - 0.6 + rnd.uniform(-0.35, 0.35), fy - 1.35 + rnd.uniform(-0.2, 0.2), FLOOR + 0.05),
+               "shadow", scale=(1, 1, 0.55), lumps=0.4, subdiv=1, seed=40 + i)
+    lantern(p, (-1.9, 0.6, g - 0.55), hang=0.3, energy=1.3, rng=7.5)
+    lantern(p, (-1.1, yi1 - 1.6, g - 0.55), hang=0.3, energy=0.9, rng=5.5)
     # where the game walks and what counts as inside
     p.point("door_out", (bay_cx, yf - 3.0, 0))
     p.point("door_in", (bay_cx, yf + 1.4, FLOOR))
-    p.point("anvil", (-0.4, 0.9, FLOOR))
+    p.point("anvil", (0.15, -0.75, FLOOR))
     p.point("anvil_look", (fx, fy, FLOOR))
+    p.point("rack_look", (xi0, 1.55, FLOOR))
+    p.point("bench_look", (-1.15, yi1, FLOOR))
     p.indoor((x0, yf, -0.5), (x1, yb, g))
     return p
 
