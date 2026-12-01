@@ -1078,7 +1078,7 @@ def tavern_inside(name="tavern_inside"):
     door(p, "door_tavern_in", (door_w / 2 - 0.01, hy, FLOOR + 0.01), -1, leaf, door_h - FLOOR - 0.03, pair="front")
     # the hearth on the back wall under the chimney, with its fire and glow
     fx = -1.7
-    p.prop("fireplace", (fx, yi1 - 0.45, FLOOR), height=2.0)
+    p.prop("fireplace", (fx, yi1 - 0.5, FLOOR), height=2.0)
     rnd = random.Random(31)
     for i in range(5):
         p.blob(0.13, (fx - 0.36 + i * 0.18, yi1 - 0.42 + rnd.uniform(-0.05, 0.05), FLOOR + 0.3 + 0.05 * (i % 2)), "flame",
@@ -1087,9 +1087,9 @@ def tavern_inside(name="tavern_inside"):
     p.prop("barrel", (xi0 + 0.45, yi1 - 0.45, FLOOR), height=0.9)
     p.prop("barrel", (xi0 + 0.45, yi1 - 1.35, FLOOR), yaw=0.6, height=0.9)
     # the bar along the back right: counter, shelves of bottles behind it, kegs in the corner, stools
-    bar_x, bar_y = 2.2, yi1 - 1.55
-    p.prop("bar_counter", (bar_x, bar_y, FLOOR), height=1.1)
-    p.prop("bar_shelf", (bar_x - 0.25, yi1 - 0.24, FLOOR), height=2.05)
+    bar_x, bar_y = 2.1, yi1 - 1.7
+    p.prop("bar_counter", (bar_x, bar_y, FLOOR), fit=(3.9, 1.05, 0.9))  # Will's is 4.5 m: a touch shorter, so the bartender can get behind it
+    p.prop("bar_shelf", (bar_x - 0.25, yi1 - 0.32, FLOOR), height=2.05)
     p.prop("keg_rack", (xi1 - 0.5, yi1 - 0.5, FLOOR), yaw=PI / 4, height=1.6)
     for xx in (1.35, 2.2, 3.05):
         p.prop("bar_stool", (xx, bar_y - 0.85, FLOOR), yaw=rnd.uniform(-0.4, 0.4), height=0.78)
@@ -1115,9 +1115,10 @@ def tavern_inside(name="tavern_inside"):
     for (hx, hy2) in ((-2.87, -1.45), (0.95, 0.6)):
         p.prop("chandelier", (hx, hy2, g - 0.9), height=0.9, solid=False)
         p.light((hx, hy2, g - 0.95), (1.0, 0.66, 0.36), 1.4, 8.5, flicker=0.06)
-    # the quest notice board by the door, and a boar's head trophy between the left windows
-    p.prop("notice_board", (1.95, yi0 + 0.35, FLOOR), yaw=PI, height=2.1)
-    p.prop("boar_head", (xi0 + 0.22, 0.73, FLOOR + 1.75), yaw=PI / 2, height=0.8, solid=False)
+    # the quest board out on the square by the door, where everyone passing sees it, and a
+    # boar's head trophy between the left windows
+    p.prop("notice_board", (3.6, yf - 2.6, 0.0), yaw=-0.35, height=2.2)
+    p.prop("boar_head", (xi0 + 0.27, 0.73, FLOOR + 1.75), yaw=PI / 2, height=0.8, solid=False)
     p.prop("crate", (xi1 - 0.45, yi0 + 0.45, FLOOR), yaw=0.2, height=0.7)
     # where the game walks and what counts as inside
     p.point("door_out", (0.0, yf - 3.2, 0))
