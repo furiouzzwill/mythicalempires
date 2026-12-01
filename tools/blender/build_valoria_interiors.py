@@ -75,12 +75,11 @@ def shell(p: Part, w, d, g, t, outer="stone_grey", lining="plaster_in", floor="p
             door_sill(p, ox, ow, -d / 2, t + 0.05)
 
 
-def door_sill(p: Part, x, width, wall_y, depth):
+def door_sill(p: Part, x, width, wall_y, depth, mat="stone_grey", run=0.8):
     """Fill the doorway's floor and ramp up to it from the street, so feet don't catch."""
-    p.box((width, depth, FLOOR), (x, wall_y + depth / 2, FLOOR / 2), "stone_grey")
-    run = 0.8
+    p.box((width, depth, FLOOR), (x, wall_y + depth / 2, FLOOR / 2), mat)
     with p.at((x, wall_y, 0), (0, 0, PI / 2)):
-        p.prism([(-run, 0.0), (0.0, 0.0), (0.0, FLOOR)], -(width + 0.3) / 2, (width + 0.3) / 2, "stone_grey")
+        p.prism([(-run, 0.0), (0.0, 0.0), (0.0, FLOOR)], -(width + 0.3) / 2, (width + 0.3) / 2, mat)
 
 
 def inner_window(p: Part, w, h, pane=True):
@@ -874,7 +873,8 @@ def blacksmith_inside(name="blacksmith_inside"):
     p.box((w, d, 0.14), (cx, cy, g + 0.07), "planks")
     for i in range(5):
         p.box((0.22, d - 2 * t, 0.26), (x0 + 0.6 + i * (w - 1.2) / 4, cy, g - 0.13), "timber")
-    door_sill(p, bay_cx, bay_w, yf, t + 0.05)
+    # a cobbled ramp out to the street, so the street's cobbles run straight in
+    door_sill(p, bay_cx, bay_w, yf, t + 0.05, mat="cobblestone", run=1.55)
     # the window: frame inside, clear leaded glass in the shell's opening
     with p.at((win_x, yi0 + 0.005, (win_b + win_t) / 2)):
         inner_window(p, win_w - 0.2, win_t - win_b - 0.2, pane=False)

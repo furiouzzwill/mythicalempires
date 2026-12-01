@@ -13,7 +13,7 @@ const DEFS := {
 	"stone_white": {"tex": "stone_white", "tile": 2.4},
 	"stone_grey": {"tex": "stone_grey", "tile": 2.4, "tint": Color(0.78, 0.78, 0.78)},
 	"rock": {"tex": "rock", "tile": 3.0},
-	"cobblestone": {"tex": "cobblestone_street", "tile": 2.8, "tint": Color(0.84, 0.8, 0.74)},
+	"cobblestone": {"tex": "cobblestone_street", "tile": 2.8},
 	"plaster": {"tex": "plaster", "tile": 3.0},
 	"plaster_in": {"tex": "plaster", "tile": 3.0, "tint": Color(0.8, 0.73, 0.62)},
 	"timber": {"tex": "timber", "tile": 1.6},
