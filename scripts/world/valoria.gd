@@ -710,6 +710,13 @@ func _start_demo(kind: String) -> void:
 			steps = [["wait", 1.2], ["go", Vector3(0, 0, -178.6), 1.0], ["wait", 30.0]]
 		"castle_back":
 			steps = [["wait", 1.0], ["look", PI, 3.5, -0.12, 7.5], ["end"]]
+		"street":  # up the main street from the south gate, past the well, toward the castle
+			player.global_position = Vector3(0, 0.2, 14.0)
+			player.face(0.0)
+			player.cam_distance = 6.0
+			player.cam_pitch = -0.14
+			steps = [["wait", 0.6], ["go", Vector3(0, 0, -2), 1.0], ["go", Vector3(-5, 0, -12), 1.0],
+				["go", Vector3(-2, 0, -26), 1.0], ["end"]]
 		_:
 			steps = [
 				["wait", 2.0], ["go", Vector3(0, 0, -2), 1.0], ["go", Vector3(-6, 0, -12), 1.0],
