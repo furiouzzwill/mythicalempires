@@ -186,9 +186,15 @@ func _build_environment() -> void:
 func _ground_material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/ground.gdshader")
-	for t in ["grass", "dirt", "rock"]:
-		m.set_shader_parameter("%s_albedo" % t, load(MaterialLibrary.TEX % [t, "albedo"]))
-		m.set_shader_parameter("%s_normal" % t, load(MaterialLibrary.TEX % [t, "normal"]))
+	# which texture set each ground layer uses (grass_meadow is Will's ChatGPT meadow)
+	var sets := {"grass": "grass_meadow", "dirt": "dirt", "rock": "rock"}
+	if _arg("oldgrass") != "":
+		sets.grass = "grass"
+	if sets.grass == "grass_meadow":
+		m.set_shader_parameter("grass_tile", 4.5)  # smaller blades than the old grass
+	for t in sets:
+		m.set_shader_parameter("%s_albedo" % t, load(MaterialLibrary.TEX % [sets[t], "albedo"]))
+		m.set_shader_parameter("%s_normal" % t, load(MaterialLibrary.TEX % [sets[t], "normal"]))
 	return m
 
 
