@@ -59,7 +59,11 @@ static func model_aabb(root: Node3D) -> AABB:
 ## (lying ones on their side), each with a simple box to bump into.
 static func add_props(parent: Node, xform: Transform3D, m: Dictionary) -> void:
 	for pr in m.get("props", []):
-		var inst: Node3D = scene(pr.asset).instantiate()
+		var packed := scene(pr.asset)
+		if packed == null:
+			push_error("prop model failed to load: %s" % pr.asset)
+			continue
+		var inst: Node3D = packed.instantiate()
 		var box := model_aabb(inst)
 		var want = pr.get("height")
 		var s: float = float(want) / box.size.y if want != null and box.size.y > 0.01 else 1.0

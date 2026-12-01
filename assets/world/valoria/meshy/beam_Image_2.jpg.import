@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://doqvnp06m400n"
-path="res://.godot/imported/beam_2.jpg-ef1e679a1a4017206ab7ac1e64bab5a1.ctex"
+uid="uid://jq6tmgq078c6"
+path="res://.godot/imported/beam_Image_2.jpg-f76b31a03145e379780d68e3293a5db5.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "b03a4d5cda3d09826024276b43a4408e"
+"md5": "62be286642737d7c5d40f89b197a54d1"
 }
 
 [deps]
 
-source_file="res://assets/world/valoria/meshy/beam_2.jpg"
-dest_files=["res://.godot/imported/beam_2.jpg-ef1e679a1a4017206ab7ac1e64bab5a1.ctex"]
+source_file="res://assets/world/valoria/meshy/beam_Image_2.jpg"
+dest_files=["res://.godot/imported/beam_Image_2.jpg-f76b31a03145e379780d68e3293a5db5.ctex"]
 
 [params]
 

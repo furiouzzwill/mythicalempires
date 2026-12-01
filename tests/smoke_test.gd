@@ -12,10 +12,19 @@ func check(ok: bool, what: String) -> void:
 
 
 func _initialize() -> void:
+	_models()
 	await _creator()
 	await _world()
 	print("RESULT: %s" % ("PASS" if fails == 0 else "%d FAILED" % fails))
 	quit(fails)
+
+
+## Every kit piece and every Meshy swap-in loads (a missing texture file makes a model load as null).
+func _models() -> void:
+	for dir in ["res://assets/world/valoria/", "res://assets/world/valoria/meshy/"]:
+		for f in DirAccess.get_files_at(dir):
+			if f.ends_with(".glb"):
+				check(load(dir + f) != null, "model loads: " + dir + f)
 
 
 func _creator() -> void:

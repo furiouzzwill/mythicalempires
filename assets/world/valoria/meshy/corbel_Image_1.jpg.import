@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://jk7e74peu8tl"
-path="res://.godot/imported/corbel_0.jpg-1b25868834994c5efe6df9240415e411.ctex"
+uid="uid://c1s4fudmp3265"
+path="res://.godot/imported/corbel_Image_1.jpg-a5daa2d4b21370ecd47d7b3ce7dc7a35.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "457168710f42399892b586f063519112"
+"md5": "2755aa42296ce53ad9a332c00470c4eb"
 }
 
 [deps]
 
-source_file="res://assets/world/valoria/meshy/corbel_0.jpg"
-dest_files=["res://.godot/imported/corbel_0.jpg-1b25868834994c5efe6df9240415e411.ctex"]
+source_file="res://assets/world/valoria/meshy/corbel_Image_1.jpg"
+dest_files=["res://.godot/imported/corbel_Image_1.jpg-a5daa2d4b21370ecd47d7b3ce7dc7a35.ctex"]
 
 [params]
 
