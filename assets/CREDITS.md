@@ -13,3 +13,4 @@ One row per asset (or pack) that came from a tool, store or another person.
 | `textures/valoria/cobblestone_street_*` | ChatGPT image (Will's prompt), made tileable with a normal map by `tools/make_tiling_texture.py` | Will, Claude | Ours | 2026-11-30 |
 | `textures/valoria/grass_meadow_*` | ChatGPT image (Will's prompt, "Seamless Lush Clover Meadow"), made tileable with a normal map by `tools/make_tiling_texture.py`, toned slightly greener | Will, Claude | Ours | 2026-11-30 |
 | `textures/valoria/dirt_earth_*` | ChatGPT image (Will's prompt, "Cracked Earth with Grass and Pebbles"), made tileable with a normal map by `tools/make_tiling_texture.py`, toned slightly darker | Will, Claude | Ours | 2026-11-30 |
+| `world/valoria/meshy/blacksmith.glb` | Meshy (Blue Shingle Smithy), cut open with `tools/blender/cut_shell.py` so the smithy room fits inside | Will, Claude | Meshy output, owned under the Meshy plan's terms | 2026-12-01 |

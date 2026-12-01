@@ -29,6 +29,11 @@ static func scene(asset: String) -> PackedScene:
 	return _scenes[asset]
 
 
+## True when the game is using a Meshy model for this kit piece.
+static func is_meshy(asset: String) -> bool:
+	return use_meshy and ResourceLoader.exists(MESHY % asset)
+
+
 ## The bounds of everything a model draws, in its own space.
 static func model_aabb(root: Node3D) -> AABB:
 	var box := AABB()

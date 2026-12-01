@@ -93,6 +93,15 @@ for the textured ones in `scripts/world/material_library.gd`, so the look is tun
 `python tools/shrink_glb.py big.glb assets/characters/<side>/<race>/<race>_<sex>_v01.glb`
 to bring the 4K textures down to 2K (50 MB → about 5 MB) before committing.
 
+**Meshy buildings you can walk into:** a Meshy building is a hollow, thin-walled shell with its
+doors and windows painted on or set in shallow alcoves. `tools/blender/cut_shell.py` deletes the
+faces inside given boxes (the alcove, a window recess, everything inside the ground floor), and
+`build_valoria_interiors.py` builds `<building>_inside`: a lined room measured to fit that shell,
+with its own floor, walls, ceiling, real doors, lights and named furniture spots. When
+`meshy/<building>.glb` and `<building>_inside.glb` both exist, the game uses the pair. The
+smithy is done this way; its furniture (`anvil`, `forge`, `bellows`, `workbench`,
+`weapon_rack`, `quench_trough`) are separate models, so Meshy versions drop straight in.
+
 **Swapping a kit piece for a Meshy one:** save it in `assets/world/valoria/meshy/` under the
 kit piece's name (`barrel.glb`, `crate.glb`, `lamp_post.glb`...), with 1K textures for small
 props (`--size 1024`). The game uses it everywhere instead of the Blender stand-in, including

@@ -38,6 +38,8 @@ const VIEWS := {
 	"row": [Vector3(4.5, 0, -34.0), -0.3, 0.1, 3.0],               # a row of houses on the main street
 	"lane": [Vector3(-27.5, 0, 26.0), 0.0, 0.08, 3.0],             # the back lane west of the main street
 	"wall_lane": [Vector3(52.0, 0, 6.0), 0.0, -0.25, 3.5],          # the dirt lane inside the east wall
+	"smithy": [Vector3(-3.5, 0, 25.5), 1.25, 0.05, 4.5],             # the smithy from the main street
+	"smithy_door": [Vector3(-5.5, 0, 26.0), 1.57, 0.22, 2.4],        # the smithy's threshold up close
 }
 
 ## The buildings you can walk into: where they stand and which way their door faces.
@@ -318,7 +320,9 @@ func _build_town() -> void:
 	# lamp posts along the main street
 	for z in [26.0, 14.0, 2.0, -34.0, -46.0, -58.0, -70.0]:
 		for s in [-1.0, 1.0]:
-			place("lamp_post", Vector3(s * 6.3, 0, z), 0)
+			# the west lamp by the gate moves up the street, out of the smithy's bay
+			var lz: float = 20.5 if (s < 0 and z == 26.0) else z
+			place("lamp_post", Vector3(s * 6.3, 0, lz), 0)
 	for s in [-1.0, 1.0]:
 		place("banner_pole", Vector3(s * 6.5, 0, 28.0), 0)
 		if s > 0:
@@ -352,7 +356,13 @@ func _build_enterables() -> void:
 	for asset in ENTERABLE:
 		var spec: Array = ENTERABLE[asset]
 		var inst := place(asset, spec[0], spec[1])
-		var m := KitBuilding.meta(asset)
+		# A Meshy shell (cut open by tools/blender/cut_shell.py) gets the room built to fit it,
+		# <asset>_inside; the room's data then drives the lights, doors and furniture.
+		var data: String = asset
+		if KitBuilding.is_meshy(asset) and ResourceLoader.exists(KIT % (asset + "_inside")):
+			place(asset + "_inside", spec[0], spec[1])
+			data = asset + "_inside"
+		var m := KitBuilding.meta(data)
 		KitBuilding.add_lights(self, inst.transform, m)
 		KitBuilding.add_props(self, inst.transform, m)
 		KitBuilding.add_indoor_areas(self, inst.transform, m, _on_indoor_enter.bind(m), _on_indoor_exit)
@@ -676,6 +686,14 @@ func _start_demo(kind: String) -> void:
 	match kind:
 		"interiors":
 			steps = _interiors_tour()
+		"smithy":
+			var smith: Dictionary = buildings.blacksmith
+			player.global_position = Vector3(2.0, 0.2, 18.0)
+			player.face(PI / 2)
+			steps = [["wait", 1.0], ["go", smith.door_out, 0.6], ["face", smith.door_in, 1.2],
+				["go", smith.door_in, 0.35], ["go", smith.anvil, 0.35], ["face", smith.anvil_look, 2.5],
+				["face", smith.door_out, 2.0], ["go", smith.door_in, 0.35], ["go", smith.door_out, 0.6],
+				["look", -PI / 2, 2.5, -0.06, 7.0], ["end"]]
 		"castle":
 			player.global_position = Vector3(0, terrain.height(0, -150) + 0.3, -150)
 			player.face(0.0)

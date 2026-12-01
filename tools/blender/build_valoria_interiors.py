@@ -760,6 +760,154 @@ def general_store(name="general_store"):
     p.indoor((-w / 2 + t, -d / 2 + t, -0.5), (w / 2 - t, d / 2 - t, g))
     return p
 
+# ------------------------------------------------------------------ furniture (each its own model)
+# Built at the origin, standing on z=0, the working side facing -Y. A Meshy model saved under
+# the same name in assets/world/valoria/meshy/ replaces each one everywhere.
+
+def anvil(name="anvil"):
+    p = Part(name)
+    p.cyl(0.34, 0.5, (0, 0, 0.25), "bark", seg=14)
+    p.box((0.32, 0.22, 0.2), (0, 0, 0.6), "iron")
+    p.box((0.75, 0.3, 0.22), (0, 0, 0.81), "iron", bevel=0.02)
+    p.cyl(0.13, 0.42, (0.58, 0, 0.84), "iron", r2=0.0, rot=(0, PI / 2, 0), seg=10)
+    p.box((0.45, 0.04, 0.04), (-0.05, 0.06, 0.94), "timber", rot=(0, 0, 0.3))
+    p.box((0.08, 0.14, 0.08), (0.16, 0.13, 0.95), "iron", rot=(0, 0, 0.3))
+    return p
+
+
+def forge(name="forge"):
+    """The stone hearth with its bed of coals (the hood above it belongs to the room)."""
+    p = Part(name)
+    rnd = random.Random(21)
+    p.box((2.2, 1.6, 0.95), (0, 0, 0.475), "stone_grey", bevel=0.03)
+    p.box((1.6, 1.1, 0.06), (0, -0.05, 0.96), "embers")
+    for i in range(7):
+        p.blob(0.12, (-0.65 + i * 0.22, -0.05 + rnd.uniform(-0.35, 0.35), 1.0), "shadow", lumps=0.4, subdiv=1, seed=i)
+    for i in range(3):
+        p.blob(0.14, (-0.32 + i * 0.32, -0.1, 1.12), "flame", scale=(0.8, 0.8, 1.5), lumps=0.3, subdiv=1, seed=10 + i)
+    return p
+
+
+def bellows(name="bellows"):
+    p = Part(name)
+    with p.at((0, 0, 0.7)):
+        p.prism([(-0.25, 0.0), (0.25, 0.0), (0.0, 0.85)], -0.07, 0.07, "leather", rot=(-PI / 2, 0, 0))
+        p.box((0.6, 0.06, 0.04), (0, 0, 0.1), "timber")
+        p.box((0.6, 0.06, 0.04), (0, 0, -0.1), "timber")
+        p.cyl(0.04, 0.6, (0, 0.6, 0), "iron", rot=(PI / 2, 0, 0), seg=6)
+    for s in (-1, 1):
+        p.box((0.08, 0.08, 0.7), (s * 0.25, 0, 0.35), "timber")
+    return p
+
+
+def workbench(name="workbench"):
+    p = Part(name)
+    rnd = random.Random(22)
+    p.box((3.2, 0.62, 0.09), (0, 0, 0.88), "planks")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p.box((0.09, 0.09, 0.84), (sx * 1.5, sy * 0.25, 0.42), "timber")
+    p.box((3.0, 0.06, 0.08), (0, 0.25, 0.25), "timber")
+    for i in range(3):
+        p.box((0.3, 0.04, 0.04), (-1.0 + i * 0.6, -0.05, 0.95), "timber", rot=(0, 0, rnd.uniform(-0.5, 0.5)))
+        p.box((0.07, 0.12, 0.07), (-0.86 + i * 0.6, -0.05, 0.96), "iron")
+    p.sphere(0.18, (1.1, 0.0, 0.93), "steel", scale=(1, 1, 0.8), seg=12, rings=6)
+    p.box((2.8, 0.05, 1.0), (0, 0.29, 1.7), "planks")  # tool board behind it
+    for i in range(7):
+        x = -1.2 + i * 0.4
+        p.box((0.03, 0.03, 0.12), (x, 0.24, 2.1), "iron")
+        p.box((0.04, 0.03, 0.55), (x, 0.24, 1.8), "timber" if i % 2 else "iron")
+        p.box((0.14, 0.05, 0.1), (x, 0.23, 1.55), "iron")
+    return p
+
+
+def weapon_rack(name="weapon_rack"):
+    p = Part(name)
+    p.box((3.0, 0.08, 1.7), (0, 0.04, 1.4), "planks")
+    for i in range(5):
+        with p.at((-1.15 + i * 0.58, -0.06, 0)):
+            p.box((0.06, 0.03, 0.85), (0, 0, 1.3), "steel")
+            p.box((0.28, 0.06, 0.05), (0, -0.01, 1.75), "gold")
+            p.box((0.05, 0.05, 0.24), (0, -0.01, 1.89), "leather")
+            p.sphere(0.04, (0, -0.01, 2.03), "gold", seg=8, rings=4)
+    for x in (-1.0, 0.0, 1.0):
+        with p.at((x, -0.06, 0.55), (PI / 2, 0, 0)):
+            p.cyl(0.3, 0.05, (0, 0, 0), "paint_blue", seg=20, smooth=False)
+            p.cyl(0.33, 0.035, (0, 0, -0.012), "iron", seg=20, smooth=False)
+            p.cyl(0.08, 0.08, (0, 0, -0.03), "gold", seg=12)
+    return p
+
+
+def quench_trough(name="quench_trough"):
+    p = Part(name)
+    p.box((1.6, 0.75, 0.6), (0, 0, 0.3), "stone_grey", bevel=0.02)
+    p.box((1.4, 0.55, 0.02), (0, 0, 0.55), "water")
+    return p
+
+
+# ------------------------------------------------------------------ the inside of a Meshy shell
+
+def blacksmith_inside(name="blacksmith_inside"):
+    """The room fitted inside Will's Meshy smithy (Blue Shingle Smithy), after
+    tools/blender/cut_shell.py opened its bay and window. Sizes come from measuring that model:
+    ground floor 9.4 x 6.9 m inside thin walls, a 4.1 m bay between posts at x -4.0..0.08 under
+    a 3.24 m beam, a window at x 1.9..3.5 on the right of the front, the chimney on the right."""
+    p = Part(name)
+    p.meta.update({"title": "Ironhand Smithy", "sub": "Blacksmith", "shell": True})
+    x0, x1, yf, yb, g, t = -4.55, 4.55, -2.72, 3.95, 3.3, 0.12
+    w, d = x1 - x0, yb - yf
+    cx, cy = (x0 + x1) / 2, (yf + yb) / 2
+    bay_l, bay_r = -4.0, 0.08
+    bay_cx, bay_w = (bay_l + bay_r) / 2, bay_r - bay_l
+    win_x, win_w, win_b, win_t = 2.7, 1.5, 1.25, 2.55
+    # floor, walls (lining the shell), ceiling
+    p.box((w, d, FLOOR), (cx, cy, FLOOR / 2), "dirt")
+    with p.at((cx, yf + t / 2, 0)):
+        wall_run(p, w, g, t, "stone_grey", [(bay_cx - cx, bay_w, 0.0, g), (win_x - cx, win_w, win_b, win_t)])
+    with p.at((cx, yb - t / 2, 0)):
+        wall_run(p, w, g, t, "stone_grey")
+    for side, x in ((-1, x0), (1, x1)):
+        with p.at((x - side * t / 2, cy, 0), (0, 0, PI / 2)):
+            wall_run(p, d - 2 * t, g, t, "stone_grey")
+    p.box((w, d, 0.14), (cx, cy, g + 0.07), "planks")
+    for i in range(5):
+        p.box((0.22, d - 2 * t, 0.26), (x0 + 0.6 + i * (w - 1.2) / 4, cy, g - 0.13), "timber")
+    door_sill(p, bay_cx, bay_w, yf, t + 0.05)
+    # the window: frame inside, clear leaded glass in the shell's opening
+    with p.at((win_x, yf + t + 0.005, (win_b + win_t) / 2)):
+        inner_window(p, win_w - 0.2, win_t - win_b - 0.2, pane=False)
+    with p.at((win_x, yf + 0.05, (win_b + win_t) / 2)):
+        leaded_pane(p, win_w - 0.2, win_t - win_b - 0.2)
+    # barn doors across the bay, open by day
+    leaf = bay_w / 2 - 0.02
+    door(p, "door_smithy_bay", (bay_l + 0.01, yf + 0.1, FLOOR + 0.01), 1, leaf, 3.1, start_open=True, pair="bay")
+    door(p, "door_smithy_bay", (bay_r - 0.01, yf + 0.1, FLOOR + 0.01), -1, leaf, 3.1, start_open=True, pair="bay")
+    # the forge against the right wall under the chimney, with its hood up to the ceiling
+    fx, fy = x1 - t - 0.85, -0.1
+    p.prop("forge", (fx, fy, FLOOR), yaw=-PI / 2)
+    hood_z = FLOOR + 2.0
+    p.cyl(1.15 * math.sqrt(2), g - hood_z, (fx, fy, (hood_z + g) / 2), "stone_grey", r2=0.42 * math.sqrt(2),
+          seg=4, rot=(0, 0, PI / 4), smooth=False)
+    p.box((1.9, 2.4, 0.12), (fx, fy, hood_z - 0.06), "iron")
+    p.light((fx - 0.7, fy, FLOOR + 1.35), (1.0, 0.45, 0.15), 3.2, 8.5, flicker=0.4)
+    p.prop("bellows", (fx + 0.15, fy - 1.55, FLOOR), yaw=-PI / 2)
+    p.prop("quench_trough", (x1 - t - 0.45, 2.3, FLOOR), yaw=-PI / 2)
+    # anvil in the middle, bench on the back wall, weapons on the left wall
+    p.prop("anvil", (0.9, 0.5, FLOOR), yaw=0.4)
+    p.prop("workbench", (-0.4, yb - t - 0.36, FLOOR))
+    p.prop("weapon_rack", (x0 + t + 0.08, 1.7, FLOOR), yaw=PI / 2)
+    p.prop("barrel", (x0 + t + 0.5, yb - t - 0.5, FLOOR), height=0.9)
+    p.prop("crate", (2.3, yb - t - 0.45, FLOOR), yaw=0.3, height=0.7)
+    p.prop("crate", (2.3, yb - t - 0.45, FLOOR + 0.7), yaw=-0.2, height=0.55)
+    lantern(p, (-1.6, 0.8, g - 0.55), hang=0.3, energy=1.2, rng=7.0)
+    # where the game walks and what counts as inside
+    p.point("door_out", (bay_cx, yf - 3.0, 0))
+    p.point("door_in", (bay_cx, yf + 1.4, FLOOR))
+    p.point("anvil", (-0.4, 0.9, FLOOR))
+    p.point("anvil_look", (fx, fy, FLOOR))
+    p.indoor((x0, yf, -0.5), (x1, yb, g))
+    return p
+
 
 # ------------------------------------------------------------------ the throne room
 
@@ -896,6 +1044,10 @@ ASSETS = {
     "door_store": lambda: door_leaf("door_store", 1.58, 2.55),
     "door_smithy": lambda: door_leaf("door_smithy", 2.18, 3.15, "barn"),
     "door_throne": lambda: door_leaf("door_throne", 2.14, 6.16, "great"),
+    "door_smithy_bay": lambda: door_leaf("door_smithy_bay", 2.02, 3.1, "barn"),
+    "blacksmith_inside": blacksmith_inside,
+    "anvil": anvil, "forge": forge, "bellows": bellows, "workbench": workbench,
+    "weapon_rack": weapon_rack, "quench_trough": quench_trough,
 }
 
 

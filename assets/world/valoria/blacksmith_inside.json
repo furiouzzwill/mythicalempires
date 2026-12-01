@@ -1,0 +1,204 @@
+{
+ "title": "Ironhand Smithy",
+ "sub": "Blacksmith",
+ "shell": true,
+ "doors": [
+  {
+   "asset": "door_smithy_bay",
+   "hinge": [
+    -3.99,
+    0.13,
+    2.62
+   ],
+   "yaw": 0.0,
+   "open": 1.5707963267948966,
+   "width": 2.02,
+   "height": 3.1,
+   "start_open": true,
+   "pair": "bay"
+  },
+  {
+   "asset": "door_smithy_bay",
+   "hinge": [
+    0.07,
+    0.13,
+    2.62
+   ],
+   "yaw": 3.141592653589793,
+   "open": -1.5707963267948966,
+   "width": 2.02,
+   "height": 3.1,
+   "start_open": true,
+   "pair": "bay"
+  }
+ ],
+ "props": [
+  {
+   "asset": "forge",
+   "pos": [
+    3.58,
+    0.12,
+    0.1
+   ],
+   "yaw": -1.5708,
+   "height": null,
+   "lie": false
+  },
+  {
+   "asset": "bellows",
+   "pos": [
+    3.73,
+    0.12,
+    1.65
+   ],
+   "yaw": -1.5708,
+   "height": null,
+   "lie": false
+  },
+  {
+   "asset": "quench_trough",
+   "pos": [
+    3.98,
+    0.12,
+    -2.3
+   ],
+   "yaw": -1.5708,
+   "height": null,
+   "lie": false
+  },
+  {
+   "asset": "anvil",
+   "pos": [
+    0.9,
+    0.12,
+    -0.5
+   ],
+   "yaw": 0.4,
+   "height": null,
+   "lie": false
+  },
+  {
+   "asset": "workbench",
+   "pos": [
+    -0.4,
+    0.12,
+    -3.47
+   ],
+   "yaw": 0.0,
+   "height": null,
+   "lie": false
+  },
+  {
+   "asset": "weapon_rack",
+   "pos": [
+    -4.35,
+    0.12,
+    -1.7
+   ],
+   "yaw": 1.5708,
+   "height": null,
+   "lie": false
+  },
+  {
+   "asset": "barrel",
+   "pos": [
+    -3.93,
+    0.12,
+    -3.33
+   ],
+   "yaw": 0.0,
+   "height": 0.9,
+   "lie": false
+  },
+  {
+   "asset": "crate",
+   "pos": [
+    2.3,
+    0.12,
+    -3.38
+   ],
+   "yaw": 0.3,
+   "height": 0.7,
+   "lie": false
+  },
+  {
+   "asset": "crate",
+   "pos": [
+    2.3,
+    0.82,
+    -3.38
+   ],
+   "yaw": -0.2,
+   "height": 0.55,
+   "lie": false
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    2.88,
+    1.47,
+    0.1
+   ],
+   "color": [
+    1.0,
+    0.45,
+    0.15
+   ],
+   "energy": 3.2,
+   "range": 8.5,
+   "flicker": 0.4
+  },
+  {
+   "pos": [
+    -1.6,
+    2.55,
+    -0.8
+   ],
+   "color": [
+    1.0,
+    0.62,
+    0.32
+   ],
+   "energy": 1.2,
+   "range": 7.0,
+   "flicker": 0.08
+  }
+ ],
+ "points": {
+  "door_out": [
+   -1.96,
+   0.0,
+   5.72
+  ],
+  "door_in": [
+   -1.96,
+   0.12,
+   1.32
+  ],
+  "anvil": [
+   -0.4,
+   0.12,
+   -0.9
+  ],
+  "anvil_look": [
+   3.58,
+   0.12,
+   0.1
+  ]
+ },
+ "indoor": [
+  {
+   "min": [
+    -4.55,
+    -0.5,
+    -3.95
+   ],
+   "max": [
+    4.55,
+    3.3,
+    2.72
+   ]
+  }
+ ]
+}

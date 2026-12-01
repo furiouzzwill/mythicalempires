@@ -120,6 +120,20 @@ func _world() -> void:
 		check(world.is_indoors() == inside, "tavern %s (indoors=%s)" % ["entered" if inside else "left", world.is_indoors()])
 		check(Vector2(player.global_position.x - target.x, player.global_position.z - target.z).length() < 0.8,
 			"reached the tavern's %s (at %s)" % ["door_in" if inside else "door_out", player.global_position])
+	# walk in under the smithy's beam (Will's Meshy shell, cut open) to the anvil
+	var smith: Dictionary = world.buildings.blacksmith
+	player.global_position = smith.door_out + Vector3(0, 0.3, 0)
+	for target in [smith.door_in, smith.anvil]:
+		for i in 240:
+			var to: Vector3 = target - player.global_position
+			to.y = 0
+			if to.length() < 0.5:
+				break
+			player.autopilot = to.normalized() * 0.5
+			await physics_frame
+	player.autopilot = Vector3.ZERO
+	var miss := Vector2(player.global_position.x - smith.anvil.x, player.global_position.z - smith.anvil.z).length()
+	check(miss < 0.8, "walked into the smithy to the anvil (%.2f m short)" % miss)
 	player.use_autopilot = false
 	world.queue_free()
 	await process_frame
