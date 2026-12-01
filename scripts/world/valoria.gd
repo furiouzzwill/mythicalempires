@@ -643,7 +643,7 @@ func _arg(key: String) -> String:
 
 func _apply_test_args() -> void:
 	var view := _arg("view")
-	if view.begins_with("in:"):  # in:<building>:<spot>:<look-at spot>, e.g. in:tavern:fire:fire_look
+	if view.begins_with("in:"):  # in:<building>:<spot>:<look-at spot>[:<camera distance>], e.g. in:tavern:fire:fire_look
 		var bits := view.split(":")
 		var spots: Dictionary = buildings.get(bits[1], {})
 		if spots.has(bits[2]) and spots.has(bits[3]):
@@ -652,7 +652,7 @@ func _apply_test_args() -> void:
 			player.global_position = at + Vector3(0, 0.2, 0)
 			player.face(atan2(-to.x, -to.z))
 			player.cam_pitch = -0.22
-			player.cam_distance = 3.6
+			player.cam_distance = float(bits[4]) if bits.size() > 4 else 3.6
 	if VIEWS.has(view):
 		var v: Array = VIEWS[view]
 		var pos: Vector3 = v[0]

@@ -76,6 +76,8 @@ static func add_props(parent: Node, xform: Transform3D, m: Dictionary) -> void:
 		inst.transform = xform * local
 		parent.add_child(inst)
 		MaterialLibrary.apply_to_scene(inst)
+		if not pr.get("solid", true):
+			continue
 		var body := StaticBody3D.new()
 		var cs := CollisionShape3D.new()
 		var shape := BoxShape3D.new()

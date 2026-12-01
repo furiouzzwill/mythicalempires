@@ -787,6 +787,15 @@ def forge(name="forge"):
     return p
 
 
+def forge_hood(name="forge_hood"):
+    """The stone hood that hangs over the forge and narrows up into the chimney, on an iron rim."""
+    p = Part(name)
+    p.box((2.0, 2.3, 0.12), (0, 0, 0.06), "iron")
+    p.cyl(1.3 * math.sqrt(2), 1.25, (0, 0, 0.12 + 0.625), "stone_grey", r2=0.42 * math.sqrt(2),
+          seg=4, rot=(0, 0, PI / 4), smooth=False)
+    return p
+
+
 def bellows(name="bellows"):
     p = Part(name)
     with p.at((0, 0, 0.7)):
@@ -888,13 +897,11 @@ def blacksmith_inside(name="blacksmith_inside"):
     door(p, "door_smithy_bay", (bay_r - 0.01, hy, FLOOR + 0.01), -1, leaf, 3.1, start_open=True, pair="bay",
          angle=PI * 0.97)
     # the forge (2.12 x 1.82 m) against the right wall under the chimney, its crest toward the
-    # room, with a stone hood up to the ceiling and the forge's glow
+    # room, with the hood above it from just over head height up to the ceiling, and the forge's glow
     fx, fy = xi1 - 0.96, -0.15
     p.prop("forge", (fx, fy, FLOOR), yaw=-PI / 2)
-    hood_z = FLOOR + 2.05
-    p.cyl(1.3 * math.sqrt(2), g - hood_z, (fx, fy, (hood_z + g) / 2), "stone_grey", r2=0.42 * math.sqrt(2),
-          seg=4, rot=(0, 0, PI / 4), smooth=False)
-    p.box((2.0, 2.3, 0.12), (fx, fy, hood_z - 0.06), "iron")
+    hood_z = FLOOR + 1.75
+    p.prop("forge_hood", (fx - 0.19, fy, hood_z), yaw=-PI / 2, height=g - hood_z, solid=False)
     p.light((fx - 0.4, fy, FLOOR + 1.6), (1.0, 0.52, 0.24), 2.8, 9.0, flicker=0.4)
     # bellows (2.08 m long) behind the forge, nozzle into its side
     p.prop("bellows", (fx + 0.1, fy + 1.06 + 1.08, FLOOR), yaw=-PI / 2)
@@ -1074,7 +1081,7 @@ ASSETS = {
     "door_throne": lambda: door_leaf("door_throne", 2.14, 6.16, "great"),
     "door_smithy_bay": lambda: door_leaf("door_smithy_bay", 2.02, 3.1, "barn"),
     "blacksmith_inside": blacksmith_inside,
-    "anvil": anvil, "forge": forge, "bellows": bellows, "workbench": workbench,
+    "anvil": anvil, "forge": forge, "forge_hood": forge_hood, "bellows": bellows, "workbench": workbench,
     "weapon_rack": weapon_rack, "quench_trough": quench_trough,
 }
 

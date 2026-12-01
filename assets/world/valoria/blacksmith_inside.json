@@ -42,7 +42,20 @@
    ],
    "yaw": -1.5708,
    "height": null,
-   "lie": false
+   "lie": false,
+   "solid": true
+  },
+  {
+   "asset": "forge_hood",
+   "pos": [
+    3.28,
+    1.87,
+    0.15
+   ],
+   "yaw": -1.5708,
+   "height": 1.4299999999999997,
+   "lie": false,
+   "solid": false
   },
   {
    "asset": "bellows",
@@ -53,7 +66,8 @@
    ],
    "yaw": -1.5708,
    "height": null,
-   "lie": false
+   "lie": false,
+   "solid": true
   },
   {
    "asset": "quench_trough",
@@ -64,7 +78,8 @@
    ],
    "yaw": -1.5708,
    "height": null,
-   "lie": false
+   "lie": false,
+   "solid": true
   },
   {
    "asset": "anvil",
@@ -75,7 +90,8 @@
    ],
    "yaw": -0.55,
    "height": null,
-   "lie": false
+   "lie": false,
+   "solid": true
   },
   {
    "asset": "workbench",
@@ -86,7 +102,8 @@
    ],
    "yaw": 0.0,
    "height": null,
-   "lie": false
+   "lie": false,
+   "solid": true
   },
   {
    "asset": "weapon_rack",
@@ -97,7 +114,8 @@
    ],
    "yaw": 1.5708,
    "height": null,
-   "lie": false
+   "lie": false,
+   "solid": true
   },
   {
    "asset": "barrel",
@@ -108,7 +126,8 @@
    ],
    "yaw": 0.0,
    "height": 0.9,
-   "lie": false
+   "lie": false,
+   "solid": true
   },
   {
    "asset": "barrel",
@@ -119,7 +138,8 @@
    ],
    "yaw": 0.0,
    "height": 0.9,
-   "lie": false
+   "lie": false,
+   "solid": true
   },
   {
    "asset": "crate",
@@ -130,7 +150,8 @@
    ],
    "yaw": 0.3,
    "height": 0.7,
-   "lie": false
+   "lie": false,
+   "solid": true
   },
   {
    "asset": "crate",
@@ -141,7 +162,8 @@
    ],
    "yaw": -0.2,
    "height": 0.55,
-   "lie": false
+   "lie": false,
+   "solid": true
   }
  ],
  "lights": [
