@@ -18,6 +18,7 @@ const VIEWS := {
 	"square": [Vector3(-9, 0, -4), -0.5, -0.22, 7.5],
 	"gate": [Vector3(4, 0, 58), 0.05, -0.12, 7.0],
 	"fields": [Vector3(30, 0, 120), -0.45, -0.1, 7.0],
+	"farm": [Vector3(35, 0, 104), -2.2, 0.02, 5.0],                # Brightmeadow farmhouse from the road side
 	"castle": [Vector3(12, 0, -132), 0.17, 0.2, 8.0],
 	"road": [Vector3(11.8, 0, 98), 0.0, -0.04, 8.5],  # where the walkthrough ends
 	"feet": [Vector3(11.8, 0, 98), 0.6, -0.08, 3.2],
