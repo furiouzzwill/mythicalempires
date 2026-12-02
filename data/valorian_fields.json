@@ -32,7 +32,7 @@
 
   "monsters": {
     "grey_wolf": {
-      "base": "wolf", "model": "grey-wolf", "body": "wolf", "levels": [1, 2], "color": "#5d5b56",
+      "base": "wolf", "model": "grey-wolf", "model_scale": 0.9, "body": "wolf", "levels": [1, 2], "color": "#5d5b56",
       "xp": [20, 10], "copper": [1, 3], "bound": true,
       "drops": [{"item": "wolf_pelt", "chance": 0.65, "quest": "q4"}]
     },
@@ -42,7 +42,7 @@
       "drops": [{"item": "thornback_tusk", "chance": 0.65, "quest": "q7"}]
     },
     "old_greymane": {
-      "base": "wolf", "model": "grey-wolf", "body": "wolf", "name": "Old Greymane", "levels": [3, 3], "color": "#4a4844",
+      "base": "wolf", "model": "grey-wolf", "model_scale": 0.9, "body": "wolf", "name": "Old Greymane", "levels": [3, 3], "color": "#4a4844",
       "elite": true, "hp": 4.2, "dmg": 1.45, "size": 1.55, "aggro": 7, "scars": true,
       "xp_flat": 150, "copper": [20, 30], "respawn": 600, "wander": 14,
       "drops": [{"item": "greymane_fang", "chance": 1.0, "quest": "greymane"}]

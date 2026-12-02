@@ -88,7 +88,11 @@ Everything is in `data/valorian_fields.json`:
 - People: `assets/characters/npcs/tobin_v01.glb`, `brenn_v01.glb`, `vance_v01.glb`, `bram_v01.glb`,
   `marta_v01.glb`, `willa_v01.glb`, `oswin_v01.glb`
 
-Until then they use stand-in bodies.
+Until then they use stand-in bodies. The Grey Wolf is in (`grey-wolf_v01.glb`, with Meshy's
+walk and run). Models are lifted so their feet sit on the ground and can be resized with
+`model_scale` in the zone file. Without idle, attack or death clips, a monster stands in its
+resting pose, lunges to bite and falls on its side. Old Greymane borrows the wolf model, made
+bigger, until he has his own. Shrink Meshy downloads first: `python tools/shrink_glb.py in.glb out.glb`.
 
 ## Merging into Valoria
 

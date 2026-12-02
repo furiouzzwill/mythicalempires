@@ -30,6 +30,7 @@ var gameplay: Gameplay
 var _ground: Callable
 var _body: Node3D
 var _anim: AnimationPlayer
+var _skeleton: Skeleton3D
 var _clips := {}
 var _plate: Label3D
 var _wander_to := Vector3.ZERO
@@ -123,22 +124,30 @@ func aim_point() -> Vector3:
 # ---------------------------------------------------------------- body
 
 func _build_body() -> void:
-	var model: String = def.get("model", "")
+	var slug: String = def.get("model", "")
 	var scene: PackedScene = null
 	for v in range(9, 0, -1):
-		var path := CREATURE_PATH % [model, model, v]
-		if model != "" and ResourceLoader.exists(path):
+		var path := CREATURE_PATH % [slug, slug, v]
+		if slug != "" and ResourceLoader.exists(path):
 			scene = load(path)
 			break
 	if scene:
-		_body = scene.instantiate()
-		_anim = _body.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		# the model goes in a pivot, lifted so its feet stand on the ground (Meshy models are
+		# centred on their middle) and scaled by model_scale
+		var model := scene.instantiate() as Node3D
+		var k := float(def.get("model_scale", 1.0))
+		var low_y := 0.0
+		for mi in model.find_children("*", "MeshInstance3D", true, false):
+			low_y = minf(low_y, (mi as MeshInstance3D).get_aabb().position.y)
+		model.scale = Vector3.ONE * k
+		model.position.y = -low_y * k
+		_body = Node3D.new()
+		_body.add_child(model)
+		var skels := model.find_children("*", "Skeleton3D", true, false)
+		_skeleton = skels[0] if not skels.is_empty() else null
+		_anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		if _anim:
-			for n in _anim.get_animation_list():
-				var low := String(n).to_lower()
-				for key in ["idle", "walk", "run", "attack", "die"]:
-					if not _clips.has(key) and (key in low or (key == "die" and "death" in low) or (key == "idle" and "alert" in low)):
-						_clips[key] = n
+			_clips = pick_clips(_anim.get_animation_list())
 			for key in ["idle", "walk", "run"]:
 				if _clips.has(key):
 					_anim.get_animation(_clips[key]).loop_mode = Animation.LOOP_LINEAR
@@ -146,6 +155,33 @@ func _build_body() -> void:
 		_body = CreatureBody.build(def.get("body", "wolf"), Color(str(def.get("color", "#8a8f96"))), {"bound": def.get("bound", false), "scars": def.get("scars", false)})
 	_body.scale = Vector3.ONE * size()
 	add_child(_body)
+
+
+## Which of a model's clips to use for idle, walk, run, attack and die. Meshy names them like
+## "wolf_walk_forward" and "wolf_run_fight_forward"; sideways and backward ones are skipped,
+## and calm walks are preferred over fighting ones.
+static func pick_clips(names: PackedStringArray) -> Dictionary:
+	var out := {}
+	for key in ["idle", "walk", "run", "attack", "die"]:
+		var best := ""
+		var best_score := -99
+		for n in names:
+			var low := String(n).to_lower()
+			var hit: bool = key in low or (key == "die" and "death" in low) or (key == "idle" and ("alert" in low or "breath" in low))
+			if not hit:
+				continue
+			var score := 10
+			for side in ["left", "right", "back"]:
+				if side in low:
+					score -= 5
+			if key in ["walk", "idle"] and "fight" in low:
+				score -= 2
+			if score > best_score:
+				best = n
+				best_score = score
+		if best != "":
+			out[key] = best
+	return out
 
 
 func _build_plate() -> void:
@@ -339,6 +375,8 @@ func _die() -> void:
 	_plate.visible = false
 	_respawn_t = float(def.get("respawn", FieldsData.tune("mob_respawn")))
 	died.emit(self)
+	if _anim and not _clips.has("die"):
+		_anim.stop()
 	if _anim and _clips.has("die"):
 		_anim.play(_clips.die, 0.1)
 		var t0 := create_tween()
@@ -372,13 +410,31 @@ func _respawn() -> void:
 
 func _animate(speed01: float, _delta: float) -> void:
 	if _anim:
+		var v := speed01 * float(def.get("speed", 5.0))
 		var want := "idle"
 		if speed01 > 0.6:
 			want = "run"
 		elif speed01 > 0.05:
 			want = "walk"
-		if _lunge <= 0.0 and _clips.has(want) and _anim.current_animation != _clips[want]:
-			_anim.play(_clips[want], 0.2)
+		if want == "run" and not _clips.has("run"):
+			want = "walk"
+		if want == "walk" and not _clips.has("walk"):
+			want = "idle"
+		if _clips.has(want):
+			if _anim.current_animation != _clips[want] and not (_lunge > 0.0 and _clips.has("attack") and _anim.current_animation == _clips.attack):
+				_anim.play(_clips[want], 0.2)
+			# match the legs to the ground speed (about 1.3 m/s walking, 6 m/s running)
+			_anim.speed_scale = clampf(v / 1.3, 0.5, 1.8) if want == "walk" else (clampf(v / 6.0, 0.6, 1.6) if want == "run" else 1.0)
+		elif _anim.is_playing():
+			# no idle clip: stand in the model's resting pose
+			_anim.stop()
+			if _skeleton:
+				_skeleton.reset_bone_poses()
+		if not _clips.has("attack"):
+			# no bite clip: lunge the whole body forward and dip it
+			var k := sin(clampf(_lunge / 0.3, 0.0, 1.0) * PI)
+			_body.position = Vector3(0, 0, k * 0.35 * size())
+			_body.rotation.x = k * 0.12
 		return
 	CreatureBody.animate(_body, _phase, clampf(speed01 * 1.4, 0.0, 1.0), _t)
 	var body := _body.get_node_or_null("Body") as Node3D
