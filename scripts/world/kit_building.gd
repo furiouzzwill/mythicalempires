@@ -8,6 +8,8 @@ const DIR := "res://assets/world/valoria/%s.json"
 const KIT := "res://assets/world/valoria/%s.glb"
 ## A model here with the same name as a kit piece replaces it everywhere (Meshy versions).
 const MESHY := "res://assets/world/valoria/meshy/%s.glb"
+## Meshy door leaves that replace the Blender ones (one model can serve several doorways).
+const MESHY_DOORS := {"door_tavern_in": "door_oak", "door_store": "door_oak", "door_smithy_bay": "door_barn"}
 
 static var _scenes := {}
 ## Off = always use Blender's stand-ins (for before/after comparisons).
@@ -136,9 +138,18 @@ static func add_doors(parent: Node, xform: Transform3D, m: Dictionary) -> Array:
 	var made := []
 	var pairs := {}
 	for d in m.get("doors", []):
-		var leaf: PackedScene = load("res://assets/world/valoria/%s.glb" % d.asset)
+		var leaf: PackedScene = load(KIT % d.asset)
+		var fit := false
+		var meshy: String = MESHY_DOORS.get(d.asset, "")
+		if use_meshy and meshy != "" and ResourceLoader.exists(MESHY % meshy) and (meshy_only.is_empty() or meshy_only.has(meshy)):
+			leaf = load(MESHY % meshy)
+			fit = true
 		var local := Transform3D(Basis(Vector3.UP, float(d.yaw)), v3(d.hinge))
 		var door := Door.make(leaf, xform * local, float(d.width), float(d.height), float(d.open), bool(d.get("start_open", false)))
+		# A Meshy leaf is fitted to the doorway; on the second leaf of a pair (turned round) it is
+		# mirrored so its front still faces out and the two leaves match.
+		door.fit_leaf = fit
+		door.mirror_leaf = fit and absf(float(d.yaw)) > 1.0
 		parent.add_child(door)
 		made.append(door)
 		var pair = d.get("pair")

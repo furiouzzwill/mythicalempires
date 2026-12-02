@@ -12,6 +12,12 @@ var height := 2.4
 var is_open := false
 ## The other leaf of a double door: they open and close together.
 var partner: Door
+## Scale and place the leaf model to fill width x height from the hinge (for Meshy leaves,
+## which come centred and at their own size); mirror_leaf flips it front to back.
+var fit_leaf := false
+var mirror_leaf := false
+
+const LEAF_THICKNESS := 0.1
 
 var _leaf_scene: PackedScene
 var _hinge: AnimatableBody3D
@@ -37,6 +43,11 @@ func _ready() -> void:
 		var leaf := _leaf_scene.instantiate()
 		_hinge.add_child(leaf)
 		MaterialLibrary.apply_to_scene(leaf)
+		if fit_leaf:
+			var box := KitBuilding.model_aabb(leaf)
+			var m := -1.0 if mirror_leaf else 1.0
+			var s := Vector3(width / box.size.x, height / box.size.y, LEAF_THICKNESS / box.size.z * m)
+			leaf.transform = Transform3D(Basis.from_scale(s), Vector3(-box.position.x * s.x, -box.position.y * s.y, -box.get_center().z * s.z))
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(width, height, 0.12)
