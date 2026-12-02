@@ -1,0 +1,91 @@
+# Gameplay: quests, monsters and fighting
+
+This branch turns Valoria into the first stretch of an MMO: people with quests, wolves and
+boars in the fields, real fights, loot, levels, dying and coming back. It follows the
+"Mythical Empires — Valorian Starting Quests" doc. All of it lives in new files, so it
+merges cleanly with the work on Valoria itself.
+
+## Play it
+
+Open `scenes/valoria_gameplay.tscn` in Godot and press **F6** (Run Current Scene). You start
+at Brightmeadow Farm next to Farmer Tobin. Progress saves per character in Godot's user
+folder (`progress/<name>.json`); run with `-- --fresh` to start over.
+
+| Key | What it does |
+| --- | --- |
+| Tab, or click a monster | Target it (auto-attack starts when you're in range) |
+| 1 to 4 | Class abilities (the 4th opens at level 5) |
+| 5 | Eat or drink the first food or potion in your bags |
+| F | Talk to people, use quest things (sheep, the shard), open doors |
+| L | Quest log |
+| B (or I) | Gear and bags: click gear to wear it, food to eat it, right-click to throw away |
+| Esc | Closes windows, then clears the target, then opens the menu |
+
+## What's in it
+
+- **People:** Farmer Tobin, Marta Hale (with her cookfire), Watchman Brenn, Captain Vance at
+  the south gate, and Bram Ironhand inside the smithy. "!" means they have a quest for you,
+  a gold "?" that you can hand one in, a grey "?" that one of theirs is under way.
+- **Quests 1–8 and Old Greymane** from the doc: talking, killing, collecting drops, shooing
+  sheep home with F, searching the den, handing in to someone else, and taking the shard
+  to the Captain. The tracker on the right shows progress and an arrow with the distance to
+  where you need to go. You get 50 XP the first time you walk into Valoria.
+- **Monsters:** 7 Grey Wolves in the East Pasture, 3 at the Greymane Den, 9 Thornback Boars
+  in the Barley Fields, and Old Greymane (elite, level 3) once you take quest 5. Wolves attack
+  when you come close; boars only fight back. They give up if you lead them too far or into
+  the city, and come back 25 seconds after they die (Old Greymane takes 10 minutes).
+- **Fighting:** all 12 class abilities from `game_data.json` (casts, cooldowns, charge, blink,
+  disengage, frost nova, volley...), rage, mana and focus, armor, crits, damage numbers.
+- **Loot and levels:** copper, quest items (only while a quest needs them), random gear with
+  Bear, Hawk and Owl suffixes, the XP table from the doc (400 / 1,000 / 1,600 / 2,200), and the
+  Valorian +10% bonus.
+- **Dying:** a short wait, then you're back at the farm with full health.
+
+## Where it lives
+
+```
+data/valorian_fields.json      the zone's content: people, monsters, camps, items, quests, XP table
+scenes/valoria_gameplay.tscn   Valoria with the gameplay attached (until it's merged)
+scripts/gameplay/
+  hero.gd                      the Hero autoload: level, XP, health, gear, bags, quests, saving
+  gameplay.gd                  puts people, quest things and monster camps in the world; loot and XP
+  combat.gd                    targeting, abilities, auto-attack, getting hit, dying
+  monster.gd                   wander, aggro, chase, leash, respawn
+  npc.gd, quest_object.gd      people you talk to; sheep and the shard
+  creature_body.gd             stand-in wolf, boar and sheep bodies
+  items.gd, fields_data.gd     gear rules and loading the zone file
+  combat_fx.gd                 damage numbers, bolts, arrows, rings, the level-up pillar
+scripts/ui/gameplay_hud.gd     bars, target frame, ability bar, tracker, dialogue, quest log, bags
+tests/gameplay_test.gd         end-to-end check (92 checks): godot --headless --path . -s res://tests/gameplay_test.gd
+```
+
+## Adding content
+
+Everything is in `data/valorian_fields.json`:
+
+- **A quest:** add it to `quests` with a giver, an ender, `requires`, and objectives of type
+  `kill` (a monster id), `collect` (an item id) or `use` (an object kind). A quest with no
+  objectives is a "go talk to someone" quest.
+- **A person:** add them to `npcs` with `x`/`z` and who they face, or `building` plus `local`
+  for someone inside the smithy, store or tavern.
+- **A monster camp:** add it to `camps`; monsters are based on a kind in `game_data.json`.
+
+## Meshy models drop in by name
+
+- Monsters: `assets/creatures/grey-wolf/grey-wolf_v01.glb`, `assets/creatures/thornback-boar/thornback-boar_v01.glb`
+  (clips named idle, walk, run, attack and die are picked up automatically)
+- People: `assets/characters/npcs/tobin_v01.glb`, `brenn_v01.glb`, `vance_v01.glb`, `bram_v01.glb`, `marta_v01.glb`
+
+Until then they use stand-in bodies.
+
+## Merging into Valoria
+
+When this branch is merged, three small steps finish the job:
+
+1. In `valoria.gd`, at the end of `_ready()`: `var gp := Gameplay.new(); add_child(gp); gp.attach(self)`.
+2. In `world_hud.gd`: drop the fixed player frame (the gameplay HUD draws a live one) and add
+   the new keys to the controls card. `Gameplay._adopt_world_hud()` does this at runtime for
+   now and can then be deleted.
+3. New characters start at the farm: have the character creator travel with `Hero.spawn_point()`.
+
+Until then, going into the throne room and back drops you into plain Valoria (no gameplay).

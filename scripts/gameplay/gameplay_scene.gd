@@ -1,0 +1,145 @@
+extends Node3D
+## Valoria with the gameplay layer on top: NPCs, quests, monsters and combat.
+##
+## This scene loads scenes/valoria.tscn as it is and attaches Gameplay to it, so the gameplay
+## work never edits Valoria's own files. Once it's merged, Valoria attaches Gameplay itself
+## and this scene is only needed for testing.
+##
+## Command-line options (after --):
+##   --fresh                  start a new character's progress (ignores the save)
+##   --class=mage             play a class (warrior, mage, ranger) with the test hero
+##   --at=x,z[,yaw]           start somewhere else
+##   --tour=folder            stage a series of moments, save a screenshot of each, and quit:
+##                            farm, dialog, fight, log, bags, den, captain
+
+const VALORIA := "res://scenes/valoria.tscn"
+const TOUR := ["farm", "dialog", "fight", "log", "bags", "den", "captain"]
+
+var world: Node3D
+var gameplay: Gameplay
+
+
+func _ready() -> void:
+	var cls := arg("class")
+	if cls != "" or GameState.character.is_empty():
+		var c := GameState.current().duplicate()
+		if cls != "":
+			c["class"] = cls
+		GameState.character = c
+	var tour := arg("tour")
+	Hero.begin(GameState.current(), arg("fresh") != "" or tour != "")
+	var at := arg("at")
+	if at != "":
+		var b := at.split(",")
+		GameState.spawn = {"pos": Vector3(float(b[0]), 0, float(b[1])), "yaw": float(b[2]) if b.size() > 2 else 0.0}
+	elif GameState.spawn.is_empty():
+		GameState.spawn = Hero.spawn_point()
+	world = load(VALORIA).instantiate()
+	add_child(world)
+	gameplay = Gameplay.new()
+	add_child(gameplay)
+	gameplay.attach(world)
+	if tour != "":
+		_tour(tour)
+
+
+static func arg(key: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a == "--%s" % key:
+			return "yes"
+		if a.begins_with("--%s=" % key):
+			return a.split("=", true, 1)[1]
+	return ""
+
+
+# ---------------------------------------------------------------- the screenshot tour
+
+func _tour(folder: String) -> void:
+	DirAccess.make_dir_recursive_absolute(folder)
+	var only := arg("only")
+	await get_tree().create_timer(2.5).timeout
+	for step in TOUR:
+		if only != "" and not step in only.split(","):
+			continue
+		await _stage(step)
+		await get_tree().create_timer(0.8).timeout
+		await RenderingServer.frame_post_draw
+		var path := "%s/%s.png" % [folder, step]
+		get_viewport().get_texture().get_image().save_png(path)
+		print("saved screenshot: ", path)
+		gameplay.hud.close_dialog()
+		gameplay.hud._log.visible = false
+		gameplay.hud._bags.visible = false
+	get_tree().quit()
+
+
+func _wait(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func _view(pos: Vector3, yaw: float, dist: float, pitch: float) -> void:
+	gameplay.move_player({"pos": pos, "yaw": yaw})
+	var p := gameplay.player
+	p.cam_distance = dist
+	p.cam_pitch = pitch
+
+
+func _stage(step: String) -> void:
+	var gp := gameplay
+	var p := gp.player
+	match step:
+		"farm":
+			_view(Vector3(29.0, 0, 113.0), -1.75, 7.0, -0.22)
+			await _wait(1.0)
+		"dialog":
+			_view(Vector3(35.4, 0, 114.4), -1.62, 4.0, -0.14)
+			await _wait(0.6)
+			gp.talk_to(gp.npcs.tobin)
+		"fight":
+			for q in ["q1"]:
+				Hero.accept(q)
+				Hero.turn_in(q)
+			for q in ["q2", "q3", "q4"]:
+				Hero.accept(q)
+			Hero.notify_kill("grey_wolf")
+			Hero.notify_kill("grey_wolf")
+			Hero.add_item("wolf_pelt", 2)
+			Hero.add_item("brightmeadow_loaf", 5)
+			_view(Vector3(82.0, 0, 103.0), -1.2, 7.2, -0.3)
+			await _wait(0.4)
+			var best: Monster = null
+			for m in get_tree().get_nodes_in_group("monsters"):
+				if m.kind == "grey_wolf" and (best == null or m.global_position.distance_to(p.global_position) < best.global_position.distance_to(p.global_position)):
+					best = m
+			best.global_position = p.global_position + Vector3(2.4, 0, -1.0)
+			gp.combat.select(best)
+			best.engage()
+			Hero.res = 60.0
+			await _wait(1.6)
+			gp.combat.use_ability(0)
+			await _wait(0.35)
+		"log":
+			gp.hud.toggle_quest_log()
+		"bags":
+			Hero.add_item("minor_healing_potion", 2)
+			Hero.add_gear(Items.make_gear(Hero.cls, "armor", 2, 1, "hp"))
+			Hero.add_gear(Items.make_gear(Hero.cls, "trinket", 3, 2, "crit", "Greymane Fang"))
+			Hero.add_gear(Items.make_gear(Hero.cls, "weapon", 2, 0, "", "", 1))
+			Hero.add_copper(137)
+			gp.hud.toggle_bags()
+		"den":
+			for i in 6:
+				Hero.notify_kill("grey_wolf")
+			Hero.turn_in("q2")
+			Hero.accept("q5")
+			for m in get_tree().get_nodes_in_group("monsters"):
+				if m.camp_center.distance_to(Vector3(131, 0, 66)) < 1.0:
+					m.global_position = Vector3(140, 0, 60)  # keep the den wolves out of the way
+			_view(Vector3(118.5, 0, 75.0), -0.93, 6.5, -0.25)
+			await _wait(1.0)
+		"captain":
+			Hero.add_item("violet_shard", 1)
+			Hero.turn_in("q5")
+			Hero.accept("q8")
+			_view(Vector3(-0.5, 0, 19.0), -2.54, 5.5, -0.12)
+			await _wait(1.0)
