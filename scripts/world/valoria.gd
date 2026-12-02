@@ -19,6 +19,7 @@ const VIEWS := {
 	"gate": [Vector3(4, 0, 58), 0.05, -0.12, 7.0],
 	"fields": [Vector3(30, 0, 120), -0.45, -0.1, 7.0],
 	"farm": [Vector3(35, 0, 104), -2.2, 0.02, 5.0],                # Brightmeadow farmhouse from the road side
+	"farm_track": [Vector3(30, 0, 112), -1.5708, -0.12, 6.0],       # down the farm track to the farmhouse door
 	"castle": [Vector3(12, 0, -132), 0.17, 0.2, 8.0],
 	"road": [Vector3(11.8, 0, 98), 0.0, -0.04, 8.5],  # where the walkthrough ends
 	"feet": [Vector3(11.8, 0, 98), 0.6, -0.08, 3.2],
@@ -251,7 +252,7 @@ func _build_roads() -> void:
 		field.append(Vector2(ValoriaTerrain.road_x(z), z))
 		z += 3.0
 	add_child(terrain.ribbon(field, 6.5, dirt, 0.05))
-	add_child(terrain.ribbon(_line(ValoriaTerrain.road_x(112) + 3.0, 112, 38, 112), 3.5, dirt, 0.07))  # farm track
+	add_child(terrain.ribbon(_line(ValoriaTerrain.road_x(112) + 3.0, 112, 42.6, 111.8), 3.5, dirt, 0.07))  # farm track, up to the farmhouse's front step
 	add_child(terrain.ribbon(_line(0, -186, 0, -84, 2.0), 7.0, cobble, 0.05))  # royal road up the hill
 
 
@@ -521,6 +522,8 @@ func _grass_area(area: Rect2, chunk: float, kinds: Array, card: Mesh) -> void:
 					var z := cz + _rng.randf() * chunk
 					if z > 0 and (absf(x - ValoriaTerrain.road_x(z)) < 4.2 or (x > 36 and x < 56 and z > 104 and z < 120)):
 						continue
+					if absf(z - 112.0) < 2.2 and x > ValoriaTerrain.road_x(112) and x < 43.0:
+						continue  # the farm track
 					if z < 0 and (absf(x) < 4.6 or z > -86 or Vector2(x, z + 207).length() < 42):
 						continue  # the royal road, the north wall and the castle grounds
 					var y := terrain.height(x, z)
