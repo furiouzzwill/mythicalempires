@@ -1090,7 +1090,8 @@ def tavern_inside(name="tavern_inside"):
     bar_x, bar_y = 2.1, yi1 - 1.7
     p.prop("bar_counter", (bar_x, bar_y, FLOOR), fit=(3.9, 1.05, 0.9))  # Will's is 4.5 m: a touch shorter, so the bartender can get behind it
     p.prop("bar_shelf", (bar_x - 0.25, yi1 - 0.32, FLOOR), height=2.05)
-    p.prop("keg_rack", (xi1 - 0.5, yi1 - 0.5, FLOOR), yaw=PI / 4, height=1.6)
+    # Will's rack of three kegs on the right wall between the windows, low enough to sit under the sills
+    p.prop("keg_rack", (xi1 - 0.55, 0.71, FLOOR), yaw=-PI / 2, height=1.15)
     for xx in (1.35, 2.2, 3.05):
         p.prop("bar_stool", (xx, bar_y - 0.85, FLOOR), yaw=rnd.uniform(-0.4, 0.4), height=0.78)
     lantern(p, (bar_x, bar_y, g - 0.45), hang=0.3, energy=1.0, rng=5.5)
@@ -1100,7 +1101,7 @@ def tavern_inside(name="tavern_inside"):
     for s in (-1, 1):
         p.prop("tavern_bench", (lt_x + s * 0.78, lt_y, FLOOR), yaw=PI / 2, height=0.48)
     p.prop("food_platter", (lt_x, lt_y + 0.3, FLOOR + 0.8), yaw=0.3, height=0.3)
-    for i, (tx, ty) in enumerate(((-2.75, 1.75), (2.35, 0.55), (2.6, -2.15))):
+    for i, (tx, ty) in enumerate(((-2.75, 1.75), (1.7, 0.45), (2.6, -2.15))):
         p.prop("round_table", (tx, ty, FLOOR), yaw=rnd.uniform(0, PI), height=0.8)
         a0 = rnd.uniform(0, PI / 2)
         for k in range(3 if i == 2 else 4):
