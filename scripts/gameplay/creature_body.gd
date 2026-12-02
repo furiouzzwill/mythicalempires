@@ -15,6 +15,8 @@ static func build(kind: String, color: Color, opts: Dictionary = {}) -> Node3D:
 			return _boar(color, opts)
 		"sheep":
 			return _sheep(opts)
+		"dummy":
+			return _dummy(color)
 		_:
 			return _wolf(color, opts)
 
@@ -113,6 +115,30 @@ static func _sheep(_opts: Dictionary) -> Node3D:
 		_capsule(p, 0.045, 0.5, face, Vector3(0, -0.24, 0))
 	var tail := _node(body, "Tail", Vector3(0, 0.8, -0.55))
 	_ball(tail, 0.09, wool, Vector3.ZERO)
+	return root
+
+
+## A practice dummy: a straw body on a post, with a painted target.
+static func _dummy(straw: Color) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Dummy"
+	var body := _node(root, "Body", Vector3.ZERO)
+	var wood := _mat("#6b4a2e")
+	var hay := _mat(straw)
+	var sack := _mat("#b89a6a")
+	for r in [0.0, PI / 2.0]:
+		_box(body, Vector3(0.95, 0.1, 0.14), wood, Vector3(0, 0.05, 0)).rotation.y = r
+	_cone(body, 0.06, 0.08, 2.0, wood, Vector3(0, 1.0, 0))
+	_capsule(body, 0.27, 0.95, hay, Vector3(0, 1.38, 0))
+	_box(body, Vector3(1.25, 0.1, 0.1), wood, Vector3(0, 1.62, 0))
+	for s in [-1.0, 1.0]:
+		_ball(body, 0.13, hay, Vector3(s * 0.62, 1.62, 0))
+	var head := _node(body, "Head", Vector3(0, 2.02, 0))
+	_ball(head, 0.2, sack, Vector3.ZERO)
+	_box(head, Vector3(0.22, 0.03, 0.02), _mat("#3a2a1a"), Vector3(0, -0.02, 0.19))
+	for k in 2:
+		var ring := _cone(body, 0.17 - k * 0.09, 0.17 - k * 0.09, 0.02, _mat("#b0302a" if k == 0 else "#efe6cf"), Vector3(0, 1.38, 0.26 + k * 0.005))
+		ring.rotation.x = PI / 2.0
 	return root
 
 

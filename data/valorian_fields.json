@@ -24,7 +24,10 @@
     "greymane_fang": {"name": "Greymane Fang", "kind": "quest", "color": "#e8dcc4", "text": "A long yellowed fang, chipped at the tip."},
     "brightmeadow_loaf": {"name": "Brightmeadow Loaf", "kind": "food", "color": "#e2b36a", "heal": 0.6, "over": 10, "price": 2, "text": "Eat to restore 60% of your health over 10 seconds. You can't eat while fighting."},
     "minor_healing_potion": {"name": "Minor Healing Potion", "kind": "potion", "color": "#ff5a5a", "heal": 0.35, "cooldown": 60, "price": 10, "text": "Drink to restore 35% of your health at once, even in a fight."},
-    "gilded_lion_ale": {"name": "Gilded Lion Ale", "kind": "food", "color": "#d9a441", "heal": 0.3, "over": 8, "price": 4, "text": "Oswin's own. Restores 30% of your health over 8 seconds."}
+    "gilded_lion_ale": {"name": "Gilded Lion Ale", "kind": "food", "color": "#d9a441", "heal": 0.3, "over": 8, "price": 4, "text": "Oswin's own. Restores 30% of your health over 8 seconds."},
+    "watch_supplies": {"name": "Crate of Watch Supplies", "kind": "quest", "color": "#a07850", "text": "Bandages, lamp oil and the jerky Brenn pretends he doesn't like."},
+    "willas_ring": {"name": "Willa's Ring", "kind": "quest", "color": "#f0cf5a", "text": "A thin gold band, still wet from the well."},
+    "linen_bag": {"name": "Linen Bag", "kind": "bag", "color": "#d8cdb8", "slots": 4, "price": 60, "text": "Use it to add 4 slots to your bags."}
   },
 
   "monsters": {
@@ -43,6 +46,9 @@
       "elite": true, "hp": 4.2, "dmg": 1.45, "size": 1.55, "aggro": 7, "scars": true,
       "xp_flat": 150, "copper": [20, 30], "respawn": 600, "wander": 14,
       "drops": [{"item": "greymane_fang", "chance": 1.0, "quest": "greymane"}]
+    },
+    "practice_dummy": {
+      "name": "Practice Dummy", "body": "dummy", "levels": [1, 1], "hp": 4.0, "dummy": true, "color": "#c9a86a", "aim": 1.4, "height": 2.3
     }
   },
 
@@ -50,7 +56,8 @@
     {"id": "east_pasture", "monster": "grey_wolf", "x": 93, "z": 106, "r": 12, "n": 7},
     {"id": "greymane_den", "monster": "grey_wolf", "x": 131, "z": 66, "r": 6, "n": 3},
     {"id": "old_greymane", "monster": "old_greymane", "x": 107, "z": 92, "r": 4, "n": 1, "after": "q5"},
-    {"id": "barley_fields", "monster": "thornback_boar", "x": -70, "z": 120, "r": 17, "n": 9}
+    {"id": "barley_fields", "monster": "thornback_boar", "x": -70, "z": 120, "r": 17, "n": 9},
+    {"id": "gate_yard_dummies", "monster": "practice_dummy", "spots": [[3.3, 15.0, -90], [3.3, 18.6, -90]]}
   ],
 
   "npcs": {
@@ -83,7 +90,33 @@
       "name": "Bram Ironhand", "title": "Blacksmith",
       "building": "blacksmith", "local": [2.35, -1.05], "face_local": [-1.96, 1.32],
       "look": {"skin": "#c98e66", "hair": "#5a2a12", "parts": ["beard"], "cls": "warrior", "shirt": "#4a3a2e", "height": 1.0, "build": 1.35},
-      "greeting": "Mind the sparks. And don't touch the hammers."
+      "greeting": "Mind the sparks. And don't touch the hammers.",
+      "vendor": {"title": "Ironhand Wares", "sells": [
+        {"gear": {"slot": "weapon", "ilvl": 3, "rarity": 0, "base": 1}, "price": 140},
+        {"gear": {"slot": "armor", "ilvl": 3, "rarity": 0, "base": 0}, "price": 120},
+        {"gear": {"slot": "armor", "ilvl": 2, "rarity": 0, "base": 1}, "price": 60}
+      ]}
+    },
+    "willa": {
+      "name": "Willa Pratt", "title": "Valoria Provisions",
+      "building": "general_store", "local": [-1.0, -2.15], "face_local": [-1.0, 2.0],
+      "look": {"skin": "#e2b08a", "hair": "#c8963e", "parts": ["hair"], "cls": "mage", "shirt": "#3f6a8a", "height": 0.95, "build": 1.0},
+      "greeting": "Bandages, bread, bags, and anything else a body needs. Mind the apples.",
+      "vendor": {"title": "Provisions", "sells": [
+        {"item": "brightmeadow_loaf", "price": 5},
+        {"item": "minor_healing_potion", "price": 25},
+        {"item": "linen_bag", "price": 60}
+      ]}
+    },
+    "oswin": {
+      "name": "Oswin Mallory", "title": "Innkeeper of the Gilded Lion",
+      "building": "tavern", "local": [2.1, -4.62], "face_local": [0.0, 1.96],
+      "look": {"skin": "#d9a27c", "hair": "#6a5a4a", "parts": ["beard"], "cls": "ranger", "shirt": "#8a3a2a", "height": 1.0, "build": 1.3},
+      "greeting": "Sit, drink, and keep your boots off my tables.",
+      "vendor": {"title": "The Gilded Lion", "sells": [
+        {"item": "gilded_lion_ale", "price": 4},
+        {"item": "brightmeadow_loaf", "price": 5}
+      ]}
     }
   },
 
@@ -92,7 +125,8 @@
     "sheep_2": {"kind": "sheep", "x": 54.0, "z": 128.0, "quest": "q3"},
     "sheep_3": {"kind": "sheep", "x": 35.0, "z": 98.5, "quest": "q3"},
     "sheep_4": {"kind": "sheep", "x": 47.0, "z": 141.0, "quest": "q3"},
-    "den_shard": {"kind": "shard", "x": 124.5, "z": 70.5, "quest": "q5", "item": "violet_shard", "rocks": true}
+    "den_shard": {"kind": "shard", "x": 124.5, "z": 70.5, "quest": "q5", "item": "violet_shard", "rocks": true},
+    "wishing_well": {"kind": "well", "x": 1.35, "z": -15.0, "item": "willas_ring"}
   },
 
   "home_pen": [52.0, 112.0],
@@ -101,7 +135,9 @@
     "east_pasture": {"name": "East Pasture", "x": 93, "z": 106},
     "greymane_den": {"name": "Greymane Den", "x": 125, "z": 70},
     "barley_fields": {"name": "Barley Fields", "x": -70, "z": 120},
-    "south_gate": {"name": "Valoria's south gate", "x": 0, "z": 31}
+    "south_gate": {"name": "Valoria's south gate", "x": 0, "z": 31},
+    "gate_yard": {"name": "the gate yard", "x": 3.3, "z": 16.8},
+    "market_square": {"name": "the market square", "x": 0, "z": -15}
   },
 
   "quests": [
@@ -183,6 +219,46 @@
       "done": "Well. I'll be hearing about this one at the Lion for years.",
       "objectives": [{"type": "collect", "item": "greymane_fang", "count": 1, "where": "greymane_den"}],
       "rewards": {"xp": 200, "items": [{"slot": "trinket", "rarity": 2, "ilvl": 3, "suffix": "crit", "name": "Greymane Fang"}]}
+    },
+    {
+      "id": "q9", "title": "Steel for a Valorian", "level": 3, "giver": "bram", "ender": "bram", "requires": ["q7"],
+      "summary": "Put on the Oak weapon Bram gave you, then use each of your three class abilities on the practice dummies in the gate yard.",
+      "text": "This is a real blade, not that farmhand's stick. Go swing it at the dummies by the gate till it feels like your arm. Then come tell me it's the finest thing you've ever held.",
+      "done": "Told you. Bring me what you find out there. I buy, I sell, I mend.",
+      "objectives": [
+        {"type": "ability", "slot": 0, "count": 1, "where": "gate_yard"},
+        {"type": "ability", "slot": 1, "count": 1, "where": "gate_yard"},
+        {"type": "ability", "slot": 2, "count": 1, "where": "gate_yard"}
+      ],
+      "start_gear": [{"slot": "weapon", "rarity": 1, "ilvl": 3, "suffix": "hp"}],
+      "rewards": {"xp": 100}
+    },
+    {
+      "id": "q10", "title": "A Round at the Gilded Lion", "level": 3, "giver": "vance", "ender": "oswin", "requires": ["q8"],
+      "summary": "Ask Oswin, the innkeeper of the Gilded Lion on the market square, about strangers in grey cloaks.",
+      "text": "Shards don't walk out of Gloomspire on their own. Somebody carried it. Oswin at the Gilded Lion hears every whisper in this city. Buy a drink and ask him.",
+      "done": "Grey cloaks? Three of them, a fortnight back. Paid in old silver and asked the way to the Miller's Ruin out in the Ashen Hollow. Nobody's lived there since the fire. Strange folk, to want a burned mill.",
+      "objectives": [],
+      "rewards": {"xp": 100, "items": [["gilded_lion_ale", 1]]}
+    },
+    {
+      "id": "q11", "title": "Supplies for the Watch", "level": 3, "giver": "willa", "ender": "brenn", "requires": ["q8"],
+      "summary": "Carry the Watch's crate of supplies from Valoria Provisions back to Brenn at Brightmeadow Farm.",
+      "text": "Heading back out the gate? Then you can carry the Watch's order to Brenn: bandages, lamp oil and the jerky he pretends he doesn't like. And take a satchel for yourself. You'll need the room.",
+      "done": "Jerky. She always sends the jerky.",
+      "objectives": [],
+      "start_items": [["watch_supplies", 1]],
+      "take_items": [["watch_supplies", 1]],
+      "start_bag": {"name": "Valorian Satchel", "slots": 6},
+      "rewards": {"xp": 100}
+    },
+    {
+      "id": "wishing_well", "title": "The Wishing Well", "level": 3, "giver": "willa", "ender": "willa", "side": true,
+      "summary": "Press F on the well in the market square to crank up the bucket and find Willa's ring.",
+      "text": "My mother's ring slipped off while I was drawing water this morning. The bucket's still down there. Would you crank it up and look?",
+      "done": "Oh, you lovely thing. Here, take these, and don't argue.",
+      "objectives": [{"type": "collect", "item": "willas_ring", "count": 1, "where": "market_square"}],
+      "rewards": {"xp": 100, "items": [["minor_healing_potion", 3]]}
     }
   ],
 

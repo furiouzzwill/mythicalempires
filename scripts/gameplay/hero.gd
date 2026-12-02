@@ -7,6 +7,7 @@ extends Node
 ##   kill     {"target": monster id, "count"}   counted when you kill one
 ##   use      {"target": object kind, "count"}  counted when you press F on one (sheep...)
 ##   collect  {"item": item id, "count"}        read from your bags, so dropping or using items counts
+##   ability  {"slot": 0-3}                     use that class ability on a practice dummy
 ## A quest with no objectives (talk to someone, carry something) is complete as soon as you take it.
 
 signal changed            ## health, resource, stats, money or level
@@ -309,6 +310,16 @@ func accept(id: String) -> bool:
 	quests[id] = {"state": "active", "progress": progress}
 	for pair in q.get("start_items", []):
 		add_item(pair[0], int(pair[1]))
+	for spec in q.get("start_gear", []):
+		var g := Items.from_spec(cls, spec)
+		if add_gear(g):
+			message.emit("You receive: %s. Open your bags (B) to put it on." % Items.name_of(g), Items.color_of(g))
+	var sb: Dictionary = q.get("start_bag", {})
+	if not sb.is_empty() and not explored.has("bag_" + id):
+		explored["bag_" + id] = true
+		bag_slots += int(sb.get("slots", 0))
+		message.emit("You receive: %s (%d more bag slots)" % [sb.get("name", "a bag"), int(sb.get("slots", 0))], Color("#1eff00"))
+		bag_changed.emit()
 	_refresh_collect(id)
 	quest_event.emit("accepted", id, "")
 	quests_changed.emit()
@@ -426,6 +437,20 @@ func notify_use(kind: String) -> void:
 	_count("use", kind)
 
 
+## A class ability (bar slot 0-3) landed on a practice dummy.
+func notify_ability(slot: int) -> void:
+	for id in active_quests():
+		var objs: Array = FieldsData.quest(id).get("objectives", [])
+		var p: Array = quests[id].progress
+		var was := is_complete(id)
+		for i in objs.size():
+			var o: Dictionary = objs[i]
+			if o.get("type", "") == "ability" and int(o.get("slot", -1)) == slot and int(p[i]) < int(o.get("count", 1)):
+				p[i] = int(p[i]) + 1
+				_announce(id, i, was)
+				break
+
+
 func _count(kind: String, target: String) -> void:
 	for id in active_quests():
 		var objs: Array = FieldsData.quest(id).get("objectives", [])
@@ -492,11 +517,17 @@ func _announce(id: String, i: int, was_complete: bool) -> void:
 	quests_changed.emit()
 
 
-static func objective_label(o: Dictionary) -> String:
+func objective_label(o: Dictionary) -> String:
 	if o.has("label"):
 		return o.label
-	if o.get("type", "") == "collect":
-		return FieldsData.item(o.get("item", "")).get("name", "Item")
+	match o.get("type", ""):
+		"collect":
+			return FieldsData.item(o.get("item", "")).get("name", "Item")
+		"ability":
+			var ids: Array = GameData.classes.get(cls, {}).get("abilities", [])
+			var slot := int(o.get("slot", 0))
+			var n: String = GameData.abilities.get(ids[slot], {}).get("name", "Ability") if slot < ids.size() else "Ability"
+			return n + " on a dummy"
 	return str(o.get("target", "?")).capitalize()
 
 
@@ -534,6 +565,48 @@ func quest_options(npc_id: String) -> Array:
 		if q.get("ender", "") == npc_id and quest_state(id) == "active":
 			out.append({"id": id, "kind": "waiting"})
 	return out
+
+
+# ---------------------------------------------------------------- buying and selling
+
+## Buys one thing a vendor sells: {"item": id} or {"gear": spec}, with a "price" in copper.
+func buy(entry: Dictionary) -> bool:
+	var price := int(entry.get("price", 0))
+	if copper < price:
+		message.emit("You don't have enough money", UIKit.ERROR)
+		return false
+	if entry.has("gear"):
+		var g := Items.from_spec(cls, entry.gear)
+		if not add_gear(g):
+			return false
+		message.emit("You bought: " + Items.name_of(g), Items.color_of(g))
+	else:
+		if add_item(entry.item, 1) <= 0:
+			return false
+		message.emit("You bought: " + str(FieldsData.item(entry.item).get("name", entry.item)), Color("#e8e8e8"))
+	copper -= price
+	changed.emit()
+	return true
+
+
+## Sells what's in a bag slot (one of a stack). Quest items can't be sold.
+func sell(index: int) -> bool:
+	if index < 0 or index >= bag.size():
+		return false
+	var it: Dictionary = bag[index]
+	var price := Items.sell_price(it)
+	if price <= 0:
+		message.emit("No one will buy that", UIKit.ERROR)
+		return false
+	if Items.is_gear(it):
+		bag.remove_at(index)
+		bag_changed.emit()
+	else:
+		remove_item(it.id, 1)
+	copper += price
+	message.emit("Sold %s for %s" % [Items.name_of(it), Items.money(price)], Color("#ffd76a"))
+	changed.emit()
+	return true
 
 
 # ---------------------------------------------------------------- saving

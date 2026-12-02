@@ -40,6 +40,7 @@ func _initialize() -> void:
 	await _fighting()
 	await _farm_quests()
 	await _den_and_city()
+	await _city()
 	await _casting()
 	await _dying()
 	await _windows()
@@ -61,7 +62,9 @@ func _people() -> void:
 	var bram: Vector3 = gp.npcs.bram.global_position
 	check(bram.x < -9.0 and bram.x > -16.5 and bram.z > 18.0 and bram.z < 27.0, "Bram stands inside the smithy: %s" % bram)
 	var monsters := root.get_tree().get_nodes_in_group("monsters")
-	check(monsters.size() == 19, "wolves and boars in their camps (Old Greymane waits for quest 5): %d" % monsters.size())
+	check(monsters.size() == 21, "wolves, boars and two practice dummies (Old Greymane waits for quest 5): %d" % monsters.size())
+	for id in ["willa", "oswin"]:
+		check(gp.npcs.has(id), "person placed: " + id)
 
 
 func _first_quests() -> void:
@@ -225,6 +228,90 @@ func _den_and_city() -> void:
 	check(w.is_evading(), "a wolf gives up at the city walls")
 
 
+func _city() -> void:
+	# quest 7: tusks to Bram, then quest 9 at the dummies
+	hero.accept("q7")
+	hero.add_item("thornback_tusk", 6)
+	check(hero.quest_state("q7") == "complete", "six tusks")
+	gp.hud.open_dialog(gp.npcs.bram)
+	gp.hud._complete("q7")
+	check(hero.quest_state("q7") == "done", "Bram takes the tusks")
+	check(hero.quest_state("q9") == "available", "Bram's dummy quest opens")
+	gp.hud._accept("q9")
+	var oak := -1
+	for i in hero.bag.size():
+		if hero.bag[i].has("slot") and hero.bag[i].name.begins_with("Oak Sword"):
+			oak = i
+	check(oak >= 0, "Bram hands over an Oak Sword")
+	gp.combat.use_bag_item(oak)
+	check(hero.equip.weapon.name.begins_with("Oak Sword"), "and it goes on")
+	var dummy = null
+	for m in root.get_tree().get_nodes_in_group("monsters"):
+		if m.kind == "practice_dummy":
+			dummy = m
+	check(dummy != null, "a practice dummy in the gate yard")
+	gp.move_player({"pos": dummy.global_position + Vector3(-9.0, 0, 0), "yaw": 0.0})
+	await frames(3)
+	gp.combat.select(dummy)
+	hero.res = 100.0
+	check(gp.combat.use_ability(1), "Charge at the dummy")
+	await seconds(1.2)
+	hero.res = 100.0
+	gp.combat.gcd = 0.0
+	check(gp.combat.use_ability(0), "Heroic Strike on the dummy")
+	gp.combat.gcd = 0.0
+	hero.res = 100.0
+	check(gp.combat.use_ability(2), "Whirlwind by the dummy")
+	await frames(2)
+	check(hero.quest_state("q9") == "complete", "three abilities on the dummies: quest 9 complete %s" % [hero.progress("q9")])
+	check(dummy.is_alive() and dummy.hp == dummy.max_hp, "dummies never fall")
+	check(not gp.combat.in_combat(), "dummies don't fight back")
+	hero.turn_in("q9")
+	# quest 10: the Captain sends you to Oswin
+	check(hero.quest_state("q10") == "available" and hero.marker_for("vance") == "!", "the Captain has more for you")
+	hero.accept("q10")
+	check(hero.marker_for("oswin") == "?", "Oswin waits with a ?")
+	var ale0: int = hero.count_item("gilded_lion_ale")
+	hero.turn_in("q10")
+	check(hero.count_item("gilded_lion_ale") == ale0 + 1, "an ale from Oswin")
+	# Willa: the satchel and the supplies, and the ring in the well
+	var slots0: int = hero.bag_slots
+	check(hero.accept("q11"), "Willa's supplies")
+	check(hero.bag_slots == slots0 + 6 and hero.count_item("watch_supplies") == 1, "a 6-slot satchel and the crate")
+	hero.abandon("q11")
+	hero.accept("q11")
+	check(hero.bag_slots == slots0 + 6, "the satchel only once")
+	hero.accept("wishing_well")
+	await frames(2)
+	var well = gp.objects.wishing_well
+	check(well.visible and well.is_in_group("interactable"), "something glints in the well")
+	well.interact()
+	check(hero.quest_state("wishing_well") == "complete", "Willa's ring found")
+	var pots: int = hero.count_item("minor_healing_potion")
+	hero.turn_in("wishing_well")
+	check(hero.count_item("minor_healing_potion") == pots + 3, "three potions from Willa")
+	hero.turn_in("q11")
+	check(hero.quest_state("q11") == "done" and hero.count_item("watch_supplies") == 0, "the crate goes to Brenn")
+	# buying and selling
+	hero.add_copper(100)
+	var c0: int = hero.copper
+	gp.hud.open_dialog(gp.npcs.willa)
+	gp.hud._show_shop()
+	check(gp.hud.is_shop_open() and gp.hud._bags.visible, "Willa's shop opens with the bags")
+	var loaves: int = hero.count_item("brightmeadow_loaf")
+	check(hero.buy(gp.npcs.willa.def.vendor.sells[0]) and hero.copper == c0 - 5 and hero.count_item("brightmeadow_loaf") == loaves + 1, "buying a loaf for 5 copper")
+	var g := -1
+	for i in hero.bag.size():
+		if hero.bag[i].has("slot"):
+			g = i
+	var c1: int = hero.copper
+	if g >= 0:
+		gp.hud._on_bag_click(g)
+		check(hero.copper > c1, "clicking gear in the bags sells it while the shop is open")
+	gp.hud.close_dialog()
+	gp.hud.toggle_bags()
+
+
 func _casting() -> void:
 	hero.cls = "mage"
 	hero.refill()
@@ -235,6 +322,7 @@ func _casting() -> void:
 	await frames(3)
 	check(not boar.in_combat(), "boars leave you alone until hit")
 	gp.combat.select(boar)
+	gp.combat.gcd = 0.0
 	gp.combat.auto_t = 99.0  # keep the wand quiet for this check
 	check(gp.combat.use_ability(0) and not gp.combat.cast.is_empty(), "Fireball starts a cast")
 	var hp0: float = boar.hp
@@ -281,8 +369,9 @@ func _dying() -> void:
 	hero.hp = 20.0
 	await seconds(5.5)
 	var before: float = hero.hp
+	var loaves: int = hero.count_item("brightmeadow_loaf")
 	gp.combat.use_bag_item(gp.combat.first_consumable())
-	check(hero.count_item("brightmeadow_loaf") == 4 and not gp.combat.hot.is_empty(), "eating a loaf")
+	check(hero.count_item("brightmeadow_loaf") == loaves - 1 and not gp.combat.hot.is_empty(), "eating a loaf")
 	await seconds(1.0)
 	check(hero.hp > before + 10.0, "the loaf heals over time: %.0f -> %.0f" % [before, hero.hp])
 
@@ -296,9 +385,9 @@ func _windows() -> void:
 	await frames(2)
 	check(gp.hud._bags.visible and gp.hud._bag_grid.get_child_count() == hero.bag_slots, "the bags show every slot")
 	gp.hud.toggle_bags()
-	hero.accept("q7")
-	hero.abandon("q7")
-	check(hero.quest_state("q7") == "available", "abandoning puts the quest back")
+	hero.accept("greymane")
+	hero.abandon("greymane")
+	check(hero.quest_state("greymane") == "available", "abandoning puts the quest back")
 
 
 func _saving() -> void:

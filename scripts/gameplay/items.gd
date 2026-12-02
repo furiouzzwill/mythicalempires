@@ -125,6 +125,24 @@ static func score(it) -> float:
 	return float(it.get("dmg", 0)) * 3.0 + float(it.get("armor", 0)) + float(it.get("hp", 0)) * 0.3 + float(it.get("crit", 0)) * 300.0 + float(it.get("regen", 0)) * 80.0
 
 
+## What a vendor pays for one: gear by level and rarity, goods at a quarter of their price.
+## Quest items can't be sold (0).
+static func sell_price(it: Dictionary) -> int:
+	if is_gear(it):
+		return int(it.get("ilvl", 1)) * 8 * (int(it.get("rar", 0)) + 1)
+	var def := FieldsData.item(it.get("id", ""))
+	if def.get("kind", "") == "quest":
+		return 0
+	return maxi(1, int(def.get("price", 4)) / 4)
+
+
+## A vendor's listing, as an item to show: gear made from its spec, or a single stack.
+static func from_listing(cls: String, entry: Dictionary) -> Dictionary:
+	if entry.has("gear"):
+		return from_spec(cls, entry.gear)
+	return {"id": entry.get("item", ""), "count": 1}
+
+
 ## Money as "1 silver 20 copper".
 static func money(copper: int) -> String:
 	var g := copper / 10000

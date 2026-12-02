@@ -10,10 +10,12 @@ extends Node3D
 ##   --class=mage             play a class (warrior, mage, ranger) with the test hero
 ##   --at=x,z[,yaw]           start somewhere else
 ##   --tour=folder            stage a series of moments, save a screenshot of each, and quit:
-##                            farm, dialog, fight, log, bags, den, captain
+##                            farm, dialog, fight, log, bags, den, captain, dummies, shop, tavern
+##   --only=a,b               with --tour: just these moments
 
 const VALORIA := "res://scenes/valoria.tscn"
-const TOUR := ["farm", "dialog", "fight", "log", "bags", "den", "captain"]
+const TOUR := ["farm", "dialog", "fight", "log", "bags", "den", "captain", "dummies", "shop", "tavern"]
+const MAIN_PATH := ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8"]
 
 var world: Node3D
 var gameplay: Gameplay
@@ -84,6 +86,23 @@ func _view(pos: Vector3, yaw: float, dist: float, pitch: float) -> void:
 	p.cam_pitch = pitch
 
 
+## Takes and finishes quests straight away, to set up a later moment.
+func _finish(ids: Array) -> void:
+	for id in ids:
+		if Hero.quest_state(id) == "done":
+			continue
+		if Hero.quest_state(id) == "available":
+			Hero.accept(id)
+		var objs: Array = FieldsData.quest(id).get("objectives", [])
+		for i in objs.size():
+			var o: Dictionary = objs[i]
+			if o.get("type", "") == "collect":
+				Hero.add_item(o.item, maxi(0, int(o.count) - Hero.count_item(o.item)))
+			elif Hero.quests.has(id):
+				Hero.quests[id].progress[i] = int(o.count)
+		Hero.turn_in(id, 0)
+
+
 func _stage(step: String) -> void:
 	var gp := gameplay
 	var p := gp.player
@@ -142,4 +161,36 @@ func _stage(step: String) -> void:
 			Hero.turn_in("q5")
 			Hero.accept("q8")
 			_view(Vector3(-0.5, 0, 19.0), -2.54, 5.5, -0.12)
+			await _wait(1.0)
+		"dummies":
+			_finish(MAIN_PATH)
+			Hero.accept("q9")
+			for i in Hero.bag.size():
+				if Items.is_gear(Hero.bag[i]) and Hero.bag[i].name.begins_with("Oak"):
+					Hero.equip_from_bag(i)
+					break
+			var dummy: Monster = null
+			for m in get_tree().get_nodes_in_group("monsters"):
+				if m.kind == "practice_dummy" and (dummy == null or m.global_position.z < dummy.global_position.z):
+					dummy = m
+			_view(dummy.global_position + Vector3(-2.6, 0, 0.4), -1.75, 5.0, -0.18)
+			await _wait(0.5)
+			gp.combat.select(dummy)
+			Hero.res = 100.0
+			gp.combat.use_ability(0)
+			await _wait(1.3)
+			Hero.res = 100.0
+			gp.combat.use_ability(2)
+			await _wait(0.25)
+		"shop":
+			_finish(MAIN_PATH)
+			Hero.add_gear(Items.make_gear(Hero.cls, "armor", 2, 0, "", "", 1))
+			_view(Vector3(11.6, 0, 7.4), -1.62, 3.4, -0.2)
+			await _wait(0.6)
+			gp.talk_to(gp.npcs.willa)
+			gp.hud._show_shop()
+		"tavern":
+			_finish(MAIN_PATH)
+			Hero.accept("q10")
+			_view(Vector3(-32.2, 0, -18.3), 1.62, 3.4, -0.16)
 			await _wait(1.0)

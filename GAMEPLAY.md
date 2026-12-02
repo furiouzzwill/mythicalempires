@@ -24,12 +24,21 @@ folder (`progress/<name>.json`); run with `-- --fresh` to start over.
 ## What's in it
 
 - **People:** Farmer Tobin, Marta Hale (with her cookfire), Watchman Brenn, Captain Vance at
-  the south gate, and Bram Ironhand inside the smithy. "!" means they have a quest for you,
-  a gold "?" that you can hand one in, a grey "?" that one of theirs is under way.
-- **Quests 1–8 and Old Greymane** from the doc: talking, killing, collecting drops, shooing
-  sheep home with F, searching the den, handing in to someone else, and taking the shard
-  to the Captain. The tracker on the right shows progress and an arrow with the distance to
-  where you need to go. You get 50 XP the first time you walk into Valoria.
+  the south gate, Bram Ironhand in the smithy, Willa Pratt behind the counter at Valoria
+  Provisions, and Oswin Mallory behind the bar at the Gilded Lion. "!" means they have a quest
+  for you, a gold "?" that you can hand one in, a grey "?" that one of theirs is under way.
+- **Quests 1–11, Old Greymane and the Wishing Well** from the doc: talking, killing,
+  collecting drops, shooing sheep home with F, searching the den, handing in to someone else,
+  taking the shard to the Captain, trying your abilities on the practice dummies in the gate
+  yard with Bram's Oak weapon, asking Oswin about the grey cloaks, carrying Willa's crate (and
+  her 6-slot satchel) to Brenn, and cranking her ring up out of the well. The tracker on the
+  right shows progress and an arrow with the distance to where you need to go. You get 50 XP
+  the first time you walk into Valoria.
+- **Shops:** Bram (weapons and armor), Willa (loaves, potions, a linen bag) and Oswin (ale and
+  bread). Pick "Browse goods" when you talk to them; while a shop is open, clicking things in
+  your bags sells them.
+- **Not yet:** quests 12–16 need the Miller's Ruin, the Shadow Totems, Elsbeth's cage and
+  Vessa, which aren't built yet.
 - **Monsters:** 7 Grey Wolves in the East Pasture, 3 at the Greymane Den, 9 Thornback Boars
   in the Barley Fields, and Old Greymane (elite, level 3) once you take quest 5. Wolves attack
   when you come close; boars only fight back. They give up if you lead them too far or into
@@ -56,7 +65,7 @@ scripts/gameplay/
   items.gd, fields_data.gd     gear rules and loading the zone file
   combat_fx.gd                 damage numbers, bolts, arrows, rings, the level-up pillar
 scripts/ui/gameplay_hud.gd     bars, target frame, ability bar, tracker, dialogue, quest log, bags
-tests/gameplay_test.gd         end-to-end check (92 checks): godot --headless --path . -s res://tests/gameplay_test.gd
+tests/gameplay_test.gd         end-to-end check (119 checks): godot --headless --path . -s res://tests/gameplay_test.gd
 ```
 
 ## Adding content
@@ -64,17 +73,20 @@ tests/gameplay_test.gd         end-to-end check (92 checks): godot --headless --
 Everything is in `data/valorian_fields.json`:
 
 - **A quest:** add it to `quests` with a giver, an ender, `requires`, and objectives of type
-  `kill` (a monster id), `collect` (an item id) or `use` (an object kind). A quest with no
+  `kill` (a monster id), `collect` (an item id), `use` (an object kind) or `ability` (a class
+  ability on a practice dummy). A quest with no
   objectives is a "go talk to someone" quest.
 - **A person:** add them to `npcs` with `x`/`z` and who they face, or `building` plus `local`
-  for someone inside the smithy, store or tavern.
+  for someone inside the smithy, store or tavern. Add `vendor` with a `sells` list to give
+  them a shop.
 - **A monster camp:** add it to `camps`; monsters are based on a kind in `game_data.json`.
 
 ## Meshy models drop in by name
 
 - Monsters: `assets/creatures/grey-wolf/grey-wolf_v01.glb`, `assets/creatures/thornback-boar/thornback-boar_v01.glb`
   (clips named idle, walk, run, attack and die are picked up automatically)
-- People: `assets/characters/npcs/tobin_v01.glb`, `brenn_v01.glb`, `vance_v01.glb`, `bram_v01.glb`, `marta_v01.glb`
+- People: `assets/characters/npcs/tobin_v01.glb`, `brenn_v01.glb`, `vance_v01.glb`, `bram_v01.glb`,
+  `marta_v01.glb`, `willa_v01.glb`, `oswin_v01.glb`
 
 Until then they use stand-in bodies.
 

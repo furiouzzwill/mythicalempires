@@ -154,6 +154,17 @@ func _spawn_camps() -> void:
 		if after != "" and not Hero.quest_state(after) in ["active", "complete", "done"]:
 			continue
 		_camps_spawned[camp.id] = true
+		if camp.has("spots"):  # monsters that stand in set places, like the practice dummies
+			for i in camp.spots.size():
+				var sp: Array = camp.spots[i]
+				var at := Vector3(float(sp[0]), 0, float(sp[1]))
+				var m := Monster.new()
+				m.name = "%s_%d" % [camp.monster, i]
+				world.add_child(m)
+				m.setup(camp.monster, at, at, 0.0, self, ground)
+				m.rotation.y = deg_to_rad(float(sp[2]) if sp.size() > 2 else 0.0)
+				m.died.connect(_on_monster_died)
+			continue
 		var center := Vector3(float(camp.x), 0, float(camp.z))
 		var r := float(camp.get("r", 8))
 		for i in int(camp.get("n", 1)):
@@ -183,8 +194,12 @@ func monster_left(m: Monster) -> void:
 	combat.attackers.erase(m)
 
 
-func ability_used(_id: String, _tgt: Monster) -> void:
-	pass  # quest 9 (abilities on the practice dummies) hooks in here
+## An ability went off at (or hit) a monster: practice dummies count it for quest 9.
+func ability_used(id: String, tgt: Monster) -> void:
+	if tgt and is_instance_valid(tgt) and tgt.is_dummy():
+		var slot := combat.ability_ids().find(id)
+		if slot >= 0:
+			Hero.notify_ability(slot)
 
 
 func _on_monster_died(m: Monster) -> void:

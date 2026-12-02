@@ -239,6 +239,7 @@ func _resolve(id: String, tgt: Monster) -> void:
 				if m.is_alive() and _flat_dist(m) < float(A.radius) + m.radius():
 					var roll := _roll(float(A.coef), true)
 					_deal(m, roll[0], roll[1], {"root": float(A.root)} if A.has("root") else {})
+					gameplay.ability_used(id, m)
 			CombatFx.ring(world, player.global_position, float(A.radius), col)
 			if id == "whirlwind":
 				_swing(col, 2.2)
@@ -257,6 +258,7 @@ func _resolve(id: String, tgt: Monster) -> void:
 					if m.is_alive() and d.length() < float(A.radius) + m.radius():
 						var roll := _roll(float(A.coef), true)
 						_deal(m, roll[0], roll[1])
+						gameplay.ability_used(id, m)
 				CombatFx.ring(world, center, float(A.radius), col))
 		"last_stand":
 			var heal: float = float(s.max_hp) * float(A.heal)
@@ -346,6 +348,14 @@ func use_bag_item(index: int) -> void:
 			potion_cd = float(def.get("cooldown", 60))
 			Hero.remove_item(it.id, 1)
 			CombatFx.float_text(gameplay.world, player.global_position + Vector3(0, 2.4, 0), "+%d" % roundi(heal), CombatFx.HEAL, true)
+		"bag":
+			if Hero.bag_slots >= 32:
+				_fail("Your bags can't get any bigger")
+				return
+			Hero.remove_item(it.id, 1)
+			Hero.bag_slots = mini(32, Hero.bag_slots + int(def.get("slots", 4)))
+			Hero.bag_changed.emit()
+			Hero.message.emit("Your bags hold %d now" % Hero.bag_slots, Color("#1eff00"))
 		"quest":
 			_fail("That's for a quest")
 

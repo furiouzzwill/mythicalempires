@@ -90,6 +90,11 @@ func is_elite() -> bool:
 	return bool(def.get("elite", false))
 
 
+## Practice dummies: they take hits, show the numbers, and never fight back or fall.
+func is_dummy() -> bool:
+	return bool(def.get("dummy", false))
+
+
 func is_alive() -> bool:
 	return state != DEAD
 
@@ -112,7 +117,7 @@ func damage() -> float:
 
 ## Where to aim bolts and arrows.
 func aim_point() -> Vector3:
-	return global_position + Vector3(0, 0.7 * size(), 0)
+	return global_position + Vector3(0, float(def.get("aim", 0.7)) * size(), 0)
 
 
 # ---------------------------------------------------------------- body
@@ -151,7 +156,7 @@ func _build_plate() -> void:
 	_plate.outline_size = 9
 	_plate.outline_modulate = Color(0, 0, 0, 0.8)
 	_plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_plate.position.y = 1.55 * size() + 0.25
+	_plate.position.y = float(def.get("height", 1.55)) * size() + 0.25
 	_plate.visible = false
 	add_child(_plate)
 	_refresh_plate()
@@ -171,6 +176,10 @@ func set_targeted(on: bool) -> void:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
+	if is_dummy():
+		_hit_flash = maxf(0.0, _hit_flash - delta)
+		_body.rotation.x = sin(_hit_flash * 18.0) * _hit_flash * 0.5
+		return
 	if state == DEAD:
 		_respawn_t -= delta
 		if _respawn_t <= 0.0:
@@ -266,7 +275,7 @@ func _face(dir: Vector3, delta: float, rate: float) -> void:
 
 ## Starts fighting the hero (seeing them, or being hit).
 func engage() -> void:
-	if state == DEAD or state == RETURN:
+	if state == DEAD or state == RETURN or is_dummy():
 		return
 	if state != CHASE:
 		state = CHASE
@@ -302,6 +311,10 @@ func take_damage(amount: float, crit: bool, ctl: Dictionary = {}) -> void:
 		return
 	if state == RETURN:
 		CombatFx.float_text(get_parent(), aim_point() + Vector3(0, 0.8, 0), "Evade", CombatFx.MISS)
+		return
+	if is_dummy():
+		_hit_flash = 0.45
+		CombatFx.float_text(get_parent(), aim_point() + Vector3(0, 1.0, 0), str(roundi(amount)), CombatFx.CRIT if crit else CombatFx.DAMAGE, crit)
 		return
 	hp -= amount
 	_hit_flash = 0.15

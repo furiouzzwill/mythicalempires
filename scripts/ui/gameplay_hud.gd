@@ -40,6 +40,7 @@ var _dlg_body: VBoxContainer
 var _dlg_buttons: HBoxContainer
 var _dlg_npc: Npc
 var _dlg_choice := -1
+var _shop_open := false
 
 var _log: PanelContainer
 var _log_list: VBoxContainer
@@ -404,7 +405,7 @@ func _build_error() -> void:
 	_error = UIKit.label("", 22, Color("#ff6b5a"), UIKit.display(700))
 	_error.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_error.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_error.offset_top = 300
+	_error.offset_top = 345
 	_error.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_outline(_error)
 	_error.modulate.a = 0.0
@@ -426,7 +427,7 @@ func _build_banner() -> void:
 	_banner = VBoxContainer.new()
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_banner.offset_top = 215
+	_banner.offset_top = 262
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner_title = UIKit.label("", 38, UIKit.GOLD, UIKit.display(800))
 	_banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -559,7 +560,7 @@ func open_dialog(npc: Npc) -> void:
 	var opts := Hero.quest_options(npc.id)
 	var useful := opts.filter(func(o) -> bool: return o.kind != "waiting")
 	_dialog.visible = true
-	if useful.size() == 1 and opts.size() == 1:
+	if useful.size() == 1 and opts.size() == 1 and not npc.def.has("vendor"):
 		_show_quest(useful[0].id, useful[0].kind)
 	else:
 		_show_menu()
@@ -568,9 +569,11 @@ func open_dialog(npc: Npc) -> void:
 func close_dialog() -> void:
 	_dialog.visible = false
 	_dlg_npc = null
+	_shop_open = false
 
 
 func _clear_dialog() -> void:
+	_shop_open = false
 	for c in _dlg_body.get_children():
 		c.queue_free()
 	for c in _dlg_buttons.get_children():
@@ -594,7 +597,48 @@ func _show_menu() -> void:
 		var kind: String = o.kind
 		b.pressed.connect(func() -> void: _show_quest(id, kind))
 		_dlg_body.add_child(b)
+	if npc.def.has("vendor"):
+		var shop := Button.new()
+		shop.focus_mode = Control.FOCUS_NONE
+		shop.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		shop.text = "  $   Browse goods"
+		shop.add_theme_color_override("font_color", Color("#ffd76a"))
+		shop.custom_minimum_size = Vector2(0, 44)
+		shop.pressed.connect(_show_shop)
+		_dlg_body.add_child(shop)
 	_dlg_buttons.add_child(_button("Goodbye", close_dialog))
+
+
+## A vendor's goods. While it's open, clicking things in your bags sells them.
+func _show_shop() -> void:
+	_clear_dialog()
+	var v: Dictionary = _dlg_npc.def.get("vendor", {})
+	_dlg_body.add_child(UIKit.label(v.get("title", "Goods"), 24, Color("#ffd76a"), UIKit.display(700)))
+	for entry in v.get("sells", []):
+		var it := Items.from_listing(Hero.cls, entry)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		var lbl := UIKit.label(Items.name_of(it), 18, Items.color_of(it))
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.tooltip_text = Items.describe(it)
+		lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+		row.add_child(lbl)
+		row.add_child(UIKit.label(Items.money(int(entry.get("price", 0))), 16, Color("#ffd76a")))
+		var b := _button("Buy", func() -> void: Hero.buy(entry))
+		b.custom_minimum_size = Vector2(90, 38)
+		row.add_child(b)
+		_dlg_body.add_child(row)
+	_dlg_body.add_child(UIKit.para("Click things in your bags to sell them. Quest items can't be sold.", 15, UIKit.FAINT))
+	_dlg_buttons.add_child(_button("Back", _show_menu))
+	_shop_open = true
+	if not _bags.visible:
+		toggle_bags()
+	else:
+		_fill_bags()
+
+
+func is_shop_open() -> bool:
+	return _shop_open and _dialog.visible
 
 
 func _show_quest(id: String, kind: String) -> void:
@@ -885,12 +929,22 @@ func _fill_bags() -> void:
 			cell.border = Items.color_of(it) if Items.is_gear(it) else Color(UIKit.GOLD_DIM, 0.7)
 			cell.count = int(it.get("count", 1)) if not Items.is_gear(it) else 1
 			cell.tooltip_text = Items.describe(it)
-			cell.pressed.connect(func(idx: int) -> void: gp.combat.use_bag_item(idx))
+			cell.pressed.connect(_on_bag_click)
+			if is_shop_open():
+				var sp := Items.sell_price(it)
+				cell.tooltip_text += "\n" + ("Sells for " + Items.money(sp) if sp > 0 else "Can't be sold")
 			cell.right_pressed.connect(func(idx: int) -> void: Hero.destroy(idx))
 		else:
 			cell.empty = true
 		_bag_grid.add_child(cell)
 	_bag_money.text = Items.money(Hero.copper)
+
+
+func _on_bag_click(idx: int) -> void:
+	if is_shop_open():
+		Hero.sell(idx)
+	else:
+		gp.combat.use_bag_item(idx)
 
 
 # ---------------------------------------------------------------- death
@@ -1136,6 +1190,9 @@ class Slot:
 			var fs := 12 if small else 13
 			var words := title.split(" ")
 			var lines := [title] if words.size() < 2 else [words[0], " ".join(words.slice(1))]
+			for ln in lines:  # shrink long names until they fit the square
+				while fs > 9 and font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > inner.size.x - 4:
+					fs -= 1
 			var y := inner.end.y - 6 - (lines.size() - 1) * (fs + 1)
 			for ln in lines:
 				var w := font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

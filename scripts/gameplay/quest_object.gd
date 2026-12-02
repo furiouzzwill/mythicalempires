@@ -24,6 +24,8 @@ func setup(object_id: String, gp: Gameplay) -> void:
 			_body = CreatureBody.build("sheep", Color.WHITE)
 		"shard":
 			_body = _shard()
+		"well":
+			_body = _glint()
 		_:
 			_body = Node3D.new()
 	add_child(_body)
@@ -57,11 +59,31 @@ func _shard() -> Node3D:
 	return root
 
 
+## A small golden twinkle that marks something to use (the ring down the well).
+func _glint() -> Node3D:
+	var root := Node3D.new()
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.07
+	sm.height = 0.14
+	mi.mesh = sm
+	mi.material_override = CombatFx.glow_mat(Color("#ffe08a"), 4.0)
+	mi.position.y = 1.0
+	root.add_child(mi)
+	_light = OmniLight3D.new()
+	_light.light_color = Color("#ffd870")
+	_light.light_energy = 1.2
+	_light.omni_range = 2.5
+	_light.position.y = 1.0
+	root.add_child(_light)
+	return root
+
+
 func _wanted() -> bool:
 	match def.get("kind", ""):
 		"sheep":
 			return Hero.wants_use("sheep")
-		"shard":
+		"shard", "well":
 			return Hero.wants_item(def.get("item", ""))
 	return false
 
@@ -115,6 +137,8 @@ func interact_label() -> String:
 			return "Shoo the sheep home"
 		"shard":
 			return "Take the strange crystal"
+		"well":
+			return "Crank up the bucket"
 	return "Use"
 
 
@@ -126,10 +150,13 @@ func interact() -> void:
 			_gone = true
 			Hero.notify_use("sheep")
 			_run_home()
-		"shard":
+		"shard", "well":
 			if Hero.add_item(def.get("item", ""), 1) > 0:
 				_gone = true
-				CombatFx.burst(get_parent(), global_position + Vector3(0, 0.4, 0), Color("#c070ff"), 16, 1.6)
+				var col := Color("#c070ff") if def.kind == "shard" else Color("#ffe08a")
+				CombatFx.burst(get_parent(), global_position + Vector3(0, 0.6, 0), col, 16, 1.6)
+				if def.kind == "well":
+					CombatFx.float_text(get_parent(), global_position + Vector3(0, 1.6, 0), "A ring!", Color("#ffe08a"))
 				_refresh()
 
 
