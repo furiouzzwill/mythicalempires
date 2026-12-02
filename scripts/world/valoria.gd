@@ -218,7 +218,8 @@ func _ground_material() -> ShaderMaterial:
 func _road_material(name: String, tint: Color = Color.WHITE) -> StandardMaterial3D:
 	var m: StandardMaterial3D = MaterialLibrary.get_material(name).duplicate()
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.albedo_color = tint
+	if tint != Color.WHITE:  # otherwise keep the material's own tint
+		m.albedo_color = tint
 	return m
 
 
@@ -239,7 +240,7 @@ func _build_roads() -> void:
 	add_child(terrain.ribbon(_line(0, -82, 0, 33), 16.5, cobble, 0.04))       # main street
 	add_child(terrain.ribbon(_line(-24, -15, 24, -15, 4.0), 30.0, cobble, 0.05))  # town square
 	for s in [-1.0, 1.0]:
-		add_child(terrain.ribbon(_line(s * 27.5, -78, s * 27.5, 29), 5.0, cobble, 0.04))   # back lanes
+		add_child(terrain.ribbon(_line(s * 27.5, -78, s * 27.5, 29), 5.0, dirt, 0.04))     # back lanes: packed dirt, quieter than the main street
 		add_child(terrain.ribbon(_line(s * 52.0, -78, s * 52.0, 29), 7.0, dirt, 0.03))    # lanes by the wall
 	for z in [16.0, -46.0]:  # cross streets
 		add_child(terrain.ribbon(_line(-52, z, 52, z), 4.0, cobble, 0.035))

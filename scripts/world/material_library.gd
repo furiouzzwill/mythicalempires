@@ -13,7 +13,9 @@ const DEFS := {
 	"stone_white": {"tex": "stone_white", "tile": 2.4},
 	"stone_grey": {"tex": "stone_grey", "tile": 2.4, "tint": Color(0.78, 0.78, 0.78)},
 	"rock": {"tex": "rock", "tile": 3.0},
-	"cobblestone": {"tex": "cobblestone_street", "tile": 2.8},
+	# Smaller, softer and a little less bright than the picture, so the streets read as stone
+	# without competing with the buildings. "bump" scales how deep the normal map reads.
+	"cobblestone": {"tex": "cobblestone_street", "tile": 2.0, "tint": Color(0.8, 0.776, 0.744), "bump": 0.55},
 	"plaster": {"tex": "plaster", "tile": 3.0},
 	"plaster_in": {"tex": "plaster", "tile": 3.0, "tint": Color(0.8, 0.73, 0.62)},
 	"timber": {"tex": "timber", "tile": 1.6},
@@ -76,6 +78,7 @@ static func get_material(name: String) -> Material:
 		m.albedo_texture = load(TEX % [tex, "albedo"])
 		m.normal_enabled = true
 		m.normal_texture = load(TEX % [tex, "normal"])
+		m.normal_scale = d.get("bump", 1.0)
 		if not d.get("uv", false):
 			m.uv1_triplanar = true
 			m.uv1_world_triplanar = true
