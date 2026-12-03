@@ -761,6 +761,9 @@ func _enter_world() -> void:
 		_show_toast("%s isn't built yet, so %s starts in Valoria for now." % [r.get("city", ""), n])
 		await get_tree().create_timer(1.6).timeout
 	if entering_world:
+		# progress carries on for a returning name and class; a new hero starts at the farm
+		Hero.begin(hero)
+		GameState.spawn = Hero.spawn_point()
 		get_tree().change_scene_to_file(WORLD_SCENE)
 
 

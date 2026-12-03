@@ -1,0 +1,405 @@
+extends SceneTree
+## End-to-end check of the gameplay layer in Valoria: people and their quests, monsters,
+## fighting, loot, levels, dying, the HUD windows and saving.
+##   godot --headless --path . -s res://tests/gameplay_test.gd
+
+var fails := 0
+var checks := 0
+var gp
+var hero: Node
+var scene: Node
+
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		fails += 1
+		print("FAIL ", what)
+
+
+func frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func seconds(s: float) -> void:
+	await create_timer(s).timeout
+
+
+func _initialize() -> void:
+	hero = root.get_node("Hero")
+	var gs := root.get_node("GameState")
+	gs.character = {"name": "Testa", "side": "good", "race": "valoria", "sex": "female", "class": "warrior", "level": 1, "city": "Valoria"}
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://progress/testa.json"))
+	scene = load("res://scenes/valoria_gameplay.tscn").instantiate()
+	root.add_child(scene)
+	await frames(3)
+	gp = scene.gameplay
+	await _people()
+	await _first_quests()
+	await _fighting()
+	await _farm_quests()
+	await _den_and_city()
+	await _city()
+	await _casting()
+	await _dying()
+	await _windows()
+	await _saving()
+	check(checks > 80, "the whole run happened")
+	print("RESULT: %s (%d checks)" % ["PASS" if fails == 0 else "%d FAILED" % fails, checks])
+	quit(fails)
+
+
+func _people() -> void:
+	for id in ["tobin", "marta", "brenn", "vance", "bram"]:
+		check(gp.npcs.has(id), "person placed: " + id)
+	check(hero.level == 1 and hero.equip.weapon != null and hero.equip.armor == null, "fresh hero: level 1, a worn weapon, plain clothes")
+	check(hero.equip.weapon.name == "Worn Sword", "warrior starts with a Worn Sword: %s" % hero.equip.weapon.name)
+	check(hero.marker_for("tobin") == "!", "Tobin has a quest at the start")
+	check(hero.marker_for("brenn") == "", "Brenn has nothing yet")
+	var p: Vector3 = gp.player.global_position
+	check(Vector2(p.x, p.z).distance_to(Vector2(31.5, 112.5)) < 2.0, "the hero starts at Brightmeadow Farm: %s" % p)
+	var bram: Vector3 = gp.npcs.bram.global_position
+	check(bram.x < -9.0 and bram.x > -16.5 and bram.z > 18.0 and bram.z < 27.0, "Bram stands inside the smithy: %s" % bram)
+	var monsters := root.get_tree().get_nodes_in_group("monsters")
+	check(monsters.size() == 21, "wolves, boars and two practice dummies (Old Greymane waits for quest 5): %d" % monsters.size())
+	for id in ["willa", "oswin"]:
+		check(gp.npcs.has(id), "person placed: " + id)
+
+
+func _first_quests() -> void:
+	# walk up to Tobin and press F
+	gp.move_player({"pos": gp.npcs.tobin.global_position + Vector3(-2.0, 0, 0), "yaw": 0.0})
+	await frames(3)
+	await process_frame
+	await process_frame
+	gp.valoria.interactor.use()
+	await frames(2)
+	check(gp.hud.is_dialog_open(), "F on Tobin opens the dialogue")
+	gp.hud._accept("q1")
+	check(hero.quest_state("q1") == "complete", "quest 1 taken and ready for Brenn")
+	check(not gp.hud.is_dialog_open(), "the dialogue closes when Tobin has nothing more")
+	await frames(1)
+	check(gp.npcs.brenn._marker.visible and gp.npcs.brenn._marker.text == "?", "Brenn shows a gold ?")
+	gp.hud.open_dialog(gp.npcs.brenn)
+	gp.hud._complete("q1")
+	check(hero.quest_state("q1") == "done", "quest 1 handed in")
+	check(hero.xp == 55, "50 XP plus the Valorian 10%%: %d" % hero.xp)
+	check(gp.hud.is_dialog_open() and hero.quest_state("q2") == "available", "Brenn goes straight on to quest 2")
+	gp.hud._accept("q2")
+	for q in ["q3", "q4"]:
+		check(hero.quest_state(q) == "available", q + " opens after quest 1")
+	check(hero.accept("q4"), "Marta's pelts quest")
+	check(hero.quest_state("q6") == "unavailable", "quest 6 waits")
+	check(gp.hud._tracker_rows.size() == 2, "the tracker lists two quests: %d" % gp.hud._tracker_rows.size())
+
+
+func _nearest(kind: String):
+	var best = null
+	for m in root.get_tree().get_nodes_in_group("monsters"):
+		if m.kind == kind and m.is_alive() and not m.is_evading() and (best == null or m.global_position.distance_to(gp.player.global_position) < best.global_position.distance_to(gp.player.global_position)):
+			best = m
+	return best
+
+
+func _fighting() -> void:
+	gp.move_player({"pos": Vector3(80, 0, 106), "yaw": -1.57})
+	await frames(5)
+	var wolf = _nearest("grey_wolf")
+	check(wolf != null and wolf.level >= 1 and wolf.level <= 2, "a level 1-2 wolf in the pasture")
+	var hp0: float = wolf.max_hp
+	wolf.global_position = gp.player.global_position + Vector3(2.0, 0, 0)
+	await frames(10)
+	check(wolf.in_combat(), "a wolf that close attacks on its own")
+	check(gp.combat.in_combat(), "the hero is in combat")
+	gp.combat.select(wolf)
+	var xp0: int = hero.xp
+	var copper0: int = hero.copper
+	Engine.time_scale = 4.0
+	var t := 0.0
+	while wolf.is_alive() and t < 40.0:
+		await physics_frame
+		t += 1.0 / 60.0 * Engine.time_scale
+		if hero.res >= 25.0 and gp.combat.gcd <= 0.0:
+			gp.combat.use_ability(0)  # Heroic Strike
+	Engine.time_scale = 1.0
+	await frames(2)
+	check(not wolf.is_alive(), "auto-attack and Heroic Strike kill the wolf (%.0f hp) in %.1f s" % [hp0, t])
+	check(hero.hp < hero.stats().max_hp, "the wolf bit back")
+	check(hero.xp > xp0, "experience for the kill: +%d" % (hero.xp - xp0))
+	check(hero.copper > copper0, "copper from the kill")
+	check(hero.progress("q2")[0] == 1, "quest 2 counts the wolf")
+	check(gp.combat.target != wolf, "the dead wolf is no longer the target")
+	# the rest of the pack, quickly
+	for i in 5:
+		var w = _nearest("grey_wolf")
+		w.take_damage(9999.0, false)
+		await frames(1)
+	check(hero.quest_state("q2") == "complete", "six wolves: quest 2 complete")
+	# Tab picks the nearest living wolf
+	gp.combat.tab_target()
+	check(gp.combat.target != null and gp.combat.target.kind == "grey_wolf", "Tab targets a wolf")
+	gp.combat.clear_target()
+	# leash: lead one too far and it goes home
+	var w2 = _nearest("grey_wolf")
+	w2.engage()
+	gp.move_player({"pos": Vector3(w2.home.x - 60.0, 0, w2.home.z), "yaw": 0.0})
+	w2.global_position = gp.player.global_position + Vector3(6, 0, 0)
+	await frames(3)
+	check(w2.is_evading(), "a wolf led too far from home gives up")
+	await seconds(1.0)
+	check(w2.hp == w2.max_hp or w2.is_evading(), "and heals on the way home")
+
+
+func _farm_quests() -> void:
+	gp.move_player({"pos": Vector3(60, 0, 112), "yaw": 0.0})
+	await frames(5)
+	gp.hud.open_dialog(gp.npcs.brenn)
+	gp.hud._complete("q2")
+	check(hero.quest_state("q2") == "done", "quest 2 handed in")
+	check(hero.count_item("brightmeadow_loaf") == 5, "five Brightmeadow Loaves")
+	check(hero.level == 2, "level 2 after quest 2: level %d, %d xp" % [hero.level, hero.xp])
+	# the sheep
+	hero.accept("q3")
+	await frames(2)
+	var sheep := []
+	for id in gp.objects:
+		if gp.objects[id].def.kind == "sheep":
+			sheep.append(gp.objects[id])
+	check(sheep.size() == 4 and sheep.all(func(s) -> bool: return s.visible and s.is_in_group("interactable")), "four sheep to find")
+	for s in sheep:
+		s.interact()
+	await frames(2)
+	check(hero.quest_state("q3") == "complete", "four sheep home")
+	check(not sheep[0].is_in_group("interactable"), "a sheep sent home can't be used again")
+	gp.hud.open_dialog(gp.npcs.tobin)
+	gp.hud._complete("q3")
+	check(hero.quest_state("q3") == "done", "quest 3 handed in")
+	check(hero.quest_state("q6") == "available", "Tobin's boar quest opens at level 2 after the sheep")
+	# the pelts and a choice of armor (some may have dropped in the fight already)
+	hero.add_item("wolf_pelt", 5)
+	var pelts: int = hero.count_item("wolf_pelt")
+	check(hero.quest_state("q4") == "complete", "five pelts complete quest 4")
+	check(not hero.turn_in("q4"), "can't hand in quest 4 without picking a reward")
+	check(hero.turn_in("q4", 1), "picking the Hawk armor")
+	check(hero.count_item("wolf_pelt") == pelts - 5, "Marta takes five pelts")
+	var idx := -1
+	for i in hero.bag.size():
+		if hero.bag[i].has("slot") and hero.bag[i].slot == "armor":
+			idx = i
+	check(idx >= 0 and hero.bag[idx].name == "Worn Mail of the Hawk" and hero.bag[idx].rar == 1, "Worn Mail of the Hawk in the bag")
+	var armor0: float = hero.stats().armor
+	gp.combat.use_bag_item(idx)
+	check(hero.equip.armor != null and hero.stats().armor > armor0, "clicking it in the bags puts it on")
+
+
+func _den_and_city() -> void:
+	gp.hud.open_dialog(gp.npcs.brenn)
+	check(hero.quest_state("q5") == "available", "Brenn's den quest")
+	gp.hud._accept("q5")
+	await frames(2)
+	var gm := root.get_tree().get_nodes_in_group("monsters").filter(func(m) -> bool: return m.kind == "old_greymane")
+	check(gm.size() == 1 and gm[0].is_elite() and gm[0].level == 3, "Old Greymane prowls once quest 5 is taken")
+	var shard = gp.objects.den_shard
+	check(shard.visible and shard.is_in_group("interactable"), "the shard glows in the den")
+	shard.interact()
+	await frames(1)
+	check(hero.count_item("violet_shard") == 1 and hero.quest_state("q5") == "complete", "the shard taken: quest 5 complete")
+	check(not shard.visible, "the shard is gone from the den")
+	hero.turn_in("q5")
+	check(hero.count_item("violet_shard") == 0, "Brenn keeps the shard for now")
+	for q in ["q7", "q8", "greymane"]:
+		check(hero.quest_state(q) == "available", q + " opens after the den")
+	hero.accept("q8")
+	check(hero.count_item("violet_shard") == 1 and hero.quest_state("q8") == "complete", "Brenn hands over the shard for the Captain")
+	check(hero.marker_for("vance") == "?", "Captain Vance waits with a ?")
+	# into the city: discovering Valoria
+	var xp0: int = hero.xp
+	var lv0: int = hero.level
+	gp.move_player({"pos": Vector3(0, 0, 20), "yaw": 0.0})
+	await seconds(0.7)
+	check(hero.explored.has("valoria") and (hero.xp > xp0 or hero.level > lv0), "50 XP for finding Valoria")
+	hero.turn_in("q8")
+	check(hero.quest_state("q8") == "done" and hero.count_item("violet_shard") == 0, "the shard delivered to Vance")
+	# monsters don't follow you into the city
+	var w = _nearest("grey_wolf")
+	w.engage()
+	await frames(2)
+	check(w.is_evading(), "a wolf gives up at the city walls")
+
+
+func _city() -> void:
+	# quest 7: tusks to Bram, then quest 9 at the dummies
+	hero.accept("q7")
+	hero.add_item("thornback_tusk", 6)
+	check(hero.quest_state("q7") == "complete", "six tusks")
+	gp.hud.open_dialog(gp.npcs.bram)
+	gp.hud._complete("q7")
+	check(hero.quest_state("q7") == "done", "Bram takes the tusks")
+	check(hero.quest_state("q9") == "available", "Bram's dummy quest opens")
+	gp.hud._accept("q9")
+	var oak := -1
+	for i in hero.bag.size():
+		if hero.bag[i].has("slot") and hero.bag[i].name.begins_with("Oak Sword"):
+			oak = i
+	check(oak >= 0, "Bram hands over an Oak Sword")
+	gp.combat.use_bag_item(oak)
+	check(hero.equip.weapon.name.begins_with("Oak Sword"), "and it goes on")
+	var dummy = null
+	for m in root.get_tree().get_nodes_in_group("monsters"):
+		if m.kind == "practice_dummy":
+			dummy = m
+	check(dummy != null, "a practice dummy in the gate yard")
+	gp.move_player({"pos": dummy.global_position + Vector3(-9.0, 0, 0), "yaw": 0.0})
+	await frames(3)
+	gp.combat.select(dummy)
+	hero.res = 100.0
+	check(gp.combat.use_ability(1), "Charge at the dummy")
+	await seconds(1.2)
+	hero.res = 100.0
+	gp.combat.gcd = 0.0
+	check(gp.combat.use_ability(0), "Heroic Strike on the dummy")
+	gp.combat.gcd = 0.0
+	hero.res = 100.0
+	check(gp.combat.use_ability(2), "Whirlwind by the dummy")
+	await frames(2)
+	check(hero.quest_state("q9") == "complete", "three abilities on the dummies: quest 9 complete %s" % [hero.progress("q9")])
+	check(dummy.is_alive() and dummy.hp == dummy.max_hp, "dummies never fall")
+	check(not gp.combat.in_combat(), "dummies don't fight back")
+	hero.turn_in("q9")
+	# quest 10: the Captain sends you to Oswin
+	check(hero.quest_state("q10") == "available" and hero.marker_for("vance") == "!", "the Captain has more for you")
+	hero.accept("q10")
+	check(hero.marker_for("oswin") == "?", "Oswin waits with a ?")
+	var ale0: int = hero.count_item("gilded_lion_ale")
+	hero.turn_in("q10")
+	check(hero.count_item("gilded_lion_ale") == ale0 + 1, "an ale from Oswin")
+	# Willa: the satchel and the supplies, and the ring in the well
+	var slots0: int = hero.bag_slots
+	check(hero.accept("q11"), "Willa's supplies")
+	check(hero.bag_slots == slots0 + 6 and hero.count_item("watch_supplies") == 1, "a 6-slot satchel and the crate")
+	hero.abandon("q11")
+	hero.accept("q11")
+	check(hero.bag_slots == slots0 + 6, "the satchel only once")
+	hero.accept("wishing_well")
+	await frames(2)
+	var well = gp.objects.wishing_well
+	check(well.visible and well.is_in_group("interactable"), "something glints in the well")
+	well.interact()
+	check(hero.quest_state("wishing_well") == "complete", "Willa's ring found")
+	var pots: int = hero.count_item("minor_healing_potion")
+	hero.turn_in("wishing_well")
+	check(hero.count_item("minor_healing_potion") == pots + 3, "three potions from Willa")
+	hero.turn_in("q11")
+	check(hero.quest_state("q11") == "done" and hero.count_item("watch_supplies") == 0, "the crate goes to Brenn")
+	# buying and selling
+	hero.add_copper(100)
+	var c0: int = hero.copper
+	gp.hud.open_dialog(gp.npcs.willa)
+	gp.hud._show_shop()
+	check(gp.hud.is_shop_open() and gp.hud._bags.visible, "Willa's shop opens with the bags")
+	var loaves: int = hero.count_item("brightmeadow_loaf")
+	check(hero.buy(gp.npcs.willa.def.vendor.sells[0]) and hero.copper == c0 - 5 and hero.count_item("brightmeadow_loaf") == loaves + 1, "buying a loaf for 5 copper")
+	var g := -1
+	for i in hero.bag.size():
+		if hero.bag[i].has("slot"):
+			g = i
+	var c1: int = hero.copper
+	if g >= 0:
+		gp.hud._on_bag_click(g)
+		check(hero.copper > c1, "clicking gear in the bags sells it while the shop is open")
+	gp.hud.close_dialog()
+	gp.hud.toggle_bags()
+
+
+func _casting() -> void:
+	hero.cls = "mage"
+	hero.refill()
+	gp.move_player({"pos": Vector3(-50, 0, 120), "yaw": 1.57})
+	await frames(3)
+	var boar = _nearest("thornback_boar")
+	boar.global_position = gp.player.global_position + Vector3(-12.0, 0, 0)
+	await frames(3)
+	check(not boar.in_combat(), "boars leave you alone until hit")
+	gp.combat.select(boar)
+	gp.combat.gcd = 0.0
+	gp.combat.auto_t = 99.0  # keep the wand quiet for this check
+	check(gp.combat.use_ability(0) and not gp.combat.cast.is_empty(), "Fireball starts a cast")
+	var hp0: float = boar.hp
+	await seconds(1.9)
+	check(gp.combat.cast.is_empty(), "the cast finishes")
+	await seconds(0.8)
+	check(boar.hp < hp0 or not boar.is_alive(), "the fireball lands: %.0f -> %.0f" % [hp0, boar.hp])
+	check(boar.in_combat() or not boar.is_alive(), "a boar that's hit fights back")
+	check(gp.combat.use_ability(1), "Ice Lance is instant")
+	await seconds(0.6)
+	check(boar._slow > 0.0 or not boar.is_alive(), "Ice Lance slows")
+	gp.combat.gcd = 0.0
+	check(gp.combat.use_ability(2), "Frost Nova")
+	check(gp.combat.cds.get("frost_nova", 0.0) > 0.0, "Frost Nova goes on cooldown")
+	check(not gp.combat.use_ability(3), "Blink waits for level 5")
+	boar.take_damage(9999.0, false)
+	hero.cls = "warrior"
+	hero.refill()
+	gp.combat.clear_target()
+
+
+func _dying() -> void:
+	var w = _nearest("grey_wolf")
+	gp.move_player({"pos": w.global_position + Vector3(1.5, 0, 0), "yaw": 0.0})
+	hero.hp = 1.0
+	w.engage()
+	var t := 0.0
+	while hero.alive and t < 6.0:
+		await physics_frame
+		t += 1.0 / 60.0
+	check(not hero.alive, "the hero can die")
+	check(gp.hud._death.visible, "the death screen shows")
+	await seconds(0.3)
+	check(w.is_evading() or not w.in_combat(), "monsters leave a dead hero")
+	check(not gp.combat.can_release(), "a short wait before coming back")
+	gp.combat.dead_t = 10.0
+	gp.combat.release()
+	await frames(2)
+	check(hero.alive and hero.hp == hero.stats().max_hp, "back with full health")
+	var p: Vector3 = gp.player.global_position
+	check(Vector2(p.x, p.z).distance_to(Vector2(31.5, 112.5)) < 2.0, "back at Brightmeadow Farm")
+	check(not gp.hud._death.visible, "the death screen closes")
+	# food
+	hero.hp = 20.0
+	await seconds(5.5)
+	var before: float = hero.hp
+	var loaves: int = hero.count_item("brightmeadow_loaf")
+	gp.combat.use_bag_item(gp.combat.first_consumable())
+	check(hero.count_item("brightmeadow_loaf") == loaves - 1 and not gp.combat.hot.is_empty(), "eating a loaf")
+	await seconds(1.0)
+	check(hero.hp > before + 10.0, "the loaf heals over time: %.0f -> %.0f" % [before, hero.hp])
+
+
+func _windows() -> void:
+	gp.hud.toggle_quest_log()
+	await frames(2)
+	check(gp.hud._log.visible and gp.hud._log_list.get_child_count() > 0, "the quest log opens with quests in it")
+	gp.hud.toggle_quest_log()
+	gp.hud.toggle_bags()
+	await frames(2)
+	check(gp.hud._bags.visible and gp.hud._bag_grid.get_child_count() == hero.bag_slots, "the bags show every slot")
+	gp.hud.toggle_bags()
+	hero.accept("greymane")
+	hero.abandon("greymane")
+	check(hero.quest_state("greymane") == "available", "abandoning puts the quest back")
+
+
+func _saving() -> void:
+	gp.save_now()
+	var lv: int = hero.level
+	var xp: int = hero.xp
+	var done: Array = hero.quests.keys().filter(func(k) -> bool: return hero.quests[k].state == "done")
+	var armor: String = hero.equip.armor.name
+	hero.level = 1
+	hero.quests = {}
+	hero.begin(root.get_node("GameState").current(), false)
+	check(hero.level == lv and hero.xp == xp, "level and XP come back from the save")
+	check(done.all(func(k) -> bool: return hero.quest_state(k) == "done"), "finished quests come back")
+	check(hero.equip.armor != null and hero.equip.armor.name == armor, "worn gear comes back")
+	check(hero.saved_spot.has("pos"), "the spot is saved")

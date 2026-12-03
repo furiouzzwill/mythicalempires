@@ -6,7 +6,8 @@ your side and fight the other.
 
 This repo is a **Godot 4.7** project. Built so far: the character creator, and the first
 playable area, **Valoria** (the Valorian home city, its fields and the royal road up to the
-castle) with third-person WASD movement.
+castle) with third-person WASD movement, plus its first quests, monsters and fighting (see
+[GAMEPLAY.md](GAMEPLAY.md)).
 
 ## Open it
 
@@ -14,13 +15,16 @@ castle) with third-person WASD movement.
 2. Clone this repo, then open Godot, choose **Import**, and pick `project.godot` here.
 3. Press **F5** (Run Project).
 
-Make a character and press **Enter**: you walk into Valoria. (Every race starts in Valoria
-until its own city is built.) To jump straight into the world, open `scenes/valoria.tscn`
+Make a character and press **Enter**: a new hero starts at Brightmeadow Farm outside Valoria,
+next to Farmer Tobin and his first quest; a returning one comes back where they left off.
+(Every race starts in Valoria until its own city is built.) To jump straight into the world, open `scenes/valoria.tscn`
 and press **F6** (Run Current Scene).
 
 **Controls in the world:** WASD move (relative to the camera) · Shift walk · Space jump ·
 Q/E or the arrow keys turn · right- or left-drag orbits the camera · mouse wheel zooms ·
 H hides the controls card · Esc opens the menu (Resume, Character Select, Quit).
+Fighting and quests: Tab or click to target · 1-4 abilities · 5 eat · F talk to people ·
+L quest log · B gear and bags (more in [GAMEPLAY.md](GAMEPLAY.md)).
 
 **Buildings you can walk into:** Ironhand Smithy (left, just inside the south gate),
 Valoria Provisions (the general store across the street) and The Gilded Lion (the tavern on

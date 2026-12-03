@@ -65,6 +65,7 @@ var buildings := {}
 ## Each enterable building's doors.
 var doors := {}
 var interactor: Interactor
+var gameplay: Gameplay
 var _scenes := {}
 var _shapes := {}
 var _rng := RandomNumberGenerator.new()
@@ -104,6 +105,11 @@ func _ready() -> void:
 	hud.setup(GameState.current())
 	interactor = Interactor.new(player, hud)
 	add_child(interactor)
+	if _arg("demo") == "" and _arg("nogameplay") == "":
+		# people, quests, monsters and fighting (scripts/gameplay, data/valorian_fields.json)
+		gameplay = Gameplay.new()
+		add_child(gameplay)
+		gameplay.attach(self)
 	_apply_test_args()
 
 
@@ -676,6 +682,8 @@ func _apply_test_args() -> void:
 		_start_demo(GameState.demo + ("_back" if _returned else ""))
 	if _arg("nohud") != "" and hud:  # for filming
 		hud.visible = false
+		if gameplay:
+			gameplay.hud.visible = false
 	if _arg("hideplayer") != "":  # for close-ups of the world
 		player.model.visible = false
 		_name_tag.visible = false

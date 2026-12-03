@@ -1,0 +1,268 @@
+{
+  "_about": "The Valorian starting zone's gameplay content: people, monsters and their camps, quest items and the quests themselves (from the 'Valorian Starting Quests' doc). Positions are world metres in Valoria (x east, z south). Class stats and abilities stay in game_data.json.",
+
+  "tuning": {
+    "mob_hp_base": 30, "mob_hp_per_level": 25,
+    "mob_dmg_base": 5, "mob_dmg_per_level": 3.1,
+    "crit_chance": 0.05, "crit_mult": 1.8,
+    "armor_k": 30, "gcd": 1.0,
+    "rage_per_hit": 12, "rage_per_hurt": 5, "rage_decay": 2,
+    "mana_regen": 0.03, "focus_regen": 12,
+    "combat_regen": 0.004, "rest_regen": 0.04, "rest_after": 5,
+    "leash": 45, "mob_respawn": 25, "respawn_delay": 3,
+    "gear_drop_chance": 0.12, "bag_slots": 16, "level_cap": 10
+  },
+
+  "xp_to_next": [400, 1000, 1600, 2200, 2800, 3400, 4000, 4700, 5400],
+
+  "spawn": {"x": 31.5, "z": 112.5, "yaw": -1.5708, "zone": "Brightmeadow Farm"},
+
+  "items": {
+    "wolf_pelt": {"name": "Wolf Pelt", "kind": "quest", "color": "#bfa887", "text": "Thick grey fur. Marta wants five."},
+    "thornback_tusk": {"name": "Thornback Tusk", "kind": "quest", "color": "#efe6cf", "text": "A curved yellow tusk. Bram makes grips from these."},
+    "violet_shard": {"name": "Violet Shard", "kind": "quest", "color": "#c070ff", "text": "Cold as a grave, and it hums."},
+    "greymane_fang": {"name": "Greymane Fang", "kind": "quest", "color": "#e8dcc4", "text": "A long yellowed fang, chipped at the tip."},
+    "brightmeadow_loaf": {"name": "Brightmeadow Loaf", "kind": "food", "color": "#e2b36a", "heal": 0.6, "over": 10, "price": 2, "text": "Eat to restore 60% of your health over 10 seconds. You can't eat while fighting."},
+    "minor_healing_potion": {"name": "Minor Healing Potion", "kind": "potion", "color": "#ff5a5a", "heal": 0.35, "cooldown": 60, "price": 10, "text": "Drink to restore 35% of your health at once, even in a fight."},
+    "gilded_lion_ale": {"name": "Gilded Lion Ale", "kind": "food", "color": "#d9a441", "heal": 0.3, "over": 8, "price": 4, "text": "Oswin's own. Restores 30% of your health over 8 seconds."},
+    "watch_supplies": {"name": "Crate of Watch Supplies", "kind": "quest", "color": "#a07850", "text": "Bandages, lamp oil and the jerky Brenn pretends he doesn't like."},
+    "willas_ring": {"name": "Willa's Ring", "kind": "quest", "color": "#f0cf5a", "text": "A thin gold band, still wet from the well."},
+    "linen_bag": {"name": "Linen Bag", "kind": "bag", "color": "#d8cdb8", "slots": 4, "price": 60, "text": "Use it to add 4 slots to your bags."}
+  },
+
+  "monsters": {
+    "grey_wolf": {
+      "base": "wolf", "model": "grey-wolf", "model_scale": 0.9, "body": "wolf", "levels": [1, 2], "color": "#5d5b56",
+      "xp": [20, 10], "copper": [1, 3], "bound": true,
+      "drops": [{"item": "wolf_pelt", "chance": 0.65, "quest": "q4"}]
+    },
+    "thornback_boar": {
+      "base": "boar", "model": "thornback-boar", "body": "boar", "levels": [2, 3],
+      "xp": [25, 10], "copper": [2, 4],
+      "drops": [{"item": "thornback_tusk", "chance": 0.65, "quest": "q7"}]
+    },
+    "old_greymane": {
+      "base": "wolf", "model": "grey-wolf", "model_scale": 0.9, "body": "wolf", "name": "Old Greymane", "levels": [3, 3], "color": "#4a4844",
+      "elite": true, "hp": 4.2, "dmg": 1.45, "size": 1.55, "aggro": 7, "scars": true,
+      "xp_flat": 150, "copper": [20, 30], "respawn": 600, "wander": 14,
+      "drops": [{"item": "greymane_fang", "chance": 1.0, "quest": "greymane"}]
+    },
+    "practice_dummy": {
+      "name": "Practice Dummy", "body": "dummy", "levels": [1, 1], "hp": 4.0, "dummy": true, "color": "#c9a86a", "aim": 1.4, "height": 2.3
+    }
+  },
+
+  "camps": [
+    {"id": "east_pasture", "monster": "grey_wolf", "x": 93, "z": 106, "r": 12, "n": 7},
+    {"id": "greymane_den", "monster": "grey_wolf", "x": 131, "z": 66, "r": 6, "n": 3},
+    {"id": "old_greymane", "monster": "old_greymane", "x": 107, "z": 92, "r": 4, "n": 1, "after": "q5"},
+    {"id": "barley_fields", "monster": "thornback_boar", "x": -70, "z": 120, "r": 17, "n": 9},
+    {"id": "gate_yard_dummies", "monster": "practice_dummy", "spots": [[3.3, 15.0, -90], [3.3, 18.6, -90]]}
+  ],
+
+  "npcs": {
+    "tobin": {
+      "name": "Farmer Tobin Hale", "model_height": 1.78, "title": "Brightmeadow Farm",
+      "x": 38.0, "z": 114.0, "face": [31.5, 112.5],
+      "look": {"skin": "#d9a27c", "hair": "#8a7a68", "parts": ["hair", "beard"], "cls": "ranger", "shirt": "#7d6243", "height": 1.0, "build": 1.15},
+      "greeting": "Fine weather for it, if the wolves would let a man work."
+    },
+    "marta": {
+      "name": "Marta Hale", "model_height": 1.65, "title": "Brightmeadow Farm",
+      "x": 44.5, "z": 103.0, "face": [41.5, 101.0],
+      "look": {"skin": "#e2b08a", "hair": "#8a3a22", "parts": ["hair"], "cls": "mage", "shirt": "#6e3b3b", "height": 0.94, "build": 1.0},
+      "prop": "cookfire", "prop_at": [41.5, 101.0],
+      "greeting": "There's stew on if you're hungry. There's always stew on."
+    },
+    "brenn": {
+      "name": "Watchman Brenn Ashford", "model_height": 1.83, "title": "Valorian Watch",
+      "x": 66.0, "z": 112.0, "face": [46.0, 112.0],
+      "look": {"skin": "#c98e66", "hair": "#3a2a1a", "parts": ["hair", "helm", "cape"], "cape": "#2f6fd0", "cls": "warrior", "height": 1.03, "build": 1.1},
+      "greeting": "Keep your blade loose and your eyes on the grass."
+    },
+    "vance": {
+      "name": "Captain Roderick Vance", "model_height": 1.86, "title": "Captain of the South Gate",
+      "x": 3.6, "z": 25.0, "face": [0.0, 31.0],
+      "look": {"skin": "#d9a27c", "hair": "#2a2018", "parts": ["hair", "beard", "cape"], "cape": "#1f4fa0", "cls": "warrior", "height": 1.06, "build": 1.15},
+      "greeting": "The gate's quiet. I don't trust quiet."
+    },
+    "bram": {
+      "name": "Bram Ironhand", "model_height": 1.85, "title": "Blacksmith",
+      "building": "blacksmith", "local": [2.35, -1.05], "face_local": [-1.96, 1.32],
+      "look": {"skin": "#c98e66", "hair": "#5a2a12", "parts": ["beard"], "cls": "warrior", "shirt": "#4a3a2e", "height": 1.0, "build": 1.35},
+      "greeting": "Mind the sparks. And don't touch the hammers.",
+      "vendor": {"title": "Ironhand Wares", "sells": [
+        {"gear": {"slot": "weapon", "ilvl": 3, "rarity": 0, "base": 1}, "price": 140},
+        {"gear": {"slot": "armor", "ilvl": 3, "rarity": 0, "base": 0}, "price": 120},
+        {"gear": {"slot": "armor", "ilvl": 2, "rarity": 0, "base": 1}, "price": 60}
+      ]}
+    },
+    "willa": {
+      "name": "Willa Pratt", "model_height": 1.66, "title": "Valoria Provisions",
+      "building": "general_store", "local": [-1.0, -2.15], "face_local": [-1.0, 2.0],
+      "look": {"skin": "#e2b08a", "hair": "#c8963e", "parts": ["hair"], "cls": "mage", "shirt": "#3f6a8a", "height": 0.95, "build": 1.0},
+      "greeting": "Bandages, bread, bags, and anything else a body needs. Mind the apples.",
+      "vendor": {"title": "Provisions", "sells": [
+        {"item": "brightmeadow_loaf", "price": 5},
+        {"item": "minor_healing_potion", "price": 25},
+        {"item": "linen_bag", "price": 60}
+      ]}
+    },
+    "oswin": {
+      "name": "Oswin Mallory", "model_height": 1.75, "title": "Innkeeper of the Gilded Lion",
+      "building": "tavern", "local": [2.1, -4.62], "face_local": [0.0, 1.96],
+      "look": {"skin": "#d9a27c", "hair": "#6a5a4a", "parts": ["beard"], "cls": "ranger", "shirt": "#8a3a2a", "height": 1.0, "build": 1.3},
+      "greeting": "Sit, drink, and keep your boots off my tables.",
+      "vendor": {"title": "The Gilded Lion", "sells": [
+        {"item": "gilded_lion_ale", "price": 4},
+        {"item": "brightmeadow_loaf", "price": 5}
+      ]}
+    }
+  },
+
+  "objects": {
+    "sheep_1": {"kind": "sheep", "x": 61.5, "z": 99.0, "quest": "q3"},
+    "sheep_2": {"kind": "sheep", "x": 54.0, "z": 128.0, "quest": "q3"},
+    "sheep_3": {"kind": "sheep", "x": 35.0, "z": 98.5, "quest": "q3"},
+    "sheep_4": {"kind": "sheep", "x": 47.0, "z": 141.0, "quest": "q3"},
+    "den_shard": {"kind": "shard", "x": 124.5, "z": 70.5, "quest": "q5", "item": "violet_shard", "rocks": true},
+    "wishing_well": {"kind": "well", "x": 1.35, "z": -15.0, "item": "willas_ring"}
+  },
+
+  "home_pen": [52.0, 112.0],
+
+  "places": {
+    "east_pasture": {"name": "East Pasture", "x": 93, "z": 106},
+    "greymane_den": {"name": "Greymane Den", "x": 125, "z": 70},
+    "barley_fields": {"name": "Barley Fields", "x": -70, "z": 120},
+    "south_gate": {"name": "Valoria's south gate", "x": 0, "z": 31},
+    "gate_yard": {"name": "the gate yard", "x": 3.3, "z": 16.8},
+    "market_square": {"name": "the market square", "x": 0, "z": -15}
+  },
+
+  "quests": [
+    {
+      "id": "q1", "title": "A Hand at Brightmeadow", "level": 1, "giver": "tobin", "ender": "brenn",
+      "summary": "Walk to Watchman Brenn at the pasture gate, a few steps east.",
+      "text": "You're the one the Watch sent? Thank the Light. The wolves have been at my flock every night this week, and Brenn can't hold that fence alone. Go find him at the pasture gate.",
+      "done": "Another sword, good. Don't let the quiet fool you. They come out of the long grass when you least expect it.",
+      "objectives": [],
+      "rewards": {"xp": 50}
+    },
+    {
+      "id": "q2", "title": "Wolves at the Fence", "level": 1, "giver": "brenn", "ender": "brenn", "requires": ["q1"],
+      "summary": "Kill 6 Grey Wolves in the East Pasture.",
+      "text": "Six of them, bold as you like, prowling the east pasture. Thin the pack before nightfall, and use everything your trainer taught you.",
+      "done": "That'll make the rest think twice. Here, you've earned your bread today.",
+      "objectives": [{"type": "kill", "target": "grey_wolf", "count": 6, "label": "Grey Wolves killed", "where": "east_pasture"}],
+      "rewards": {"xp": 150, "copper": 10, "items": [["brightmeadow_loaf", 5]]}
+    },
+    {
+      "id": "q3", "title": "Scattered Flock", "level": 1, "giver": "tobin", "ender": "tobin", "requires": ["q1"],
+      "summary": "Find 4 stray sheep hiding around the farm and press F to send each one back to the pen.",
+      "text": "Half my flock bolted when the wolves came. They'll be hiding in the hedges and the hay. Find them and shoo them home. Gently, mind.",
+      "done": "Four back, safe and complaining. Marta will want to feed you for that.",
+      "objectives": [{"type": "use", "target": "sheep", "count": 4, "label": "Sheep sent home"}],
+      "rewards": {"xp": 120, "copper": 8}
+    },
+    {
+      "id": "q4", "title": "Pelts for the Winter", "level": 1, "giver": "marta", "ender": "marta", "requires": ["q1"],
+      "summary": "Collect 5 Wolf Pelts from Grey Wolves. They don't all drop one.",
+      "text": "No sense wasting what those beasts leave behind. Bring me five good pelts and I'll stitch you something warmer than that shirt.",
+      "done": "There. Wear it well, and come back in one piece.",
+      "objectives": [{"type": "collect", "item": "wolf_pelt", "count": 5, "where": "east_pasture"}],
+      "rewards": {"xp": 150, "choice": [
+        {"slot": "armor", "rarity": 1, "suffix": "hp", "ilvl": 2},
+        {"slot": "armor", "rarity": 1, "suffix": "crit", "ilvl": 2},
+        {"slot": "armor", "rarity": 1, "suffix": "regen", "ilvl": 2}
+      ]}
+    },
+    {
+      "id": "q5", "title": "Eyes in the Dark", "level": 2, "giver": "brenn", "ender": "brenn", "requires": ["q2"],
+      "summary": "Search the Greymane Den in the rocks east of the pasture and take what you find there.",
+      "text": "Did you see their eyes? Violet, like a bruise. Wolves don't glow, friend. Their den's in the rocks past the pasture. Go and see what's in there.",
+      "done": "Cold as a grave, and it hums. This is no Valorian work. The Captain needs to see this.",
+      "objectives": [{"type": "collect", "item": "violet_shard", "count": 1, "where": "greymane_den"}],
+      "rewards": {"xp": 150}
+    },
+    {
+      "id": "q6", "title": "Boars in the Barley", "level": 2, "giver": "tobin", "ender": "tobin", "requires": ["q3"], "min_level": 2,
+      "summary": "Kill 8 Thornback Boars in the Barley Fields west of the road.",
+      "text": "As if wolves weren't enough, the Thornbacks have found my barley. They'll root up a season's work in a night. Drive them off, for good.",
+      "done": "My barley thanks you, and so does my back.",
+      "objectives": [{"type": "kill", "target": "thornback_boar", "count": 8, "label": "Thornback Boars killed", "where": "barley_fields"}],
+      "rewards": {"xp": 200, "copper": 15}
+    },
+    {
+      "id": "q7", "title": "Tusks for the Forge", "level": 2, "giver": "brenn", "ender": "bram", "requires": ["q5"],
+      "summary": "Collect 6 Thornback Tusks, then bring them to Bram Ironhand at the smithy just inside Valoria's south gate.",
+      "text": "Bram at the Ironhand Smithy pays fair coin for Thornback tusks. Makes the best grips in the city. Bring him six, and tell him Brenn sent you.",
+      "done": "Ha! Brenn's still alive, then. Fine tusks. Let's see what we can make of you.",
+      "objectives": [{"type": "collect", "item": "thornback_tusk", "count": 6, "where": "barley_fields"}],
+      "rewards": {"xp": 200, "copper": 20}
+    },
+    {
+      "id": "q8", "title": "Word for the Captain", "level": 2, "giver": "brenn", "ender": "vance", "requires": ["q5"],
+      "summary": "Take the Violet Shard to Captain Vance just inside Valoria's south gate.",
+      "text": "I can't leave the farm, but you can. Take this to Captain Vance at the south gate. Straight up the road; you can't miss the banners.",
+      "done": "Gloomspire glass. I haven't seen this since the border wars. If Malakar's people are this close to our walls... stay in the city a while, soldier. I'll need you.",
+      "objectives": [],
+      "start_items": [["violet_shard", 1]],
+      "take_items": [["violet_shard", 1]],
+      "where": "south_gate",
+      "rewards": {"xp": 150}
+    },
+    {
+      "id": "greymane", "title": "Old Greymane", "level": 3, "giver": "brenn", "ender": "brenn", "requires": ["q5"], "side": true, "elite": true,
+      "summary": "Slay Old Greymane, who roams near the Greymane Den, and bring back his fang.",
+      "text": "There's one wolf the shards never needed to bind. Old Greymane has been taking sheep since I was a boy. Bring me his fang and I'll stand you a drink every night for a month.",
+      "done": "Well. I'll be hearing about this one at the Lion for years.",
+      "objectives": [{"type": "collect", "item": "greymane_fang", "count": 1, "where": "greymane_den"}],
+      "rewards": {"xp": 200, "items": [{"slot": "trinket", "rarity": 2, "ilvl": 3, "suffix": "crit", "name": "Greymane Fang"}]}
+    },
+    {
+      "id": "q9", "title": "Steel for a Valorian", "level": 3, "giver": "bram", "ender": "bram", "requires": ["q7"],
+      "summary": "Put on the Oak weapon Bram gave you, then use each of your three class abilities on the practice dummies in the gate yard.",
+      "text": "This is a real blade, not that farmhand's stick. Go swing it at the dummies by the gate till it feels like your arm. Then come tell me it's the finest thing you've ever held.",
+      "done": "Told you. Bring me what you find out there. I buy, I sell, I mend.",
+      "objectives": [
+        {"type": "ability", "slot": 0, "count": 1, "where": "gate_yard"},
+        {"type": "ability", "slot": 1, "count": 1, "where": "gate_yard"},
+        {"type": "ability", "slot": 2, "count": 1, "where": "gate_yard"}
+      ],
+      "start_gear": [{"slot": "weapon", "rarity": 1, "ilvl": 3, "suffix": "hp"}],
+      "rewards": {"xp": 100}
+    },
+    {
+      "id": "q10", "title": "A Round at the Gilded Lion", "level": 3, "giver": "vance", "ender": "oswin", "requires": ["q8"],
+      "summary": "Ask Oswin, the innkeeper of the Gilded Lion on the market square, about strangers in grey cloaks.",
+      "text": "Shards don't walk out of Gloomspire on their own. Somebody carried it. Oswin at the Gilded Lion hears every whisper in this city. Buy a drink and ask him.",
+      "done": "Grey cloaks? Three of them, a fortnight back. Paid in old silver and asked the way to the Miller's Ruin out in the Ashen Hollow. Nobody's lived there since the fire. Strange folk, to want a burned mill.",
+      "objectives": [],
+      "rewards": {"xp": 100, "items": [["gilded_lion_ale", 1]]}
+    },
+    {
+      "id": "q11", "title": "Supplies for the Watch", "level": 3, "giver": "willa", "ender": "brenn", "requires": ["q8"],
+      "summary": "Carry the Watch's crate of supplies from Valoria Provisions back to Brenn at Brightmeadow Farm.",
+      "text": "Heading back out the gate? Then you can carry the Watch's order to Brenn: bandages, lamp oil and the jerky he pretends he doesn't like. And take a satchel for yourself. You'll need the room.",
+      "done": "Jerky. She always sends the jerky.",
+      "objectives": [],
+      "start_items": [["watch_supplies", 1]],
+      "take_items": [["watch_supplies", 1]],
+      "start_bag": {"name": "Valorian Satchel", "slots": 6},
+      "rewards": {"xp": 100}
+    },
+    {
+      "id": "wishing_well", "title": "The Wishing Well", "level": 3, "giver": "willa", "ender": "willa", "side": true,
+      "summary": "Press F on the well in the market square to crank up the bucket and find Willa's ring.",
+      "text": "My mother's ring slipped off while I was drawing water this morning. The bucket's still down there. Would you crank it up and look?",
+      "done": "Oh, you lovely thing. Here, take these, and don't argue.",
+      "objectives": [{"type": "collect", "item": "willas_ring", "count": 1, "where": "market_square"}],
+      "rewards": {"xp": 100, "items": [["minor_healing_potion", 3]]}
+    }
+  ],
+
+  "explore": [
+    {"id": "valoria", "name": "Valoria", "xp": 50, "city": true}
+  ]
+}
