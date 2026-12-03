@@ -7,6 +7,7 @@ extends Node3D
 ## Command-line options (after --):
 ##   --fresh                  start a new character's progress (ignores the save)
 ##   --class=mage             play a class (warrior, mage, ranger) with the test hero
+##   --sex=female             ...as a woman
 ##   --at=x,z[,yaw]           start somewhere else
 ##   --tour=folder            stage a series of moments, save a screenshot of each, and quit:
 ##                            farm, dialog, fight, log, bags, den, captain, dummies, shop, tavern, smithy,
@@ -25,10 +26,13 @@ var gameplay: Gameplay
 
 func _ready() -> void:
 	var cls := arg("class")
-	if cls != "" or GameState.character.is_empty():
+	var sex := arg("sex")
+	if cls != "" or sex != "" or GameState.character.is_empty():
 		var c := GameState.current().duplicate()
 		if cls != "":
 			c["class"] = cls
+		if sex in ["male", "female"]:
+			c["sex"] = sex
 		GameState.character = c
 	var tour := arg("tour")
 	Hero.begin(GameState.current(), arg("fresh") != "" or tour != "")

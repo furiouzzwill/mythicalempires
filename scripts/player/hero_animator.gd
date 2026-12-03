@@ -15,7 +15,7 @@ extends RefCounted
 const ROLES := {
 	"idle": ["Idle_02", "Idle", "Alert"],
 	"combat": ["Combat_Stance", "Idle_02", "Idle", "Alert"],
-	"walk": ["Walking"],
+	"walk": ["Walking_Woman", "Walking"],
 	"run": ["Running"],
 	"crouch": ["Cautious_Crouch_Walk_Forward"],
 	"jump": ["Basic_Jump", "Regular_Jump"],
@@ -24,8 +24,11 @@ const ROLES := {
 	"die": ["dying_backwards"],
 }
 
-## How fast each moving clip travels at normal speed (m/s), to keep the feet from sliding.
+## How fast each moving clip travels at normal speed (m/s), to keep the feet from sliding, for
+## a hero whose hips stand REF_HIPS m up. Shorter legs take shorter steps, so a shorter hero
+## (the female, hips at 0.91 m) plays the same clip a little faster to cover the same ground.
 const CLIP_SPEED := {"walk": 1.45, "run": 4.3, "crouch": 1.65}
+const REF_HIPS := 1.0
 
 ## One-shot moves: the stretch of a clip to play (seconds) and how fast. Spells with a cast bar
 ## give `release`, the moment the spell leaves the hand: the wind-up up to it is stretched to
@@ -91,6 +94,7 @@ var _was_floor := true
 var _casting := ""
 var _move := ""
 var _swing := -1
+var _stride := 1.0  # this hero's step length against REF_HIPS
 
 
 ## Build the tree for a model's AnimationPlayer. Returns false if the model has no clips.
@@ -106,6 +110,7 @@ func setup(player: AnimationPlayer) -> bool:
 				break
 	if not _clips.has("idle"):
 		_clips.idle = have[0]
+	_stride = _hips_height(player.get_parent()) / REF_HIPS
 	_fix_clips()
 	_make_poses()
 	tree = AnimationTree.new()
@@ -167,16 +172,16 @@ func tick(delta: float, on_floor: bool, speed: float, mode: String, jumped: bool
 	match mode:
 		"back":
 			_go("back")
-			_scale("back", speed / CLIP_SPEED.walk)
+			_scale("back", speed / (CLIP_SPEED.walk * _stride))
 		"crouch":
 			_go("crouch")
-			_scale("crouch", speed / (CLIP_SPEED.crouch if _clips.has("crouch") else CLIP_SPEED.walk))
+			_scale("crouch", speed / ((CLIP_SPEED.crouch if _clips.has("crouch") else CLIP_SPEED.walk) * _stride))
 		"walk":
 			_go("walk")
-			_scale("walk", speed / CLIP_SPEED.walk)
+			_scale("walk", speed / (CLIP_SPEED.walk * _stride))
 		_:
 			_go("run")
-			_scale("run", speed / CLIP_SPEED.run)
+			_scale("run", speed / (CLIP_SPEED.run * _stride))
 
 
 ## A one-shot move by ability id (or "bolt"/"arrow" for an auto attack). Returns false if
@@ -459,6 +464,20 @@ func _fix_clips() -> void:
 						p.x -= (last.x - first.x) * f
 						p.z -= (last.z - first.z) * f
 			a.track_set_key_value(hips, k, p)
+
+
+## How high the hips stand in the rest pose (m), from the model's skeleton; REF_HIPS if unknown.
+static func _hips_height(model: Node) -> float:
+	for sk in model.find_children("*", "Skeleton3D", true, false):
+		for b in (sk as Skeleton3D).get_bone_count():
+			if sk.get_bone_name(b).ends_with("Hips"):
+				var y: float = sk.get_bone_global_rest(b).origin.y
+				var n: Node = sk
+				while n != model and n is Node3D:  # the armature may be scaled
+					y *= (n as Node3D).transform.basis.get_scale().y
+					n = n.get_parent()
+				return clampf(y, 0.6, 1.4) if y > 0.0 else REF_HIPS
+	return REF_HIPS
 
 
 func _hips_track(a: Animation) -> int:

@@ -28,27 +28,29 @@ func _models() -> void:
 				check(load(dir + f) != null, "model loads: " + dir + f)
 
 
-## Each class gets its own Valorian model, with the moving clips every class shares and its
-## four abilities' moves.
+## Each class gets its own Valorian model, male and female, with the moving clips every class
+## shares and its abilities' moves.
 func _class_models() -> void:
 	var gs := root.get_node("GameState")
-	for cls in ["warrior", "mage", "ranger"]:
-		var scene: PackedScene = gs.model_scene("valoria", "male", cls)
-		check(scene != null and scene.resource_path.contains("_%s_" % cls), "the Valorian %s has their own model" % cls)
-		if scene == null:
-			continue
-		var body := scene.instantiate()
-		root.add_child(body)
-		var a := HeroAnimator.new()
-		check(a.setup(body.find_child("AnimationPlayer", true, false)), "%s animator builds" % cls)
-		for role in ["idle", "combat", "walk", "run", "jump", "hit", "die"]:
-			check(a.has_clip(role), "%s has a %s clip" % [cls, role])
-		for id in root.get_node("GameData").classes[cls].abilities:
-			check(a.play_move(id, false), "%s plays %s" % [cls, id])
-		body.free()
-		# the female Valorian has one model for every class until hers are rigged
-		var her: PackedScene = gs.model_scene("valoria", "female", cls)
-		check(her != null and her.resource_path.ends_with("valorian_female_v01.glb"), "the female Valorian %s has her model" % cls)
+	for sex in ["male", "female"]:
+		for cls in ["warrior", "mage", "ranger"]:
+			var who := "%s %s" % [sex, cls]
+			var scene: PackedScene = gs.model_scene("valoria", sex, cls)
+			check(scene != null and scene.resource_path.contains("_%s_%s_" % [sex, cls]), "the Valorian %s has their own model" % who)
+			if scene == null:
+				continue
+			var body := scene.instantiate()
+			root.add_child(body)
+			var a := HeroAnimator.new()
+			check(a.setup(body.find_child("AnimationPlayer", true, false)), "%s animator builds" % who)
+			for role in ["idle", "combat", "walk", "run", "jump", "hit", "die"]:
+				check(a.has_clip(role), "%s has a %s clip" % [who, role])
+			for id in root.get_node("GameData").classes[cls].abilities:
+				check(a.play_move(id, false), "%s plays %s" % [who, id])
+			if sex == "female":
+				check(a._clips.get("walk") == "Walking_Woman", "the female %s walks with her own walk" % cls)
+				check(a._stride > 0.8 and a._stride < 0.97, "the female %s takes shorter steps (stride %.2f)" % [cls, a._stride])
+			body.free()
 	# the warrior holds his weapon: the one worn, else his usual axe
 	var gs2 := root.get_node("GameState")
 	var keep: Dictionary = gs2.character.duplicate()
@@ -61,22 +63,30 @@ func _class_models() -> void:
 		hero.set_weapon({"name": want[0]})
 		check(hero.weapon != null and String(hero.weapon.name) == want[1], "equipping a %s shows %s" % want)
 	hero.free()
+	gs2.character = {"name": "Grip", "race": "valoria", "sex": "female", "class": "warrior"}
+	var she = load("res://scripts/player/player.gd").new()
+	root.add_child(she)
+	she.set_model(gs2.model_scene("valoria", "female", "warrior").instantiate())
+	she.set_weapon({"name": "Worn Mace"})
+	check(she.weapon != null and String(she.weapon.name) == "warrior_mace_worn_v01", "a female warrior holds her mace")
+	she.free()
 	# the mage's staff and the ranger's bow ride on the back until a fight, then come to hand
 	# (the bow to the left hand)
-	for cw in [["mage", "Worn Staff", "mage_staff_worn_v01", "RightHandWeapon"], ["mage", "Worn Wand", "mage_wand_worn_v01", "RightHandWeapon"],
-			["ranger", "Worn Bow", "ranger_bow_worn_v01", "LeftHandWeapon"], ["ranger", "Worn Longbow", "ranger_bow_worn_v01", "LeftHandWeapon"]]:
-		gs2.character = {"name": "Grip", "race": "valoria", "sex": "male", "class": cw[0]}
-		var h = load("res://scripts/player/player.gd").new()
-		root.add_child(h)
-		h.set_model(gs2.model_scene("valoria", "male", cw[0]).instantiate())
-		h.set_weapon({"name": cw[1]})
-		var sk: Skeleton3D = h.model.find_children("*", "Skeleton3D", true, false)[0]
-		var where := "back" if sk.get_node_or_null("BackWeapon") else ("hand" if sk.get_node_or_null(cw[3]) else "nowhere")
-		var want := "hand" if cw[1] == "Worn Wand" else "back"
-		check(h.weapon != null and String(h.weapon.name) == cw[2] and where == want, "a %s's %s shows %s on the %s (got %s on the %s)" % [cw[0], cw[1], cw[2], want, h.weapon.name if h.weapon else "none", where])
-		h.set_combat_ready(true)
-		check(sk.get_node_or_null(cw[3]) != null and sk.get_node_or_null("BackWeapon") == null, "in a fight the %s's %s is in the %s" % [cw[0], cw[1], cw[3]])
-		h.free()
+	for sex in ["male", "female"]:
+		for cw in [["mage", "Worn Staff", "mage_staff_worn_v01", "RightHandWeapon"], ["mage", "Worn Wand", "mage_wand_worn_v01", "RightHandWeapon"],
+				["ranger", "Worn Bow", "ranger_bow_worn_v01", "LeftHandWeapon"], ["ranger", "Worn Longbow", "ranger_bow_worn_v01", "LeftHandWeapon"]]:
+			gs2.character = {"name": "Grip", "race": "valoria", "sex": sex, "class": cw[0]}
+			var h = load("res://scripts/player/player.gd").new()
+			root.add_child(h)
+			h.set_model(gs2.model_scene("valoria", sex, cw[0]).instantiate())
+			h.set_weapon({"name": cw[1]})
+			var sk: Skeleton3D = h.model.find_children("*", "Skeleton3D", true, false)[0]
+			var where := "back" if sk.get_node_or_null("BackWeapon") else ("hand" if sk.get_node_or_null(cw[3]) else "nowhere")
+			var want := "hand" if cw[1] == "Worn Wand" else "back"
+			check(h.weapon != null and String(h.weapon.name) == cw[2] and where == want, "a %s %s's %s shows %s on the %s (got %s on the %s)" % [sex, cw[0], cw[1], cw[2], want, h.weapon.name if h.weapon else "none", where])
+			h.set_combat_ready(true)
+			check(sk.get_node_or_null(cw[3]) != null and sk.get_node_or_null("BackWeapon") == null, "in a fight the %s %s's %s is in the %s" % [sex, cw[0], cw[1], cw[3]])
+			h.free()
 	gs2.character = keep
 
 

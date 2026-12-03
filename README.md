@@ -69,7 +69,9 @@ Each class has its own rigged Meshy model per race and sex
 (`assets/characters/<side>/<race>/<race>_<sex>_<class>_v01.glb`; a female one shows up in
 the creator and the game as soon as it's added). `scripts/player/hero_animator.gd` plays
 their clips: the moving ones every class shares, and each ability's own move
-(`HeroAnimator.MOVES`). `tools/pose_sheet.gd` draws any model's clips as a contact sheet.
+(`HeroAnimator.MOVES`). The female walks with her own walk (Walking Woman) and, with
+shorter legs, plays the moving clips a little faster so her feet keep up with the ground
+(`HeroAnimator.REF_HIPS`). `tools/pose_sheet.gd` draws any model's clips as a contact sheet.
 
 **Weapons in hand:** the warrior holds the weapon he has equipped (`scripts/characters/weapons.gd`).
 Models live in `assets/gear/weapons/<class>_<type>_<material>_v01.glb`, e.g.

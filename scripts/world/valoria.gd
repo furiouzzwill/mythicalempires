@@ -10,6 +10,7 @@ extends Node3D
 ##   --view=street|square|gate|fields|castle   start at a viewpoint
 ##   --shot=/tmp/valoria.png                   save a screenshot and quit
 ##   --demo                                    walk a set route (for recording with --write-movie)
+##   --class=mage --sex=female                 play as another class or sex without making a character
 ##   --demo=moves --class=mage                 show off a class's moves: walk, run, walk backward,
 ##                                             crouch, jumps, its four abilities, a hit and a death
 ##   --demo=movement                           just idle, walk, run, walk backward and the jumps,
@@ -102,6 +103,8 @@ func _ready() -> void:
 	_build_bounds()
 	if _arg("class") != "":  # play as another class without making a character
 		GameState.current()["class"] = _arg("class")
+	if _arg("sex") in ["male", "female"]:  # or as the other sex
+		GameState.current()["sex"] = _arg("sex")
 	_spawn_player()
 	hud = WorldHud.new()
 	add_child(hud)
