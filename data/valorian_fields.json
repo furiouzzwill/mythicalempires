@@ -62,32 +62,32 @@
 
   "npcs": {
     "tobin": {
-      "name": "Farmer Tobin Hale", "title": "Brightmeadow Farm",
+      "name": "Farmer Tobin Hale", "model_height": 1.78, "title": "Brightmeadow Farm",
       "x": 38.0, "z": 114.0, "face": [31.5, 112.5],
       "look": {"skin": "#d9a27c", "hair": "#8a7a68", "parts": ["hair", "beard"], "cls": "ranger", "shirt": "#7d6243", "height": 1.0, "build": 1.15},
       "greeting": "Fine weather for it, if the wolves would let a man work."
     },
     "marta": {
-      "name": "Marta Hale", "title": "Brightmeadow Farm",
+      "name": "Marta Hale", "model_height": 1.65, "title": "Brightmeadow Farm",
       "x": 44.5, "z": 103.0, "face": [41.5, 101.0],
       "look": {"skin": "#e2b08a", "hair": "#8a3a22", "parts": ["hair"], "cls": "mage", "shirt": "#6e3b3b", "height": 0.94, "build": 1.0},
       "prop": "cookfire", "prop_at": [41.5, 101.0],
       "greeting": "There's stew on if you're hungry. There's always stew on."
     },
     "brenn": {
-      "name": "Watchman Brenn Ashford", "title": "Valorian Watch",
+      "name": "Watchman Brenn Ashford", "model_height": 1.83, "title": "Valorian Watch",
       "x": 66.0, "z": 112.0, "face": [46.0, 112.0],
       "look": {"skin": "#c98e66", "hair": "#3a2a1a", "parts": ["hair", "helm", "cape"], "cape": "#2f6fd0", "cls": "warrior", "height": 1.03, "build": 1.1},
       "greeting": "Keep your blade loose and your eyes on the grass."
     },
     "vance": {
-      "name": "Captain Roderick Vance", "title": "Captain of the South Gate",
+      "name": "Captain Roderick Vance", "model_height": 1.86, "title": "Captain of the South Gate",
       "x": 3.6, "z": 25.0, "face": [0.0, 31.0],
       "look": {"skin": "#d9a27c", "hair": "#2a2018", "parts": ["hair", "beard", "cape"], "cape": "#1f4fa0", "cls": "warrior", "height": 1.06, "build": 1.15},
       "greeting": "The gate's quiet. I don't trust quiet."
     },
     "bram": {
-      "name": "Bram Ironhand", "title": "Blacksmith",
+      "name": "Bram Ironhand", "model_height": 1.85, "title": "Blacksmith",
       "building": "blacksmith", "local": [2.35, -1.05], "face_local": [-1.96, 1.32],
       "look": {"skin": "#c98e66", "hair": "#5a2a12", "parts": ["beard"], "cls": "warrior", "shirt": "#4a3a2e", "height": 1.0, "build": 1.35},
       "greeting": "Mind the sparks. And don't touch the hammers.",
@@ -98,7 +98,7 @@
       ]}
     },
     "willa": {
-      "name": "Willa Pratt", "title": "Valoria Provisions",
+      "name": "Willa Pratt", "model_height": 1.66, "title": "Valoria Provisions",
       "building": "general_store", "local": [-1.0, -2.15], "face_local": [-1.0, 2.0],
       "look": {"skin": "#e2b08a", "hair": "#c8963e", "parts": ["hair"], "cls": "mage", "shirt": "#3f6a8a", "height": 0.95, "build": 1.0},
       "greeting": "Bandages, bread, bags, and anything else a body needs. Mind the apples.",
@@ -109,7 +109,7 @@
       ]}
     },
     "oswin": {
-      "name": "Oswin Mallory", "title": "Innkeeper of the Gilded Lion",
+      "name": "Oswin Mallory", "model_height": 1.75, "title": "Innkeeper of the Gilded Lion",
       "building": "tavern", "local": [2.1, -4.62], "face_local": [0.0, 1.96],
       "look": {"skin": "#d9a27c", "hair": "#6a5a4a", "parts": ["beard"], "cls": "ranger", "shirt": "#8a3a2a", "height": 1.0, "build": 1.3},
       "greeting": "Sit, drink, and keep your boots off my tables.",

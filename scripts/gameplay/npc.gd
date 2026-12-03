@@ -21,6 +21,7 @@ var _anim: AnimationPlayer
 ## The model's height in metres (for the name plate); the stand-in is about 2.2 m to the helm.
 var _height := 0.0
 var _static_model := false
+var _idles: Array[StringName] = []
 var _marker: Label3D
 var _plate: Label3D
 var _t := randf() * 10.0
@@ -67,8 +68,11 @@ func _build_body() -> void:
 				var b := (mi as MeshInstance3D).get_aabb()
 				box = b if first else box.merge(b)
 				first = false
-			model.position.y = -box.position.y
-			_height = box.size.y
+			# sized to their height in the zone file (Meshy's rig makes everyone 1.7 m)
+			var k := float(def.get("model_height", box.size.y)) / maxf(0.01, box.size.y)
+			model.scale = Vector3.ONE * k
+			model.position.y = -box.position.y * k
+			_height = box.size.y * k
 			_body = Node3D.new()
 			_body.add_child(model)
 			_anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -76,10 +80,16 @@ func _build_body() -> void:
 			if _anim:
 				for n in _anim.get_animation_list():
 					if "idle" in String(n).to_lower():
-						_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
-						_anim.play(n)
-						_static_model = false
-						break
+						_idles.append(n)
+				if not _idles.is_empty():
+					_static_model = false
+					if _idles.size() == 1:
+						_anim.get_animation(_idles[0]).loop_mode = Animation.LOOP_LINEAR
+					else:
+						_anim.animation_finished.connect(func(_n: StringName) -> void: _play_idle())
+					_play_idle()
+					# start somewhere in the clip so people side by side don't move in step
+					_anim.seek(randf() * _anim.current_animation_length, true)
 			add_child(_body)
 			return
 	var look: Dictionary = def.get("look", {})
@@ -94,6 +104,13 @@ func _build_body() -> void:
 			if w:
 				w.queue_free()
 	add_child(_body)
+
+
+## Plays an idle; with several (Bram has three), a different one each time.
+func _play_idle() -> void:
+	if _idles.is_empty():
+		return
+	_anim.play(_idles[randi() % _idles.size()], 0.4)
 
 
 static func _recolor(root: Node, from: Color, to: Color) -> void:
