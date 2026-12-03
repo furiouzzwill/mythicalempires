@@ -46,6 +46,9 @@ func _class_models() -> void:
 		for id in root.get_node("GameData").classes[cls].abilities:
 			check(a.play_move(id, false), "%s plays %s" % [cls, id])
 		body.free()
+		# the female Valorian has one model for every class until hers are rigged
+		var her: PackedScene = gs.model_scene("valoria", "female", cls)
+		check(her != null and her.resource_path.ends_with("valorian_female_v01.glb"), "the female Valorian %s has her model" % cls)
 	# the warrior holds his weapon: the one worn, else his usual axe
 	var gs2 := root.get_node("GameState")
 	var keep: Dictionary = gs2.character.duplicate()
