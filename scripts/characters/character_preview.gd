@@ -188,7 +188,9 @@ func show_character(race: Dictionary, sex: String, cls_id: String, side_name: St
 
 	var slug: String = race.get("slug", "")
 	var side: String = race.get("side", "good")
-	var model := _find_model(side, slug, sex)
+	var model := _find_model(side, slug, sex + "_" + cls_id) if cls_id != "" else null
+	if model == null:
+		model = _find_model(side, slug, sex)
 	if model != null:
 		_show_3d(model.instantiate())
 		_source_label.text = "3D model"

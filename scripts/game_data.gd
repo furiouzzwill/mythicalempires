@@ -17,6 +17,10 @@ var zones: Array = []
 var rarity: Array = []
 var items: Dictionary = {}
 var start_zones: Dictionary = {}
+## Combat and progression numbers (gcd, crit, monster hp curve, xp curve, drop chance...).
+var tuning: Dictionary = {}
+## Which clips of the rigged models combat plays: stance clips, moves, and each class's moves.
+var animations: Dictionary = {}
 
 
 func _init() -> void:
@@ -38,6 +42,21 @@ func _init() -> void:
 	rarity = data.get("rarity", [])
 	items = data.get("items", {})
 	start_zones = data.get("start_zones", {})
+	tuning = data.get("tuning", {})
+	animations = data.get("animations", {})
+
+
+## A tuning number from the data, e.g. tune("gcd").
+func tune(key: String) -> float:
+	if not tuning.has(key):
+		push_warning("GameData: no tuning value '%s'" % key)
+		return 0.0
+	return float(tuning[key])
+
+
+## Experience needed to go from level L to L + 1.
+func xp_needed(level: int) -> int:
+	return int(round(tune("xp_base") * pow(level, tune("xp_exp"))))
 
 
 ## Race ids for one side, in the order they appear in the data.

@@ -1,7 +1,19 @@
 class_name WorldHud
 extends CanvasLayer
 ## On-screen layer while playing: the hero's frame, zone titles as you travel, the controls
-## card, and the Esc menu.
+## card, the Esc menu, and (once a hero is bound) the fight HUD.
+
+## Rage red, mana blue, focus amber, as in the classic games.
+const RESOURCE_COLORS := {"rage": Color("#c8302a"), "mana": Color("#2f6fe0"), "focus": Color("#d89a2a")}
+const HELP_WALK := "[color=#e2bd6b]WASD[/color]  move     [color=#e2bd6b]Shift[/color]  walk     [color=#e2bd6b]Space[/color]  jump\n" + \
+	"[color=#e2bd6b]Right-drag[/color]  turn the camera     [color=#e2bd6b]Wheel[/color]  zoom\n" + \
+	"[color=#e2bd6b]F[/color]  open doors and use things\n" + \
+	"[color=#e2bd6b]H[/color]  hide this     [color=#e2bd6b]Esc[/color]  menu"
+const HELP_FIGHT := "[color=#e2bd6b]WASD[/color]  move     [color=#e2bd6b]Shift[/color]  walk     [color=#e2bd6b]Space[/color]  jump\n" + \
+	"[color=#e2bd6b]Right-drag[/color]  turn the camera     [color=#e2bd6b]Wheel[/color]  zoom\n" + \
+	"[color=#e2bd6b]Click[/color] a monster or [color=#e2bd6b]Tab[/color]  target     [color=#e2bd6b]1–4[/color]  abilities\n" + \
+	"[color=#e2bd6b]B[/color]  character and bag     [color=#e2bd6b]F[/color]  open doors\n" + \
+	"[color=#e2bd6b]H[/color]  hide this     [color=#e2bd6b]Esc[/color]  menu"
 
 var _zone_title: Label
 var _zone_sub: Label
@@ -11,6 +23,14 @@ var _menu: Control
 var _zone_tween: Tween
 var _prompt: PanelContainer
 var _prompt_text: RichTextLabel
+var _help_text: RichTextLabel
+var _root: Control
+var _level_label: Label
+var _hp_bar: HudBar
+var _res_bar: HudBar
+## The fight HUD (target, action bar, log...), once a hero that can fight is bound.
+var combat: CombatHud
+var _hero: HeroCombat
 
 
 func setup(c: Dictionary) -> void:
@@ -20,6 +40,7 @@ func setup(c: Dictionary) -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UIKit.make_theme()
 	add_child(root)
+	_root = root
 	root.add_child(_player_frame(c))
 	_build_zone_title(root)
 	_build_help(root)
@@ -46,24 +67,38 @@ func _player_frame(c: Dictionary) -> Control:
 	else:
 		row.add_child(UIKit.sigil(str(race.get("name", "?")).substr(0, 1), Color(str(GameData.sides.get(race.get("side", "good"), {}).get("color", "#ffffff"))), 64))
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
+	col.add_theme_constant_override("separation", 3)
 	col.add_child(UIKit.label(c.get("name", "Hero"), 22, UIKit.GOLD_LIGHT, UIKit.display(700)))
-	col.add_child(UIKit.label("Level %d %s %s" % [int(c.get("level", 1)), race.get("name", ""), cls.get("name", "")], 15, UIKit.MUTED))
-	col.add_child(_bar(Color(0.25, 0.7, 0.3), 200))
-	var res_color := Color(str(cls.get("color", "#3d7be0")))
-	col.add_child(_bar(res_color, 200))
+	_level_label = UIKit.label("Level %d %s %s" % [int(c.get("level", 1)), race.get("name", ""), cls.get("name", "")], 15, UIKit.MUTED)
+	col.add_child(_level_label)
+	_hp_bar = HudBar.make(Color(0.22, 0.68, 0.28), 230, 16, 13)
+	col.add_child(_hp_bar)
+	_res_bar = HudBar.make(RESOURCE_COLORS.get(cls.get("resource", ""), Color("#3d7be0")), 230, 12, 11)
+	col.add_child(_res_bar)
 	row.add_child(col)
 	return p
 
 
-func _bar(color: Color, width: float) -> Control:
-	var bg := PanelContainer.new()
-	bg.custom_minimum_size = Vector2(width, 12)
-	bg.add_theme_stylebox_override("panel", UIKit.box(Color(0, 0, 0, 0.7), Color(UIKit.GOLD_DIM, 0.6), 1, 2, 1, 1))
-	var fill := ColorRect.new()
-	fill.color = color
-	bg.add_child(fill)
-	return bg
+
+## Give the HUD a hero that can fight: live bars, the target frame, action bar and the rest.
+func bind_hero(h: HeroCombat) -> void:
+	_hero = h
+	combat = CombatHud.new()
+	_root.add_child(combat)
+	_root.move_child(combat, 1)  # under the zone title, prompt and menu
+	combat.setup(h, self)
+	_help_text.text = HELP_FIGHT
+
+
+func _process(_delta: float) -> void:
+	if _hero == null:
+		return
+	var s := _hero.stats()
+	_hp_bar.set_values(_hero.hp, s.max_hp, "%d / %d" % [ceili(_hero.hp), int(s.max_hp)])
+	_res_bar.set_values(_hero.res, s.res_max, "%d %s" % [int(_hero.res), _hero.resource_name()])
+	var c := _hero.c
+	var race: Dictionary = GameData.races.get(c.get("race", ""), {})
+	_level_label.text = "Level %d %s %s" % [_hero.level(), race.get("name", ""), _hero.cls.get("name", "")]
 
 
 func _build_zone_title(root: Control) -> void:
@@ -108,10 +143,8 @@ func _build_help(root: Control) -> void:
 	_help.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var t := UIKit.rich(16)
 	t.custom_minimum_size = Vector2(300, 0)
-	t.text = "[color=#e2bd6b]WASD[/color]  move     [color=#e2bd6b]Shift[/color]  walk     [color=#e2bd6b]Space[/color]  jump\n" + \
-		"[color=#e2bd6b]Right-drag[/color]  turn the camera     [color=#e2bd6b]Wheel[/color]  zoom\n" + \
-		"[color=#e2bd6b]F[/color]  open doors and use things\n" + \
-		"[color=#e2bd6b]H[/color]  hide this     [color=#e2bd6b]Esc[/color]  menu"
+	t.text = HELP_WALK
+	_help_text = t
 	_help.add_child(t)
 	root.add_child(_help)
 

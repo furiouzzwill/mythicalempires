@@ -43,6 +43,8 @@ const VIEWS := {
 	"smithy_gate": [Vector3(3.0, 0, 12.0), 2.45, 0.08, 4.0],         # the smithy beside the south gate
 	"short_a": [Vector3(0.0, 0, 8.0), 0.0, -0.08, 7.0],               # Shorts: up the main street to the castle
 	"short_b": [Vector3(4.0, 0, 72.0), 0.06, -0.12, 10.0],            # Shorts: the gate from the field road
+	"wolves": [Vector3(-14.0, 0, 120.0), 1.78, -0.2, 8.0],             # the wolf camp from the road side
+	"boars": [Vector3(-10.0, 0, 228.0), 1.73, -0.2, 8.0],               # the boar camp
 }
 
 ## The buildings you can walk into: where they stand and which way their door faces.
@@ -52,10 +54,20 @@ const ENTERABLE := {
 	"tavern": [Vector3(-30.7, 0, -16.5), 90.0],         # on the market square, its front where the old one stood
 }
 const THRONE_ROOM := "res://scenes/throne_room.tscn"
+## Where each Valorian Fields spawn camp (from data/game_data.json spawns) sits on this map:
+## centre (x, z) and radius. Wolves across the road from the farm, boars further south.
+const CAMPS := {
+	"valoria_wolves": [Vector2(-42.0, 126.0), 22.0],
+	"valoria_boars": [Vector2(-34.0, 232.0), 22.0],
+}
+## Where a fallen hero rises: just inside the south gate, facing the fields.
+const RISE_AT := [Vector3(0, 0, 22.0), PI]
 
 var terrain: ValoriaTerrain
 var player: Player
 var hud: WorldHud
+var monsters: MonsterField
+var hero: HeroCombat
 ## Each enterable building's named spots in world space (door_out, door_in, ...).
 var buildings := {}
 ## Each enterable building's doors.
@@ -68,11 +80,25 @@ var _zone := ""
 var _env: Environment
 var _indoor := 0
 var _returned := false
+## --showcam: the camera keeps a three-quarter front view of the hero (for filming fights);
+## --showcam=<radians> sets the angle from the front (1.57 is side on).
+var _showcam := false
+var _showcam_angle := 0.75
+var _showcam_t := 0.0
 var _name_tag: Label3D
 
 
 func _ready() -> void:
 	_rng.seed = 2026
+	if _arg("cls") != "" or _arg("race") != "" or _arg("level") != "":  # test a given hero
+		var c := GameState.current()
+		for key in ["race", "class:cls", "sex"]:
+			var bits: PackedStringArray = key.split(":")
+			var v := _arg(bits[bits.size() - 1])
+			if v != "":
+				c[bits[0]] = v
+		if _arg("level").is_valid_int():
+			c.level = int(_arg("level"))
 	KitBuilding.use_meshy = _arg("meshy") != "off"
 	for a in _arg("meshy-only").split(",", false):  # build-progress videos: only these are Meshy
 		KitBuilding.meshy_only[a] = true
@@ -93,9 +119,19 @@ func _ready() -> void:
 	_build_grass()
 	_build_bounds()
 	_spawn_player()
+	monsters = MonsterField.new()
+	monsters.name = "Monsters"
+	add_child(monsters)
+	monsters.setup(terrain, CAMPS)
+	hero = HeroCombat.new()
+	hero.name = "HeroCombat"
+	add_child(hero)
+	hero.rise_at = RISE_AT
+	hero.setup(player, monsters, self, terrain)
 	hud = WorldHud.new()
 	add_child(hud)
 	hud.setup(GameState.current())
+	hud.bind_hero(hero)
 	interactor = Interactor.new(player, hud)
 	add_child(interactor)
 	_apply_test_args()
@@ -608,9 +644,13 @@ func _spawn_player() -> void:
 	player.face(yaw)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if player == null:
 		return
+	if _showcam and player.model:
+		_showcam_t += delta
+		var follow := 1.0 if _showcam_t < 0.6 else clampf(delta * 1.5, 0.0, 1.0)  # start already in place
+		player.cam_yaw = lerp_angle(player.cam_yaw, player.model.rotation.y + _showcam_angle, follow)
 	var p := player.global_position
 	var zone := ""
 	var sub := ""
@@ -666,6 +706,19 @@ func _apply_test_args() -> void:
 		if GameState.demo == "":
 			GameState.demo = "fields" if demo == "yes" else demo
 		_start_demo(GameState.demo + ("_back" if _returned else ""))
+	var fight := _arg("fight")  # --fight or --fight=<kills>: the hero fights by itself
+	if fight != "":
+		var pilot := FightPilot.new(hero)
+		pilot.max_kills = int(fight) if fight.is_valid_int() else 0
+		add_child(pilot)
+	if _arg("showcam") != "":
+		_showcam = true
+		if _arg("showcam").is_valid_float():
+			_showcam_angle = float(_arg("showcam"))
+		player.cam_distance = 5.0
+		player.cam_pitch = -0.22
+	if _arg("bag") != "":  # the character and bag window open
+		hud.combat.toggle_bag.call_deferred()
 	if _arg("nohud") != "" and hud:  # for filming
 		hud.visible = false
 	if _arg("hideplayer") != "":  # for close-ups of the world
@@ -677,7 +730,8 @@ func _apply_test_args() -> void:
 
 
 func _screenshot(path: String) -> void:
-	await get_tree().create_timer(2.0).timeout
+	var wait := _arg("shot-delay")  # e.g. --shot-delay=8 to catch a fight
+	await get_tree().create_timer(float(wait) if wait.is_valid_float() else 2.0).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
 	print("saved screenshot: ", path)

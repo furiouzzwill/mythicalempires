@@ -509,14 +509,26 @@
         "coef": 1,
         "kind": "melee"
       },
-      "text": "Plate-clad fighter. Builds rage by hitting and being hit.",
+      "text": "Axe-wielding fighter. Builds rage by hitting and being hit, and hits harder the longer they stay on one enemy.",
       "abilities": [
         "heroic_strike",
         "charge",
+        "rend",
         "whirlwind",
-        "last_stand"
+        "ground_slam",
+        "last_stand",
+        "execute",
+        "battle_fury"
       ],
-      "id": "warrior"
+      "id": "warrior",
+      "passive": {
+        "id": "momentum",
+        "name": "Momentum",
+        "perStack": 0.04,
+        "max": 5,
+        "color": "#ffb04a",
+        "text": "Each hit on the same enemy adds 4% damage, up to 5 times (20%). Changing target or leaving combat resets it."
+      }
     },
     "mage": {
       "name": "Mage",
@@ -573,7 +585,7 @@
   },
   "abilities": {
     "heroic_strike": {
-      "name": "Heroic Strike",
+      "name": "Crushing Blow",
       "cls": "warrior",
       "level": 1,
       "target": "enemy",
@@ -583,11 +595,11 @@
       "cast": 0,
       "coef": 1.7,
       "color": "#ffb04a",
-      "text": "A heavy blow.",
+      "text": "A heavy blow with your axe. Your main way to spend rage.",
       "id": "heroic_strike"
     },
     "charge": {
-      "name": "Charge",
+      "name": "Leaping Strike",
       "cls": "warrior",
       "level": 1,
       "target": "enemy",
@@ -596,17 +608,17 @@
       "cost": 0,
       "cd": 12,
       "cast": 0,
-      "coef": 0.6,
+      "coef": 0.3,
       "gain": 25,
       "stun": 1.5,
       "color": "#ff7a3a",
-      "text": "Rush to your target, stun it and gain rage.",
+      "text": "Leap at a distant enemy, stunning it where you land and gaining rage.",
       "id": "charge"
     },
     "whirlwind": {
       "name": "Whirlwind",
       "cls": "warrior",
-      "level": 1,
+      "level": 3,
       "target": "around",
       "radius": 6,
       "cost": 30,
@@ -614,11 +626,11 @@
       "cast": 0,
       "coef": 1.1,
       "color": "#ffd27a",
-      "text": "Hit every enemy around you.",
+      "text": "Spin with your axe, hitting every enemy around you.",
       "id": "whirlwind"
     },
     "last_stand": {
-      "name": "Last Stand",
+      "name": "Second Wind",
       "cls": "warrior",
       "level": 5,
       "target": "self",
@@ -627,7 +639,7 @@
       "cast": 0,
       "heal": 0.35,
       "color": "#7dff9a",
-      "text": "Heal 35% of your health.",
+      "text": "Catch your breath and heal 35% of your health.",
       "id": "last_stand"
     },
     "fireball": {
@@ -743,6 +755,68 @@
       "color": "#ffd04a",
       "text": "Rain arrows on your target and everything near it.",
       "id": "volley"
+    },
+    "rend": {
+      "name": "Rending Cut",
+      "cls": "warrior",
+      "level": 2,
+      "target": "enemy",
+      "range": 3.6,
+      "cost": 10,
+      "cd": 0,
+      "cast": 0,
+      "coef": 0.3,
+      "bleed": 1.5,
+      "bleedFor": 12,
+      "color": "#d0453a",
+      "text": "A cut that bleeds the enemy for 12 seconds.",
+      "id": "rend"
+    },
+    "ground_slam": {
+      "name": "Earthshaker",
+      "cls": "warrior",
+      "level": 4,
+      "target": "around",
+      "radius": 5,
+      "cost": 20,
+      "cd": 15,
+      "cast": 0,
+      "coef": 0.8,
+      "stun": 2.0,
+      "color": "#c9a066",
+      "text": "Slam the ground, hurting and stunning every enemy near you for 2 seconds.",
+      "id": "ground_slam"
+    },
+    "execute": {
+      "name": "Headsman's Chop",
+      "cls": "warrior",
+      "level": 7,
+      "target": "enemy",
+      "range": 3.6,
+      "cost": 15,
+      "cd": 0,
+      "cast": 0,
+      "coef": 2.0,
+      "perRage": 0.04,
+      "below": 0.2,
+      "color": "#ff4a3a",
+      "text": "Finish off an enemy under 20% health. Spends all your rage for more damage.",
+      "id": "execute"
+    },
+    "battle_fury": {
+      "name": "Battle Fury",
+      "cls": "warrior",
+      "level": 10,
+      "target": "self",
+      "cost": 0,
+      "cd": 90,
+      "cast": 0,
+      "duration": 10,
+      "damage": 0.3,
+      "costMult": 0.5,
+      "color": "#ff8a2a",
+      "text": "For 10 seconds you deal 30% more damage and abilities cost half the rage.",
+      "id": "battle_fury"
     }
   },
   "monsters": {
@@ -757,7 +831,8 @@
       "size": 1,
       "color": "#8a8f96",
       "xp": 1,
-      "id": "wolf"
+      "id": "wolf",
+      "slug": "grey-wolf"
     },
     "boar": {
       "name": "Thornback Boar",
@@ -770,7 +845,8 @@
       "size": 1,
       "color": "#7a5236",
       "xp": 1,
-      "id": "boar"
+      "id": "boar",
+      "slug": "thornback-boar"
     },
     "lurker": {
       "name": "Bog Lurker",
@@ -783,7 +859,8 @@
       "size": 1,
       "color": "#4f7a4a",
       "xp": 1.05,
-      "id": "lurker"
+      "id": "lurker",
+      "slug": "bog-lurker"
     },
     "golem": {
       "name": "Stone Golem",
@@ -796,7 +873,8 @@
       "size": 1.25,
       "color": "#7d7a72",
       "xp": 1.15,
-      "id": "golem"
+      "id": "golem",
+      "slug": "stone-golem"
     },
     "wyrmling": {
       "name": "Ember Wyrmling",
@@ -810,7 +888,8 @@
       "color": "#c2452b",
       "xp": 1.1,
       "breath": 3,
-      "id": "wyrmling"
+      "id": "wyrmling",
+      "slug": "ember-wyrmling"
     },
     "ashmaw": {
       "name": "Ashmaw the Elder Wyrm",
@@ -825,7 +904,8 @@
       "xp": 8,
       "elite": true,
       "sweep": 9,
-      "id": "ashmaw"
+      "id": "ashmaw",
+      "slug": "ashmaw"
     }
   },
   "spawns": [
@@ -1098,5 +1178,237 @@
   "start_zones": {
     "good": "Valorian Fields",
     "dark": "Gloomspire Wastes"
+  },
+  "tuning": {
+    "_about": "Combat and progression numbers. Monster stats are a base plus a per-level part, times the monster's own hp/dmg/xp multipliers.",
+    "gcd": 1.0,
+    "crit_chance": 0.05,
+    "crit_mult": 1.8,
+    "rage_per_hit": 12,
+    "rage_per_hurt": 5,
+    "rage_decay": 2,
+    "mana_regen": 0.03,
+    "focus_regen": 12,
+    "out_of_combat_regen": 0.04,
+    "respawn_delay": 4,
+    "armor_k": 30,
+    "mob_hp_base": 30,
+    "mob_hp_per_level": 25,
+    "mob_dmg_base": 5,
+    "mob_dmg_per_level": 3.1,
+    "mob_respawn": 25,
+    "boss_respawn": 120,
+    "leash": 45,
+    "wander": 6,
+    "level_cap": 10,
+    "xp_base": 180,
+    "xp_exp": 1.25,
+    "xp_per_kill_base": 40,
+    "xp_per_kill_level": 12,
+    "drop_chance": 0.35,
+    "gold_per_level": 4,
+    "bag_slots": 16,
+    "save_every": 20
+  },
+  "animations": {
+    "_about": "Clips on the rigged models (Meshy names) and how combat uses them. A move plays part of a clip: from/to and hit (the moment the blow lands) are seconds in the original clip, speed speeds it up. Moves a model doesn't have fall back to the simple arm swing. A leap's air is when its feet leave and touch the ground; the flight between is stretched to the distance jumped. planted: the hero can't walk from the start of the move until that many seconds after it lands, and the whole body (legs too) plays it. ground_feet: keep the lowest foot on the ground all through the clip (for clips that jump or float on their own). stance walk_speed/run_speed: how fast each clip's feet move along the ground at 1x (m/s), so the clip is sped up or slowed to match the hero without sliding. classes.<class>.stance overrides stance clips for that class (the warrior stands with his weapon hanging at his side). hand: which hand a spell leaves (right, left or both). A cast's move plays through its cast bar, its wind-up timed to let go as the bar fills.",
+    "stance": {
+      "relaxed": "Alert",
+      "combat": "Combat_Stance",
+      "walk": "Walking",
+      "run": "Running",
+      "run_speed": 4.51,
+      "death": "dying_backwards"
+    },
+    "moves": {
+      "swing_1": {
+        "clip": "Triple_Combo_Attack",
+        "from": 0.1,
+        "to": 1.05,
+        "hit": 0.78,
+        "speed": 1.3
+      },
+      "swing_2": {
+        "clip": "Triple_Combo_Attack",
+        "from": 1.0,
+        "to": 1.85,
+        "hit": 1.55,
+        "speed": 1.3
+      },
+      "swing_3": {
+        "clip": "Triple_Combo_Attack",
+        "from": 1.85,
+        "to": 2.9,
+        "hit": 2.32,
+        "speed": 1.3
+      },
+      "swing_4": {
+        "clip": "Double_Combo_Attack",
+        "from": 0.0,
+        "to": 1.0,
+        "hit": 0.68,
+        "speed": 1.3
+      },
+      "rising_slash": {
+        "clip": "Double_Combo_Attack",
+        "from": 0.95,
+        "to": 2.0,
+        "hit": 1.22,
+        "speed": 1.25
+      },
+      "crushing_blow": {
+        "clip": "Charged_Slash",
+        "from": 0.55,
+        "to": 1.9,
+        "hit": 1.2,
+        "speed": 1.4
+      },
+      "leap": {
+        "clip": "Leaping_Axe_Strike",
+        "from": 0.35,
+        "to": 2.6,
+        "hit": 1.72,
+        "speed": 1.4,
+        "air": [
+          0.5,
+          1.6
+        ],
+        "planted": 0.3,
+        "ground_feet": true
+      },
+      "whirlwind": {
+        "clip": "Axe_Spin_Attack",
+        "from": 0.15,
+        "to": 2.3,
+        "hit": 0.95,
+        "speed": 1.35
+      },
+      "earthshaker": {
+        "clip": "Charged_Ground_Slam",
+        "from": 0.2,
+        "to": 2.8,
+        "hit": 1.75,
+        "speed": 1.8
+      },
+      "second_wind": {
+        "clip": "Chest_Pound_Taunt",
+        "from": 1.9,
+        "to": 4.5,
+        "hit": 2.2,
+        "speed": 1.6
+      },
+      "headsman": {
+        "clip": "Attack",
+        "from": 0.1,
+        "to": 2.3,
+        "hit": 1.1,
+        "speed": 1.4
+      },
+      "battle_cry": {
+        "clip": "Sword_Shout",
+        "from": 0.3,
+        "to": 2.6,
+        "hit": 1.15,
+        "speed": 1.5
+      },
+      "flinch": {
+        "clip": "Hit_Reaction_1",
+        "from": 0.0,
+        "to": 1.2,
+        "hit": 0.0,
+        "speed": 1.5
+      },
+      "stagger": {
+        "clip": "Hit_Reaction",
+        "from": 0.0,
+        "to": 1.6,
+        "hit": 0.0,
+        "speed": 1.4
+      },
+      "fireball_cast": {
+        "clip": "Charged_Spell_Cast",
+        "from": 0.2,
+        "to": 2.67,
+        "hit": 2.3,
+        "speed": 1.4,
+        "hand": "both"
+      },
+      "ice_lance": {
+        "clip": "mage_soell_cast",
+        "from": 0.15,
+        "to": 1.4,
+        "hit": 0.58,
+        "speed": 1.3
+      },
+      "frost_nova": {
+        "clip": "mage_soell_cast_1",
+        "from": 0.25,
+        "to": 2.4,
+        "hit": 0.85,
+        "speed": 1.3,
+        "hand": "both"
+      },
+      "blink": {
+        "clip": "mage_soell_cast_6",
+        "from": 0.55,
+        "to": 1.6,
+        "hit": 0.8,
+        "speed": 1.5
+      },
+      "bolt_1": {
+        "clip": "mage_soell_cast_4",
+        "from": 0.25,
+        "to": 1.3,
+        "hit": 0.55,
+        "speed": 1.3
+      },
+      "bolt_2": {
+        "clip": "mage_soell_cast_7",
+        "from": 0.55,
+        "to": 1.75,
+        "hit": 0.95,
+        "speed": 1.3,
+        "hand": "both"
+      }
+    },
+    "classes": {
+      "warrior": {
+        "auto": [
+          "swing_1",
+          "swing_2",
+          "swing_3",
+          "swing_4"
+        ],
+        "weapon": "axe",
+        "stance": {
+          "relaxed": "Axe_Breathe_and_Look_Around"
+        },
+        "abilities": {
+          "heroic_strike": "crushing_blow",
+          "charge": "leap",
+          "rend": "rising_slash",
+          "whirlwind": "whirlwind",
+          "ground_slam": "earthshaker",
+          "last_stand": "second_wind",
+          "execute": "headsman",
+          "battle_fury": "battle_cry"
+        }
+      },
+      "mage": {
+        "auto": [
+          "bolt_1",
+          "bolt_2"
+        ],
+        "stance": {
+          "relaxed": "Idle"
+        },
+        "abilities": {
+          "fireball": "fireball_cast",
+          "ice_lance": "ice_lance",
+          "frost_nova": "frost_nova",
+          "blink": "blink"
+        }
+      }
+    }
   }
 }
