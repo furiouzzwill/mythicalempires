@@ -25,6 +25,7 @@ const VIEWS := {
 	"farm": [Vector3(35, 0, 104), -2.2, 0.02, 5.0],                # Brightmeadow farmhouse from the road side
 	"farm_track": [Vector3(30, 0, 112), -1.5708, -0.12, 6.0],       # down the farm track to the farmhouse door
 	"castle": [Vector3(12, 0, -132), 0.17, 0.2, 8.0],
+	"castle_gate": [Vector3(0, 0, -158), 0.0, 0.1, 6.0],         # the castle gate from the royal road
 	"road": [Vector3(11.8, 0, 98), 0.0, -0.04, 8.5],  # where the walkthrough ends
 	"feet": [Vector3(11.8, 0, 98), 0.6, -0.08, 3.2],
 	"props": [Vector3(6.0, 0, 13.6), -0.9, -0.3, 1.6],      # the barrel and crate by the store
@@ -432,9 +433,10 @@ func _build_castle_hill() -> void:
 	for p in [Vector2(-34, -230), Vector2(34, -230), Vector2(-34, -178), Vector2(34, -178), Vector2(0, -205)]:
 		base = minf(base, terrain.height(p.x, p.y))
 	place("castle", Vector3(0, base - 0.5, -207), 0)
-	# walking into the castle gate takes you to the throne room
-	var door_y := terrain.height(0, -177.5)
-	KitBuilding.trigger(self, Vector3(0, door_y + 1.5, -177.4), Vector3(7, 6, 2.6), _on_castle_door)
+	# walking into the castle gate takes you to the throne room (the trigger reaches out over
+	# the Meshy castle's steps, which you can't climb, to the foot of the gate)
+	var door_y := terrain.height(0, -175.0)
+	KitBuilding.trigger(self, Vector3(0, door_y + 1.5, -175.0), Vector3(7, 6, 4.0), _on_castle_door)
 	for i in 120:
 		var x := _rng.randf_range(-170, 170)
 		var z := _rng.randf_range(-320, -95)

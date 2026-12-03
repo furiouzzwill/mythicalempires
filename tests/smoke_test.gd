@@ -204,6 +204,25 @@ func _world() -> void:
 	player.autopilot = Vector3.ZERO
 	var miss := Vector2(player.global_position.x - smith.anvil.x, player.global_position.z - smith.anvil.z).length()
 	check(miss < 0.8, "walked into the smithy to the anvil (%.2f m short)" % miss)
+	# up the royal road and in through the castle gate (the trigger that would take us to the
+	# throne room is unhooked, so we just check the hero gets into it)
+	var gate_area: Area3D = null
+	for n in world.get_children():
+		if n is Area3D and n.body_entered.is_connected(world._on_castle_door):
+			gate_area = n
+	check(gate_area != null, "the castle gate leads somewhere")
+	if gate_area:
+		gate_area.body_entered.disconnect(world._on_castle_door)
+		var t: Vector3 = Vector3(0, world.terrain.height(0, -164) + 0.4, -164)
+		player.global_position = t
+		await physics_frame
+		for i in 360:
+			if gate_area.overlaps_body(player):
+				break
+			player.autopilot = Vector3(0, 0, -0.5)
+			await physics_frame
+		player.autopilot = Vector3.ZERO
+		check(gate_area.overlaps_body(player), "walked up the road into the castle gate (stopped at z %.1f)" % player.global_position.z)
 	player.use_autopilot = false
 	world.queue_free()
 	await process_frame

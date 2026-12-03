@@ -4,7 +4,7 @@ extends Node3D
 
 const VALORIA := "res://scenes/valoria.tscn"
 ## Where you come out: on the royal road just outside the castle gate, facing the city.
-const OUTSIDE := {"pos": Vector3(0, 0, -173.0), "yaw": PI}
+const OUTSIDE := {"pos": Vector3(0, 0, -169.5), "yaw": PI}
 
 var player: Player
 var hud: WorldHud
@@ -34,6 +34,12 @@ func _ready() -> void:
 	add_child(hud)
 	hud.setup(GameState.current())
 	hud.show_zone(m.get("title", ""), m.get("sub", ""))
+	# King Aldric stands on the dais before his throne, facing the doors
+	var king := KingAldric.new()
+	king.name = "KingAldric"
+	king.hud = hud
+	add_child(king)
+	king.position = Vector3(0, 0.9, -13.6)
 	interactor = Interactor.new(player, hud)
 	add_child(interactor)
 	if GameState.demo == "castle":
@@ -116,7 +122,7 @@ func _arg(key: String) -> String:
 	return ""
 
 
-## --view=<spot>:<look-at spot> (e.g. throne_view:throne_look) and --shot=<png path>
+## --view=<spot>:<look-at spot> (e.g. throne_view:throne_look), --hideplayer=1 and --shot=<png path>
 func _apply_test_args() -> void:
 	var view := _arg("view").split(":")
 	if view.size() == 2 and points.has(view[0]) and points.has(view[1]):
@@ -126,6 +132,11 @@ func _apply_test_args() -> void:
 		player.face(atan2(-to.x, -to.z))
 		player.cam_pitch = -0.05
 		player.cam_distance = 6.5
+	if _arg("hideplayer") != "":  # for close-ups of the hall
+		player.model.visible = false
+		for n in player.get_children():
+			if n is Label3D:
+				n.visible = false
 	var shot := _arg("shot")
 	if shot != "":
 		await get_tree().create_timer(2.0).timeout
