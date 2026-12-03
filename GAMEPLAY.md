@@ -57,6 +57,9 @@ screenshots.
 
 ```
 data/valorian_fields.json      the zone's content: people, monsters, camps, items, quests, XP table
+data/zones/<zone>.json         the other races' start zones: the same, plus how the land looks
+scenes/zones/<zone>.tscn       one scene per start zone (just says which zone file to use)
+scripts/world/start_zone.gd    builds a start zone from its file; zone_terrain.gd is its ground
 scenes/valoria_gameplay.tscn   Valoria with the gameplay attached (until it's merged)
 scripts/gameplay/
   hero.gd                      the Hero autoload: level, XP, health, gear, bags, quests, saving
@@ -69,6 +72,7 @@ scripts/gameplay/
   combat_fx.gd                 damage numbers, bolts, arrows, rings, the level-up pillar
 scripts/ui/gameplay_hud.gd     bars, target frame, ability bar, tracker, dialogue, quest log, bags
 tests/gameplay_test.gd         end-to-end check (119 checks): godot --headless --path . -s res://tests/gameplay_test.gd
+tests/start_zones_test.gd      each race's start zone, start to finish: same, with start_zones_test.gd
 ```
 
 ## Adding content
@@ -83,6 +87,34 @@ Everything is in `data/valorian_fields.json`:
   for someone inside the smithy, store or tavern. Add `vendor` with a `sells` list to give
   them a shop.
 - **A monster camp:** add it to `camps`; monsters are based on a kind in `game_data.json`.
+
+## Start zones for the other races
+
+Every launch race has `start` in `data/game_data.json`: its zone's name, scene and file. The
+creator sends a new hero there, and `Hero.begin()` loads that zone's file. Races without one
+(the four coming later) start in Valoria.
+
+| Race | Zone | Outpost | Ends at |
+| --- | --- | --- | --- |
+| Dwarves | Frostpeak Pass | Stonegate Watch | The Gates of Thalindor |
+| Forest Elves | Greenleaf Hollow | Moonwell Camp | The Gates of Lorienvale |
+| Gloomspire Sorcerers | Gloomspire Wastes | The Ashen Vigil | The Gates of Gloomspire |
+| Goblins | Muckroot Thicket | Muckroot Camp | The Gates of Grimgrove |
+| Drakefang | Cinderscar Badlands | Scorchrock Camp | The Gates of Drakefang |
+
+Each is a placeholder with the same shape: an outpost round a cookfire with a leader, a
+quartermaster who sells food, potions and bags, two beast camps, an elite and a road north to
+the capital's gate (shut, with a warden, until the city is built). Four quests run through
+it: kill six beasts, collect five drops, slay the elite, report at the gate. The ground, sky,
+weather, trees, rocks and outpost style come from the file's `land`; the huts, fences and gate
+are simple shapes until real buildings are made, and the people and beasts use stand-in
+bodies until they have Meshy models (drop them in by id, as below).
+
+To grow a zone, edit its file the same way as `valorian_fields.json` (more quests, people and
+camps), and put hand-made art in its scene. Open a zone on its own with F6: you play a new
+hero of that race. `-- --view=over|outpost|gate|camp:<id> --shot=/tmp/zone.png` saves a
+screenshot. A zone file only needs its own content: the tuning, experience table and common
+items come from `valorian_fields.json`.
 
 ## Meshy models drop in by name
 
@@ -105,7 +137,8 @@ bigger, until he has his own. Shrink Meshy downloads first: `python tools/shrink
   `--nogameplay`), so it's there after the throne room too.
 - `WorldHud.use_gameplay_hud()` hides the world HUD's fixed hero frame (the gameplay HUD draws
   one with live bars) and puts the fighting keys on the controls card.
-- The character creator starts play with `Hero.begin()` and enters at `Hero.spawn_point()`.
+- The character creator starts play with `Hero.begin()` and enters the race's start scene at
+  `Hero.spawn_point()`. `start_zone.gd` attaches `Gameplay` the same way `valoria.gd` does.
 - Fights drive the hero's animations through the player's hooks: `play_ability`, `start_cast`
   and `stop_cast`, `play_attack`, `play_hit`, `play_death`, `revive` and `set_combat_ready`.
   The player's 1-4 preview keys are off while the gameplay layer is on.

@@ -40,12 +40,36 @@ func _init() -> void:
 	start_zones = data.get("start_zones", {})
 
 
-## Race ids for one side, in the order they appear in the data.
-func race_ids_for_side(side: String) -> Array[String]:
+## Race ids for one side, in the order they appear in the data: the playable ones (marked
+## "launch" in game_data.json, three a side for now), or every race with all = true.
+func race_ids_for_side(side: String, all: bool = false) -> Array[String]:
 	var out: Array[String] = []
 	for id in races:
-		if races[id].get("side", "") == side:
+		if races[id].get("side", "") == side and (all or races[id].get("launch", false)):
 			out.append(id)
+	return out
+
+
+## Where a race starts: {"zone", "scene", "data"}. Races whose start zone isn't built yet
+## start in Valoria.
+func start_for(race_id: String) -> Dictionary:
+	var s: Dictionary = races.get(race_id, {}).get("start", {})
+	if s.is_empty():
+		s = races.get("valoria", {}).get("start", {})
+	return s
+
+
+## The beasts of a start zone, from its zone file: "Frost Wolf", "Crag Ram"...
+func start_beasts(race_id: String) -> Array[String]:
+	var out: Array[String] = []
+	var d = JSON.parse_string(FileAccess.get_file_as_string(start_for(race_id).get("data", "")))
+	if typeof(d) != TYPE_DICTIONARY:
+		return out
+	for id in d.get("monsters", {}):
+		var m: Dictionary = d.monsters[id]
+		var n: String = m.get("name", monsters.get(m.get("base", ""), {}).get("name", id))
+		if not m.get("elite", false) and not m.get("dummy", false) and not out.has(n):
+			out.append(n)
 	return out
 
 

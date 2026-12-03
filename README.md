@@ -1,13 +1,15 @@
 # Mythical Empires
 
 An online fantasy RPG in the Mythic Realms. Pick a side (the Good Realms or the Dark Realms),
-one of ten races and a class, level up around your race's home city, then meet everyone on
-your side and fight the other.
+one of six races (three a side at launch, four more later) and a class, level up in your
+race's start zone, then meet everyone on your side and fight the other.
 
 This repo is a **Godot 4.7** project. Built so far: the character creator, and the first
 playable area, **Valoria** (the Valorian home city, its fields and the royal road up to the
 castle) with third-person WASD movement, plus its first quests, monsters and fighting (see
-[GAMEPLAY.md](GAMEPLAY.md)).
+[GAMEPLAY.md](GAMEPLAY.md)). The other five launch races each have a placeholder start zone
+to build on: Frostpeak Pass (Dwarves), Greenleaf Hollow (Forest Elves), Gloomspire Wastes
+(Gloomspire Sorcerers), Muckroot Thicket (Goblins) and Cinderscar Badlands (Drakefang).
 
 ## Open it
 
@@ -15,10 +17,11 @@ castle) with third-person WASD movement, plus its first quests, monsters and fig
 2. Clone this repo, then open Godot, choose **Import**, and pick `project.godot` here.
 3. Press **F5** (Run Project).
 
-Make a character and press **Enter**: a new hero starts at Brightmeadow Farm outside Valoria,
-next to Farmer Tobin and his first quest; a returning one comes back where they left off.
-(Every race starts in Valoria until its own city is built.) To jump straight into the world, open `scenes/valoria.tscn`
-and press **F6** (Run Current Scene).
+Make a character and press **Enter**: a new Valorian starts at Brightmeadow Farm outside
+Valoria, next to Farmer Tobin and his first quest; the other races start at the outpost in
+their own start zone. A returning hero comes back where they left off. To jump straight into
+the world, open `scenes/valoria.tscn` (or a zone in `scenes/zones/`) and press **F6** (Run
+Current Scene).
 
 **Controls in the world:** WASD move (relative to the camera) · Shift walk · Space jump ·
 Q/E or the arrow keys turn · right- or left-drag orbits the camera · mouse wheel zooms ·
@@ -44,7 +47,7 @@ and a simple stand-in body otherwise. Saved characters go to Godot's user folder
 project.godot          Godot project settings (main scene, window, GameData and GameState autoloads)
 data/game_data.json    all game content: sides, races, classes, abilities, monsters, zones, loot
 scenes/                character_creator.tscn (first screen), valoria.tscn (the starting area),
-                       throne_room.tscn (inside the castle)
+                       throne_room.tscn (inside the castle), zones/ (the other races' start zones)
 scripts/               game_data.gd (loads the JSON), game_state.gd (the character in play),
                        character_creator.gd, characters/ (preview, stand-in body),
                        player/player.gd (WASD movement and camera), world/ (Valoria layout,

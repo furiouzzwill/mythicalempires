@@ -423,7 +423,7 @@ func can_release() -> bool:
 	return not Hero.alive and dead_t >= FieldsData.tune("respawn_delay")
 
 
-## Back on your feet at Brightmeadow Farm.
+## Back on your feet at the start zone's spawn (Brightmeadow Farm in Valoria).
 func release() -> void:
 	if not can_release():
 		return

@@ -973,7 +973,7 @@ func _build_death() -> void:
 	_death_text = UIKit.label("", 17, UIKit.MUTED)
 	_death_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_death_text)
-	_death_button = _button("Return to Brightmeadow Farm", func() -> void: gp.combat.release(), true)
+	_death_button = _button("Return to %s" % FieldsData.data().get("spawn", {}).get("zone", "camp"), func() -> void: gp.combat.release(), true)
 	v.add_child(_death_button)
 	_death.visible = false
 	_death.mouse_filter = Control.MOUSE_FILTER_IGNORE

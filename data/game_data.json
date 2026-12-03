@@ -23,6 +23,8 @@
   },
   "races": {
     "valoria": {
+      "launch": true,
+      "start": {"zone": "Valorian Fields", "levels": "1-3", "scene": "res://scenes/valoria.tscn", "data": "res://data/valorian_fields.json"},
       "side": "good",
       "name": "Valorian",
       "people": "humans",
@@ -70,6 +72,8 @@
       }
     },
     "thalindor": {
+      "launch": true,
+      "start": {"zone": "Frostpeak Pass", "levels": "1-5", "scene": "res://scenes/zones/frostpeak_pass.tscn", "data": "res://data/zones/frostpeak_pass.json"},
       "side": "good",
       "name": "Dwarf",
       "people": "dwarves",
@@ -163,6 +167,8 @@
       }
     },
     "lorienvale": {
+      "launch": true,
+      "start": {"zone": "Greenleaf Hollow", "levels": "1-5", "scene": "res://scenes/zones/greenleaf_hollow.tscn", "data": "res://data/zones/greenleaf_hollow.json"},
       "side": "good",
       "name": "Forest Elf",
       "people": "forest elves",
@@ -304,6 +310,8 @@
       }
     },
     "grimgrove": {
+      "launch": true,
+      "start": {"zone": "Muckroot Thicket", "levels": "1-5", "scene": "res://scenes/zones/muckroot_thicket.tscn", "data": "res://data/zones/muckroot_thicket.json"},
       "side": "dark",
       "name": "Goblin",
       "people": "goblins",
@@ -397,6 +405,8 @@
       }
     },
     "drakefang": {
+      "launch": true,
+      "start": {"zone": "Cinderscar Badlands", "levels": "1-5", "scene": "res://scenes/zones/cinderscar_badlands.tscn", "data": "res://data/zones/cinderscar_badlands.json"},
       "side": "dark",
       "name": "Drakefang",
       "people": "mercenaries of the dragon skull",
@@ -443,6 +453,8 @@
       }
     },
     "gloomspire": {
+      "launch": true,
+      "start": {"zone": "Gloomspire Wastes", "levels": "1-5", "scene": "res://scenes/zones/gloomspire_wastes.tscn", "data": "res://data/zones/gloomspire_wastes.json"},
       "side": "dark",
       "name": "Gloomspire Sorcerer",
       "people": "dark sorcerers",

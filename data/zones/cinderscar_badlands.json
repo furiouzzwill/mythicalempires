@@ -1,0 +1,576 @@
+{
+  "_about": "Mercenaries Of The Dragon Skull start zone, Cinderscar Badlands: a placeholder to build on. Same shape as every start zone: an outpost, two monster camps, an elite and the road to Drakefang. Positions are metres from the zone's centre (x east, z south); 'land' is how the place looks (scripts/world/start_zone.gd). Tuning, the experience table and common items come from valorian_fields.json.",
+  "race": "drakefang",
+  "zone": "Cinderscar Badlands",
+  "levels": "1-5",
+  "capital": "Drakefang",
+  "land": {
+    "seed": 97,
+    "hills": 6,
+    "crags": 12,
+    "edge": 55,
+    "weather": "embers",
+    "sky": {
+      "top": "#6a4a3e",
+      "horizon": "#e0a070",
+      "ground": "#6a4030",
+      "fog": "#b07a58",
+      "fog_density": 0.006,
+      "sun": "#ffc890",
+      "sun_energy": 1.3,
+      "ambient": "#d0a080",
+      "sun_angle": [
+        -30,
+        -120
+      ]
+    },
+    "ground": {
+      "base": {
+        "tex": "rock",
+        "sat": 0.35,
+        "mul": [
+          0.5,
+          0.42,
+          0.4
+        ],
+        "tile": 8
+      },
+      "path": {
+        "tex": "dirt_earth",
+        "sat": 0.8,
+        "mul": [
+          0.9,
+          0.62,
+          0.45
+        ]
+      },
+      "rock": {
+        "tex": "rock",
+        "sat": 0.4,
+        "mul": [
+          0.4,
+          0.34,
+          0.33
+        ]
+      },
+      "patch_mul": [
+        0.8,
+        0.72,
+        0.7
+      ],
+      "glow": 1.3,
+      "glow_color": "#ff5a14"
+    },
+    "scatter": [
+      {
+        "shape": "spire",
+        "n": 60,
+        "size": [
+          0.9,
+          1.6
+        ],
+        "mat": "rock/#5a3a32"
+      },
+      {
+        "shape": "boulder",
+        "n": 40,
+        "size": [
+          0.8,
+          2.0
+        ],
+        "mat": "rock/#6a4a40"
+      },
+      {
+        "shape": "deadtree",
+        "n": 30,
+        "size": [
+          0.8,
+          1.2
+        ],
+        "mat": "bark/#2a2220"
+      }
+    ],
+    "outpost": {
+      "style": "tent",
+      "huts": 5,
+      "wall": "#7a3a2a",
+      "roof": "#d8cdb0",
+      "fence": "spikes",
+      "fence_mat": "#d8cdb0",
+      "banner": "#8a1a14",
+      "x": 0,
+      "z": 30,
+      "r": 18,
+      "name": "Scorchrock Camp"
+    },
+    "gate": {
+      "mat": "rock/#6a4038",
+      "doors": "iron/#4a2a22",
+      "width": 12,
+      "height": 17,
+      "x": 0,
+      "z": -128,
+      "name": "The Gates of Drakefang"
+    },
+    "paths": [
+      [
+        [
+          0,
+          30
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          8,
+          -40
+        ],
+        [
+          -4,
+          -86
+        ],
+        [
+          0,
+          -126
+        ]
+      ],
+      [
+        [
+          0,
+          30
+        ],
+        [
+          26,
+          40
+        ],
+        [
+          50,
+          50
+        ]
+      ],
+      [
+        [
+          0,
+          30
+        ],
+        [
+          -28,
+          16
+        ],
+        [
+          -55,
+          -6
+        ]
+      ],
+      [
+        [
+          8,
+          -40
+        ],
+        [
+          34,
+          -50
+        ],
+        [
+          50,
+          -56
+        ]
+      ]
+    ],
+    "size": 170
+  },
+  "spawn": {
+    "x": 0,
+    "z": 38,
+    "yaw": 0.0,
+    "zone": "Scorchrock Camp"
+  },
+  "items": {
+    "charred_haunch": {
+      "name": "Charred Haunch",
+      "kind": "food",
+      "color": "#7a3a20",
+      "heal": 0.6,
+      "over": 10,
+      "price": 2,
+      "text": "Eat to restore 60% of your health over 10 seconds. You can't eat while fighting."
+    },
+    "wyrmling_scale": {
+      "name": "Wyrmling Scale",
+      "kind": "quest",
+      "color": "#e0603a",
+      "text": "Still warm. Varka wants five for shields."
+    }
+  },
+  "monsters": {
+    "scorch_hound": {
+      "base": "wolf",
+      "name": "Scorch Hound",
+      "body": "wolf",
+      "color": "#5a2a1a",
+      "levels": [
+        1,
+        2
+      ],
+      "xp": [
+        20,
+        10
+      ],
+      "copper": [
+        1,
+        3
+      ]
+    },
+    "ember_wyrmling": {
+      "base": "wyrmling",
+      "name": "Ember Wyrmling",
+      "body": "wolf",
+      "color": "#c2452b",
+      "levels": [
+        2,
+        3
+      ],
+      "xp": [
+        25,
+        10
+      ],
+      "copper": [
+        2,
+        4
+      ],
+      "drops": [
+        {
+          "item": "wyrmling_scale",
+          "chance": 0.65,
+          "quest": "cb_q2"
+        }
+      ]
+    },
+    "cinderjaw": {
+      "base": "wyrmling",
+      "name": "Cinderjaw",
+      "body": "wolf",
+      "color": "#7a1e14",
+      "levels": [
+        3,
+        3
+      ],
+      "elite": true,
+      "hp": 4.2,
+      "dmg": 1.45,
+      "size": 1.55,
+      "aggro": 7,
+      "scars": true,
+      "xp_flat": 150,
+      "copper": [
+        20,
+        30
+      ],
+      "respawn": 600,
+      "wander": 12
+    }
+  },
+  "camps": [
+    {
+      "id": "camp1",
+      "monster": "scorch_hound",
+      "x": 62,
+      "z": 52,
+      "r": 14,
+      "n": 7
+    },
+    {
+      "id": "camp2",
+      "monster": "ember_wyrmling",
+      "x": -66,
+      "z": -12,
+      "r": 16,
+      "n": 8
+    },
+    {
+      "id": "elite",
+      "monster": "cinderjaw",
+      "x": 56,
+      "z": -58,
+      "r": 4,
+      "n": 1,
+      "after": "cb_q3"
+    }
+  ],
+  "npcs": {
+    "cb_skarr": {
+      "name": "Fangcaptain Skarr",
+      "title": "Scorchrock Company",
+      "x": 0,
+      "z": 22,
+      "face": [
+        0,
+        38
+      ],
+      "look": {
+        "skin": "#b5493a",
+        "hair": "#2a0d08",
+        "height": 1.1,
+        "build": 1.15,
+        "parts": [
+          "crest",
+          "tail"
+        ],
+        "cls": "warrior",
+        "shirt": "#5a1a14",
+        "side": "dark"
+      },
+      "greeting": "You want pay? Earn blood first."
+    },
+    "cb_varka": {
+      "name": "Varka Hidecutter",
+      "title": "Quartermaster",
+      "x": 7.5,
+      "z": 31.5,
+      "face": [
+        0,
+        30
+      ],
+      "look": {
+        "skin": "#b5493a",
+        "hair": "#2a0d08",
+        "height": 1.1,
+        "build": 1.15,
+        "parts": [
+          "crest",
+          "tail"
+        ],
+        "cls": "ranger",
+        "shirt": "#6a3a24",
+        "side": "dark",
+        "unarmed": true
+      },
+      "greeting": "Meat, potions, packs. No credit.",
+      "vendor": {
+        "title": "Hidecutter's Goods",
+        "sells": [
+          {
+            "item": "charred_haunch",
+            "price": 5
+          },
+          {
+            "item": "minor_healing_potion",
+            "price": 25
+          },
+          {
+            "item": "linen_bag",
+            "price": 60
+          }
+        ]
+      }
+    },
+    "cb_brakka": {
+      "name": "Gate-Fang Brakka",
+      "title": "The Gates of Drakefang",
+      "x": 4.5,
+      "z": -112,
+      "face": [
+        4.5,
+        -102
+      ],
+      "look": {
+        "skin": "#b5493a",
+        "hair": "#2a0d08",
+        "height": 1.1,
+        "build": 1.15,
+        "parts": [
+          "crest",
+          "tail"
+        ],
+        "cls": "warrior",
+        "shirt": "#3a1a14",
+        "side": "dark"
+      },
+      "greeting": "The Warlord's hall is for proven blades only."
+    }
+  },
+  "objects": {},
+  "places": {
+    "camp1": {
+      "name": "the Burnt Gully",
+      "x": 62,
+      "z": 52
+    },
+    "camp2": {
+      "name": "the Smoking Nests",
+      "x": -66,
+      "z": -12
+    },
+    "elite": {
+      "name": "Cinderjaw's Roost",
+      "x": 56,
+      "z": -58
+    },
+    "gate": {
+      "name": "The Gates of Drakefang",
+      "x": 0,
+      "z": -114
+    },
+    "outpost": {
+      "name": "Scorchrock Camp",
+      "x": 0,
+      "z": 30
+    }
+  },
+  "quests": [
+    {
+      "id": "cb_q1",
+      "title": "Blood Price",
+      "level": 1,
+      "giver": "cb_skarr",
+      "ender": "cb_skarr",
+      "summary": "Kill 6 Scorch Hounds at the Burnt Gully.",
+      "text": "Every blade in the company paid a blood price. Yours is six scorch hounds from the Burnt Gully. Go.",
+      "done": "Six. Not bad, whelp. Eat. Tomorrow you bleed for real.",
+      "objectives": [
+        {
+          "type": "kill",
+          "target": "scorch_hound",
+          "count": 6,
+          "label": "Scorch Hounds killed",
+          "where": "camp1"
+        }
+      ],
+      "rewards": {
+        "xp": 200,
+        "copper": 10,
+        "items": [
+          [
+            "charred_haunch",
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "cb_q2",
+      "title": "Scales for Shields",
+      "level": 2,
+      "giver": "cb_varka",
+      "ender": "cb_varka",
+      "requires": [
+        "cb_q1"
+      ],
+      "summary": "Collect 5 Wyrmling Scales from Ember Wyrmlings at the Smoking Nests. They don't all have one.",
+      "text": "Wyrmling scale turns a sword like nothing else. The nests are thick with them. Bring me five scales and I'll fit you out.",
+      "done": "Good scales, barely chipped. Here. Wear the dragon on your back like the rest of us.",
+      "objectives": [
+        {
+          "type": "collect",
+          "item": "wyrmling_scale",
+          "count": 5,
+          "where": "camp2"
+        }
+      ],
+      "rewards": {
+        "xp": 300,
+        "choice": [
+          {
+            "slot": "armor",
+            "rarity": 1,
+            "suffix": "hp",
+            "ilvl": 2
+          },
+          {
+            "slot": "armor",
+            "rarity": 1,
+            "suffix": "crit",
+            "ilvl": 2
+          },
+          {
+            "slot": "armor",
+            "rarity": 1,
+            "suffix": "regen",
+            "ilvl": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "cb_q3",
+      "title": "Cinderjaw",
+      "level": 3,
+      "giver": "cb_skarr",
+      "ender": "cb_skarr",
+      "requires": [
+        "cb_q2"
+      ],
+      "elite": true,
+      "summary": "Slay Cinderjaw at Cinderjaw's Roost. Bring a friend if you can.",
+      "text": "Cinderjaw nests on the high rock to the north-east. Big as a bull and twice as mean. Its head goes on the company standard. Bring it.",
+      "done": "Cinderjaw's head! The Warlord himself will hear of this. Take your pick of the armoury.",
+      "objectives": [
+        {
+          "type": "kill",
+          "target": "cinderjaw",
+          "count": 1,
+          "label": "Cinderjaw slain",
+          "where": "elite"
+        }
+      ],
+      "rewards": {
+        "xp": 450,
+        "copper": 25,
+        "choice": [
+          {
+            "slot": "weapon",
+            "rarity": 1,
+            "suffix": "hp",
+            "ilvl": 3
+          },
+          {
+            "slot": "weapon",
+            "rarity": 1,
+            "suffix": "crit",
+            "ilvl": 3
+          },
+          {
+            "slot": "weapon",
+            "rarity": 1,
+            "suffix": "regen",
+            "ilvl": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "cb_q4",
+      "title": "The Gates of Drakefang",
+      "level": 3,
+      "giver": "cb_skarr",
+      "ender": "cb_brakka",
+      "requires": [
+        "cb_q3"
+      ],
+      "summary": "Follow the road north to The Gates of Drakefang and report to Gate-Fang Brakka.",
+      "text": "You're blooded now. Ride north to the Gates of Drakefang. Tell Brakka that Skarr says you're company.",
+      "done": "Skarr's mark. Good enough. The hall's not open to recruits yet, but your name's on the list.",
+      "objectives": [],
+      "rewards": {
+        "xp": 300
+      }
+    }
+  ],
+  "explore": [
+    {
+      "id": "cb_outpost",
+      "name": "Scorchrock Camp",
+      "xp": 30,
+      "city": true
+    },
+    {
+      "id": "cb_gate",
+      "name": "The Gates of Drakefang",
+      "xp": 60,
+      "x": 0,
+      "z": -112,
+      "r": 20
+    }
+  ]
+}

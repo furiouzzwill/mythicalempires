@@ -13,7 +13,7 @@ const FACE_PATH := "res://assets/ui/portraits/%s_%s_face.png"
 const CLASS_ICON := "res://assets/ui/icons/class_%s.png"
 const BLUR_SHADER := preload("res://shaders/blurred_backdrop.gdshader")
 const SAVE_PATH := "user://characters.json"
-const WORLD_SCENE := "res://scenes/valoria.tscn"
+const WORLD_SCENE := "res://scenes/valoria.tscn"  # for races without a start zone yet
 const NAME_RULE := "^[A-Za-z][A-Za-z']{1,15}$"
 const SIDE_LABEL := {"good": "Good Realms", "dark": "Dark Realms"}
 const BACKDROP_TINT := {"good": Color(1.0, 0.95, 0.88), "dark": Color(0.62, 0.42, 0.95)}
@@ -670,11 +670,14 @@ func _refresh_city(r: Dictionary, sc: Color) -> void:
 	_city_sub.add_theme_color_override("font_color", sc.lightened(0.35))
 	_city_ruler.text = "Ruled by %s" % r.get("ruler", "")
 
-	var start: String = GameData.start_zones.get(side, "")
+	var st := GameData.start_for(race_id)
+	var start: String = st.get("zone", GameData.start_zones.get(side, ""))
 	var z := GameData.zone(start)
 	_zone_name.text = start
-	_zone_levels.text = "Levels %s" % GameData.level_range(z.get("lv", ""))
+	_zone_levels.text = "Levels %s" % GameData.level_range(z.get("lv", st.get("levels", "1-5")))
 	var beasts := GameData.monsters_in_zone(start)
+	if beasts.is_empty():
+		beasts = GameData.start_beasts(race_id)
 	_zone_monsters.text = "Watch for: %s" % ", ".join(beasts) if beasts.size() > 0 else ""
 
 	for c in _road.get_children():
@@ -757,14 +760,16 @@ func _enter_world() -> void:
 	_name_edit.text = n
 	_name_is_generated = false
 	GameState.character = hero
-	if r.get("city", "") != "Valoria":
+	var start := GameData.start_for(race_id)
+	if not r.has("start"):
 		_show_toast("%s isn't built yet, so %s starts in Valoria for now." % [r.get("city", ""), n])
 		await get_tree().create_timer(1.6).timeout
 	if entering_world:
-		# progress carries on for a returning name and class; a new hero starts at the farm
+		# progress carries on for a returning name and class; a new hero starts at their
+		# race's start zone (Brightmeadow Farm for Valorians)
 		Hero.begin(hero)
 		GameState.spawn = Hero.spawn_point()
-		get_tree().change_scene_to_file(WORLD_SCENE)
+		get_tree().change_scene_to_file(start.get("scene", WORLD_SCENE))
 
 
 func _load_characters() -> Array:

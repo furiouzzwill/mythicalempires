@@ -94,7 +94,7 @@ func _build_body() -> void:
 			return
 	var look: Dictionary = def.get("look", {})
 	var cls: String = look.get("cls", "warrior")
-	var race := {"side": "good", "look": look}
+	var race := {"side": look.get("side", "good"), "look": look}
 	_body = PlaceholderHumanoid.build(race, cls)
 	if look.has("shirt"):
 		_recolor(_body, Color(CLASS_SHIRT.get(cls, "#ffffff")), Color(str(look.shirt)))

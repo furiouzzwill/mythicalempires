@@ -1,0 +1,585 @@
+{
+  "_about": "Forest Elves start zone, Greenleaf Hollow: a placeholder to build on. Same shape as every start zone: an outpost, two monster camps, an elite and the road to Lorienvale. Positions are metres from the zone's centre (x east, z south); 'land' is how the place looks (scripts/world/start_zone.gd). Tuning, the experience table and common items come from valorian_fields.json.",
+  "race": "lorienvale",
+  "zone": "Greenleaf Hollow",
+  "levels": "1-5",
+  "capital": "Lorienvale",
+  "land": {
+    "seed": 47,
+    "hills": 5,
+    "crags": 0,
+    "edge": 50,
+    "weather": "motes",
+    "sky": {
+      "top": "#5c8fd0",
+      "horizon": "#f2e6c0",
+      "ground": "#b9c99a",
+      "fog": "#d8e4c8",
+      "fog_density": 0.004,
+      "sun": "#ffe9b0",
+      "sun_energy": 1.3,
+      "ambient": "#d0dcc0",
+      "sun_angle": [
+        -38,
+        -50
+      ]
+    },
+    "ground": {
+      "base": {
+        "tex": "grass_meadow",
+        "sat": 1.05,
+        "mul": [
+          0.85,
+          1.0,
+          0.8
+        ]
+      },
+      "path": {
+        "tex": "dirt_earth",
+        "mul": [
+          0.9,
+          0.85,
+          0.75
+        ]
+      },
+      "rock": {
+        "tex": "rock",
+        "mul": [
+          0.9,
+          0.95,
+          0.85
+        ]
+      },
+      "patch_mul": [
+        0.78,
+        0.86,
+        0.75
+      ]
+    },
+    "scatter": [
+      {
+        "asset": [
+          "oak_a",
+          "oak_b",
+          "oak_c"
+        ],
+        "n": 170,
+        "size": [
+          1.3,
+          2.2
+        ],
+        "collide": "trunk"
+      },
+      {
+        "asset": [
+          "bush_a",
+          "bush_b"
+        ],
+        "n": 90,
+        "size": [
+          1.0,
+          1.6
+        ],
+        "collide": "none"
+      },
+      {
+        "asset": [
+          "rock_a",
+          "rock_b"
+        ],
+        "n": 25,
+        "size": [
+          0.7,
+          1.3
+        ],
+        "collide": "mesh",
+        "sink": 0.3
+      }
+    ],
+    "outpost": {
+      "style": "tent",
+      "huts": 5,
+      "wall": "cloth_cream/#d2e2bc",
+      "roof": "#5a4a32",
+      "fence": "posts",
+      "fence_mat": "timber",
+      "banner": "#3f7a3a",
+      "x": 0,
+      "z": 30,
+      "r": 18,
+      "name": "Moonwell Camp"
+    },
+    "gate": {
+      "mat": "stone_white/#d8e0c8",
+      "doors": "planks/#7a8a5a",
+      "width": 11,
+      "height": 15,
+      "x": 0,
+      "z": -128,
+      "name": "The Gates of Lorienvale"
+    },
+    "paths": [
+      [
+        [
+          0,
+          30
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          -8,
+          -40
+        ],
+        [
+          4,
+          -86
+        ],
+        [
+          0,
+          -126
+        ]
+      ],
+      [
+        [
+          0,
+          30
+        ],
+        [
+          -26,
+          40
+        ],
+        [
+          -50,
+          50
+        ]
+      ],
+      [
+        [
+          0,
+          30
+        ],
+        [
+          28,
+          16
+        ],
+        [
+          55,
+          -6
+        ]
+      ],
+      [
+        [
+          -8,
+          -40
+        ],
+        [
+          -34,
+          -50
+        ],
+        [
+          -50,
+          -56
+        ]
+      ]
+    ],
+    "size": 170
+  },
+  "spawn": {
+    "x": 0,
+    "z": 38,
+    "yaw": 0.0,
+    "zone": "Moonwell Camp"
+  },
+  "items": {
+    "honeyed_waybread": {
+      "name": "Honeyed Waybread",
+      "kind": "food",
+      "color": "#e2c06a",
+      "heal": 0.6,
+      "over": 10,
+      "price": 2,
+      "text": "Eat to restore 60% of your health over 10 seconds. You can't eat while fighting."
+    },
+    "blight_gland": {
+      "name": "Blight Gland",
+      "kind": "quest",
+      "color": "#9a5cff",
+      "text": "It glows a sick violet. Sylra wants five."
+    }
+  },
+  "monsters": {
+    "blighted_boar": {
+      "base": "boar",
+      "name": "Blighted Boar",
+      "body": "boar",
+      "color": "#6b5a7a",
+      "levels": [
+        1,
+        2
+      ],
+      "xp": [
+        20,
+        10
+      ],
+      "copper": [
+        1,
+        3
+      ]
+    },
+    "blighted_wolf": {
+      "base": "wolf",
+      "name": "Blighted Wolf",
+      "body": "wolf",
+      "color": "#4f4560",
+      "levels": [
+        2,
+        3
+      ],
+      "xp": [
+        25,
+        10
+      ],
+      "copper": [
+        2,
+        4
+      ],
+      "drops": [
+        {
+          "item": "blight_gland",
+          "chance": 0.65,
+          "quest": "gh_q2"
+        }
+      ]
+    },
+    "gloomfang": {
+      "base": "wolf",
+      "name": "Gloomfang",
+      "body": "wolf",
+      "color": "#3a2a4a",
+      "levels": [
+        3,
+        3
+      ],
+      "elite": true,
+      "hp": 4.2,
+      "dmg": 1.45,
+      "size": 1.55,
+      "aggro": 7,
+      "scars": true,
+      "xp_flat": 150,
+      "copper": [
+        20,
+        30
+      ],
+      "respawn": 600,
+      "wander": 12
+    }
+  },
+  "camps": [
+    {
+      "id": "camp1",
+      "monster": "blighted_boar",
+      "x": -62,
+      "z": 52,
+      "r": 14,
+      "n": 7
+    },
+    {
+      "id": "camp2",
+      "monster": "blighted_wolf",
+      "x": 66,
+      "z": -12,
+      "r": 16,
+      "n": 8
+    },
+    {
+      "id": "elite",
+      "monster": "gloomfang",
+      "x": -56,
+      "z": -58,
+      "r": 4,
+      "n": 1,
+      "after": "gh_q3"
+    }
+  ],
+  "npcs": {
+    "gh_thamior": {
+      "name": "Ranger-Captain Thamior",
+      "title": "Moonwell Rangers",
+      "x": 0,
+      "z": 22,
+      "face": [
+        0,
+        38
+      ],
+      "look": {
+        "skin": "#d9b48f",
+        "hair": "#3b2a1a",
+        "height": 1.05,
+        "build": 0.9,
+        "parts": [
+          "ears",
+          "hood"
+        ],
+        "hood": "#3f7a3a",
+        "cls": "warrior",
+        "shirt": "#3f5a2a",
+        "side": "good"
+      },
+      "greeting": "Walk softly. The forest is listening, and lately it's afraid."
+    },
+    "gh_sylra": {
+      "name": "Sylra Dewmantle",
+      "title": "Quartermaster",
+      "x": -7.5,
+      "z": 31.5,
+      "face": [
+        0,
+        30
+      ],
+      "look": {
+        "skin": "#d9b48f",
+        "hair": "#3b2a1a",
+        "height": 1.05,
+        "build": 0.9,
+        "parts": [
+          "ears",
+          "hood"
+        ],
+        "hood": "#3f7a3a",
+        "cls": "ranger",
+        "shirt": "#6a7a4a",
+        "side": "good",
+        "unarmed": true
+      },
+      "greeting": "Waybread for the road, and something for the cuts.",
+      "vendor": {
+        "title": "Dewmantle Provisions",
+        "sells": [
+          {
+            "item": "honeyed_waybread",
+            "price": 5
+          },
+          {
+            "item": "minor_healing_potion",
+            "price": 25
+          },
+          {
+            "item": "linen_bag",
+            "price": 60
+          }
+        ]
+      }
+    },
+    "gh_fenna": {
+      "name": "Warden Fenna",
+      "title": "The Gates of Lorienvale",
+      "x": -4.5,
+      "z": -112,
+      "face": [
+        -4.5,
+        -102
+      ],
+      "look": {
+        "skin": "#d9b48f",
+        "hair": "#3b2a1a",
+        "height": 1.05,
+        "build": 0.9,
+        "parts": [
+          "ears",
+          "hood"
+        ],
+        "hood": "#3f7a3a",
+        "cls": "warrior",
+        "shirt": "#2f4a2a",
+        "side": "good"
+      },
+      "greeting": "Lady Aria sees all who pass these gates."
+    }
+  },
+  "objects": {},
+  "places": {
+    "camp1": {
+      "name": "the Withering Glade",
+      "x": -62,
+      "z": 52
+    },
+    "camp2": {
+      "name": "the Thornwood",
+      "x": 66,
+      "z": -12
+    },
+    "elite": {
+      "name": "the Rotting Root",
+      "x": -56,
+      "z": -58
+    },
+    "gate": {
+      "name": "The Gates of Lorienvale",
+      "x": 0,
+      "z": -114
+    },
+    "outpost": {
+      "name": "Moonwell Camp",
+      "x": 0,
+      "z": 30
+    }
+  },
+  "quests": [
+    {
+      "id": "gh_q1",
+      "title": "The Withering Glade",
+      "level": 1,
+      "giver": "gh_thamior",
+      "ender": "gh_thamior",
+      "summary": "Kill 6 Blighted Boars at the Withering Glade.",
+      "text": "Something is poisoning the boars in the Withering Glade. Their eyes glow violet and they charge anything that moves. Put six of them to rest before the sickness spreads.",
+      "done": "Poor beasts. That violet light isn't of this forest. Rest and eat.",
+      "objectives": [
+        {
+          "type": "kill",
+          "target": "blighted_boar",
+          "count": 6,
+          "label": "Blighted Boars killed",
+          "where": "camp1"
+        }
+      ],
+      "rewards": {
+        "xp": 200,
+        "copper": 10,
+        "items": [
+          [
+            "honeyed_waybread",
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "gh_q2",
+      "title": "Root of the Sickness",
+      "level": 2,
+      "giver": "gh_sylra",
+      "ender": "gh_sylra",
+      "requires": [
+        "gh_q1"
+      ],
+      "summary": "Collect 5 Blight Glands from Blighted Wolves at the Thornwood. They don't all have one.",
+      "text": "The wolves of the Thornwood carry the blight too, in a gland behind the jaw. Bring me five and I'll find out what's doing this.",
+      "done": "Gloomspire glass, ground to dust. Someone is doing this on purpose. Take this, you'll need it.",
+      "objectives": [
+        {
+          "type": "collect",
+          "item": "blight_gland",
+          "count": 5,
+          "where": "camp2"
+        }
+      ],
+      "rewards": {
+        "xp": 300,
+        "choice": [
+          {
+            "slot": "armor",
+            "rarity": 1,
+            "suffix": "hp",
+            "ilvl": 2
+          },
+          {
+            "slot": "armor",
+            "rarity": 1,
+            "suffix": "crit",
+            "ilvl": 2
+          },
+          {
+            "slot": "armor",
+            "rarity": 1,
+            "suffix": "regen",
+            "ilvl": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "gh_q3",
+      "title": "Gloomfang",
+      "level": 3,
+      "giver": "gh_thamior",
+      "ender": "gh_thamior",
+      "requires": [
+        "gh_q2"
+      ],
+      "elite": true,
+      "summary": "Slay Gloomfang at the Rotting Root. Bring a friend if you can.",
+      "text": "The blight has a heart: a great wolf the rangers call Gloomfang, laired at the Rotting Root. Kill it and the forest may yet heal.",
+      "done": "The trees are breathing easier already. Choose a weapon. You've earned the forest's trust.",
+      "objectives": [
+        {
+          "type": "kill",
+          "target": "gloomfang",
+          "count": 1,
+          "label": "Gloomfang slain",
+          "where": "elite"
+        }
+      ],
+      "rewards": {
+        "xp": 450,
+        "copper": 25,
+        "choice": [
+          {
+            "slot": "weapon",
+            "rarity": 1,
+            "suffix": "hp",
+            "ilvl": 3
+          },
+          {
+            "slot": "weapon",
+            "rarity": 1,
+            "suffix": "crit",
+            "ilvl": 3
+          },
+          {
+            "slot": "weapon",
+            "rarity": 1,
+            "suffix": "regen",
+            "ilvl": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "gh_q4",
+      "title": "The Gates of Lorienvale",
+      "level": 3,
+      "giver": "gh_thamior",
+      "ender": "gh_fenna",
+      "requires": [
+        "gh_q3"
+      ],
+      "summary": "Follow the road north to The Gates of Lorienvale and report to Warden Fenna.",
+      "text": "Lady Aria must hear of this. Take the road north to the Gates of Lorienvale and give Warden Fenna my report.",
+      "done": "Gloomspire, in our forest. Lady Aria will want to see you, when the city opens its doors.",
+      "objectives": [],
+      "rewards": {
+        "xp": 300
+      }
+    }
+  ],
+  "explore": [
+    {
+      "id": "gh_outpost",
+      "name": "Moonwell Camp",
+      "xp": 30,
+      "city": true
+    },
+    {
+      "id": "gh_gate",
+      "name": "The Gates of Lorienvale",
+      "xp": 60,
+      "x": 0,
+      "z": -112,
+      "r": 20
+    }
+  ]
+}

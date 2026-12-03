@@ -1,0 +1,581 @@
+{
+  "_about": "Goblins start zone, Muckroot Thicket: a placeholder to build on. Same shape as every start zone: an outpost, two monster camps, an elite and the road to Grimgrove. Positions are metres from the zone's centre (x east, z south); 'land' is how the place looks (scripts/world/start_zone.gd). Tuning, the experience table and common items come from valorian_fields.json.",
+  "race": "grimgrove",
+  "zone": "Muckroot Thicket",
+  "levels": "1-5",
+  "capital": "Grimgrove",
+  "land": {
+    "seed": 83,
+    "hills": 3.5,
+    "crags": 0,
+    "edge": 40,
+    "weather": "motes",
+    "sky": {
+      "top": "#5f7f6a",
+      "horizon": "#c8c89a",
+      "ground": "#6a7050",
+      "fog": "#9aa080",
+      "fog_density": 0.007,
+      "sun": "#f0e0a8",
+      "sun_energy": 1.0,
+      "ambient": "#c0c8a0",
+      "sun_angle": [
+        -40,
+        -20
+      ],
+      "saturation": 0.95
+    },
+    "ground": {
+      "base": {
+        "tex": "grass",
+        "sat": 0.85,
+        "mul": [
+          0.62,
+          0.68,
+          0.42
+        ]
+      },
+      "path": {
+        "tex": "dirt",
+        "sat": 0.8,
+        "mul": [
+          0.75,
+          0.7,
+          0.55
+        ]
+      },
+      "rock": {
+        "tex": "rock",
+        "mul": [
+          0.75,
+          0.8,
+          0.65
+        ]
+      },
+      "patch_mul": [
+        0.75,
+        0.8,
+        0.62
+      ]
+    },
+    "scatter": [
+      {
+        "asset": [
+          "oak_a",
+          "oak_b",
+          "oak_c"
+        ],
+        "n": 190,
+        "size": [
+          1.0,
+          1.7
+        ],
+        "collide": "trunk"
+      },
+      {
+        "asset": [
+          "bush_a",
+          "bush_b"
+        ],
+        "n": 120,
+        "size": [
+          1.0,
+          1.8
+        ],
+        "collide": "none"
+      },
+      {
+        "shape": "mushroom",
+        "n": 45,
+        "size": [
+          0.8,
+          1.4
+        ],
+        "mat": "#a33a2a",
+        "stalk": "#d8cdb0"
+      }
+    ],
+    "outpost": {
+      "style": "hut",
+      "huts": 6,
+      "wall": "dirt_earth/#9a8a6a",
+      "roof": "thatch/#8a7a40",
+      "fence": "spikes",
+      "fence_mat": "timber",
+      "banner": "#6fae3c",
+      "x": 0,
+      "z": 30,
+      "r": 18,
+      "name": "Muckroot Camp"
+    },
+    "gate": {
+      "mat": "timber/#7a6a4a",
+      "doors": "planks/#5a4a2a",
+      "width": 10,
+      "height": 13,
+      "x": 0,
+      "z": -128,
+      "name": "The Gates of Grimgrove"
+    },
+    "paths": [
+      [
+        [
+          0,
+          30
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          -8,
+          -40
+        ],
+        [
+          4,
+          -86
+        ],
+        [
+          0,
+          -126
+        ]
+      ],
+      [
+        [
+          0,
+          30
+        ],
+        [
+          -26,
+          40
+        ],
+        [
+          -50,
+          50
+        ]
+      ],
+      [
+        [
+          0,
+          30
+        ],
+        [
+          28,
+          16
+        ],
+        [
+          55,
+          -6
+        ]
+      ],
+      [
+        [
+          -8,
+          -40
+        ],
+        [
+          -34,
+          -50
+        ],
+        [
+          -50,
+          -56
+        ]
+      ]
+    ],
+    "size": 170
+  },
+  "spawn": {
+    "x": 0,
+    "z": 38,
+    "yaw": 0.0,
+    "zone": "Muckroot Camp"
+  },
+  "items": {
+    "grub_kebab": {
+      "name": "Grub Kebab",
+      "kind": "food",
+      "color": "#a8803a",
+      "heal": 0.6,
+      "over": 10,
+      "price": 2,
+      "text": "Eat to restore 60% of your health over 10 seconds. You can't eat while fighting."
+    },
+    "wolf_tooth": {
+      "name": "Wolf Tooth",
+      "kind": "quest",
+      "color": "#efe6d0",
+      "text": "Sharp and shiny. Zizzla says they're worth money. Five of them."
+    }
+  },
+  "monsters": {
+    "muckhog": {
+      "base": "boar",
+      "name": "Muckhog",
+      "body": "boar",
+      "color": "#5a4a2a",
+      "levels": [
+        1,
+        2
+      ],
+      "xp": [
+        20,
+        10
+      ],
+      "copper": [
+        1,
+        3
+      ]
+    },
+    "thicket_wolf": {
+      "base": "wolf",
+      "name": "Thicket Wolf",
+      "body": "wolf",
+      "color": "#4a4230",
+      "levels": [
+        2,
+        3
+      ],
+      "xp": [
+        25,
+        10
+      ],
+      "copper": [
+        2,
+        4
+      ],
+      "drops": [
+        {
+          "item": "wolf_tooth",
+          "chance": 0.65,
+          "quest": "mt_q2"
+        }
+      ]
+    },
+    "king_bristlesnout": {
+      "base": "boar",
+      "name": "King Bristlesnout",
+      "body": "boar",
+      "color": "#3a2a1a",
+      "levels": [
+        3,
+        3
+      ],
+      "elite": true,
+      "hp": 4.2,
+      "dmg": 1.45,
+      "size": 1.55,
+      "aggro": 7,
+      "scars": true,
+      "xp_flat": 150,
+      "copper": [
+        20,
+        30
+      ],
+      "respawn": 600,
+      "wander": 12
+    }
+  },
+  "camps": [
+    {
+      "id": "camp1",
+      "monster": "muckhog",
+      "x": -62,
+      "z": 52,
+      "r": 14,
+      "n": 7
+    },
+    {
+      "id": "camp2",
+      "monster": "thicket_wolf",
+      "x": 66,
+      "z": -12,
+      "r": 16,
+      "n": 8
+    },
+    {
+      "id": "elite",
+      "monster": "king_bristlesnout",
+      "x": -56,
+      "z": -58,
+      "r": 4,
+      "n": 1,
+      "after": "mt_q3"
+    }
+  ],
+  "npcs": {
+    "mt_grubnok": {
+      "name": "Boss Grubnok",
+      "title": "Boss of Muckroot",
+      "x": 0,
+      "z": 22,
+      "face": [
+        0,
+        38
+      ],
+      "look": {
+        "skin": "#6fae3c",
+        "hair": "#2a2a1a",
+        "height": 0.7,
+        "build": 0.9,
+        "parts": [
+          "big_ears",
+          "nose"
+        ],
+        "cls": "warrior",
+        "shirt": "#5a4a2a",
+        "side": "dark"
+      },
+      "greeting": "New meat! Good. Old meat got eaten."
+    },
+    "mt_zizzla": {
+      "name": "Zizzla Quickfingers",
+      "title": "Quartermaster",
+      "x": -7.5,
+      "z": 31.5,
+      "face": [
+        0,
+        30
+      ],
+      "look": {
+        "skin": "#6fae3c",
+        "hair": "#2a2a1a",
+        "height": 0.7,
+        "build": 0.9,
+        "parts": [
+          "big_ears",
+          "nose"
+        ],
+        "cls": "ranger",
+        "shirt": "#7a5a2a",
+        "side": "dark",
+        "unarmed": true
+      },
+      "greeting": "Everything's for sale. Even the stuff that isn't mine.",
+      "vendor": {
+        "title": "Zizzla's Bargains",
+        "sells": [
+          {
+            "item": "grub_kebab",
+            "price": 5
+          },
+          {
+            "item": "minor_healing_potion",
+            "price": 25
+          },
+          {
+            "item": "linen_bag",
+            "price": 60
+          }
+        ]
+      }
+    },
+    "mt_rattlegob": {
+      "name": "Gatekeeper Rattlegob",
+      "title": "The Gates of Grimgrove",
+      "x": -4.5,
+      "z": -112,
+      "face": [
+        -4.5,
+        -102
+      ],
+      "look": {
+        "skin": "#6fae3c",
+        "hair": "#2a2a1a",
+        "height": 0.7,
+        "build": 0.9,
+        "parts": [
+          "big_ears",
+          "nose"
+        ],
+        "cls": "warrior",
+        "shirt": "#4a3a1a",
+        "side": "dark"
+      },
+      "greeting": "Password? No? Then no gate. King's orders."
+    }
+  },
+  "objects": {},
+  "places": {
+    "camp1": {
+      "name": "the Wallows",
+      "x": -62,
+      "z": 52
+    },
+    "camp2": {
+      "name": "the Tangle",
+      "x": 66,
+      "z": -12
+    },
+    "elite": {
+      "name": "the Big Wallow",
+      "x": -56,
+      "z": -58
+    },
+    "gate": {
+      "name": "The Gates of Grimgrove",
+      "x": 0,
+      "z": -114
+    },
+    "outpost": {
+      "name": "Muckroot Camp",
+      "x": 0,
+      "z": 30
+    }
+  },
+  "quests": [
+    {
+      "id": "mt_q1",
+      "title": "Hog Wild",
+      "level": 1,
+      "giver": "mt_grubnok",
+      "ender": "mt_grubnok",
+      "summary": "Kill 6 Muckhogs at the Wallows.",
+      "text": "Muckhogs in the Wallows ate our dinner. Then they ate the cook. Go stab six of 'em and we'll call it even.",
+      "done": "Six hogs! Tonight we eat like kings. Here, take some kebabs before Snik smells 'em.",
+      "objectives": [
+        {
+          "type": "kill",
+          "target": "muckhog",
+          "count": 6,
+          "label": "Muckhogs killed",
+          "where": "camp1"
+        }
+      ],
+      "rewards": {
+        "xp": 200,
+        "copper": 10,
+        "items": [
+          [
+            "grub_kebab",
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "mt_q2",
+      "title": "Teeth Are Money",
+      "level": 2,
+      "giver": "mt_zizzla",
+      "ender": "mt_zizzla",
+      "requires": [
+        "mt_q1"
+      ],
+      "summary": "Collect 5 Wolf Teeth from Thicket Wolves at the Tangle. They don't all have one.",
+      "text": "Wolf teeth! Shiny, sharp, everybody wants 'em. Thicket wolves in the Tangle got a whole mouthful each. Bring Zizzla five. Zizzla pays. Mostly.",
+      "done": "Ooh, shiny. Okay, okay, here's your cut. Don't tell Grubnok.",
+      "objectives": [
+        {
+          "type": "collect",
+          "item": "wolf_tooth",
+          "count": 5,
+          "where": "camp2"
+        }
+      ],
+      "rewards": {
+        "xp": 300,
+        "choice": [
+          {
+            "slot": "armor",
+            "rarity": 1,
+            "suffix": "hp",
+            "ilvl": 2
+          },
+          {
+            "slot": "armor",
+            "rarity": 1,
+            "suffix": "crit",
+            "ilvl": 2
+          },
+          {
+            "slot": "armor",
+            "rarity": 1,
+            "suffix": "regen",
+            "ilvl": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "mt_q3",
+      "title": "King Bristlesnout",
+      "level": 3,
+      "giver": "mt_grubnok",
+      "ender": "mt_grubnok",
+      "requires": [
+        "mt_q2"
+      ],
+      "elite": true,
+      "summary": "Slay King Bristlesnout at the Big Wallow. Bring a friend if you can.",
+      "text": "There's a hog in the Big Wallow so big it thinks it's king. There's only one king, and it's Grimlok. Go teach that pig some manners.",
+      "done": "You killed the king! The fake one. Pick something sharp, you earned it.",
+      "objectives": [
+        {
+          "type": "kill",
+          "target": "king_bristlesnout",
+          "count": 1,
+          "label": "King Bristlesnout slain",
+          "where": "elite"
+        }
+      ],
+      "rewards": {
+        "xp": 450,
+        "copper": 25,
+        "choice": [
+          {
+            "slot": "weapon",
+            "rarity": 1,
+            "suffix": "hp",
+            "ilvl": 3
+          },
+          {
+            "slot": "weapon",
+            "rarity": 1,
+            "suffix": "crit",
+            "ilvl": 3
+          },
+          {
+            "slot": "weapon",
+            "rarity": 1,
+            "suffix": "regen",
+            "ilvl": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "mt_q4",
+      "title": "The Gates of Grimgrove",
+      "level": 3,
+      "giver": "mt_grubnok",
+      "ender": "mt_rattlegob",
+      "requires": [
+        "mt_q3"
+      ],
+      "summary": "Follow the road north to The Gates of Grimgrove and report to Gatekeeper Rattlegob.",
+      "text": "King Grimlok wants strong ones in the city. Go north to the Gates of Grimgrove. Rattlegob's on the gate. He'll let you in. Probably.",
+      "done": "Grubnok sent you? Fine, fine. City's still being built. Come back later, big shot.",
+      "objectives": [],
+      "rewards": {
+        "xp": 300
+      }
+    }
+  ],
+  "explore": [
+    {
+      "id": "mt_outpost",
+      "name": "Muckroot Camp",
+      "xp": 30,
+      "city": true
+    },
+    {
+      "id": "mt_gate",
+      "name": "The Gates of Grimgrove",
+      "xp": 60,
+      "x": 0,
+      "z": -112,
+      "r": 20
+    }
+  ]
+}

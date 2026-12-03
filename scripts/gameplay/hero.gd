@@ -49,6 +49,7 @@ func begin(c: Dictionary, fresh: bool = false) -> void:
 	cls = str(c.get("class", "warrior"))
 	race = str(c.get("race", "valoria"))
 	sex = str(c.get("sex", "male"))
+	FieldsData.use(GameData.start_for(race).get("data", FieldsData.PATH))  # this race's start zone
 	if fresh or not _load():
 		_new_hero()
 	loaded = true
@@ -80,7 +81,8 @@ func refill() -> void:
 	res = s.res_max if float(C.get("resStart", 0)) > 0.0 else 0.0
 
 
-## Where the hero comes into the world: the last save spot, or the farm.
+## Where the hero comes into the world: the last save spot, or the start zone's spawn
+## (Brightmeadow Farm for Valorians).
 func spawn_point() -> Dictionary:
 	if saved_spot.has("pos"):
 		return saved_spot.duplicate()
@@ -625,7 +627,7 @@ func save(spot: Dictionary = {}) -> void:
 	var out := {
 		"v": 1, "name": char_name, "class": cls, "race": race, "level": level, "xp": xp,
 		"copper": copper, "hp": hp, "res": res, "equip": equip, "bag": bag, "bag_slots": bag_slots,
-		"quests": quests, "explored": explored,
+		"quests": quests, "explored": explored, "zone": FieldsData.path(),
 	}
 	if saved_spot.has("pos"):
 		var p: Vector3 = saved_spot.pos
@@ -639,8 +641,11 @@ func _load() -> bool:
 	if not FileAccess.file_exists(save_path()):
 		return false
 	var d = JSON.parse_string(FileAccess.get_file_as_string(save_path()))
-	if typeof(d) != TYPE_DICTIONARY or d.get("class", "") != cls:
+	if typeof(d) != TYPE_DICTIONARY or d.get("class", "") != cls or d.get("race", race) != race:
 		return false
+	# saved somewhere else (e.g. before this race had its own start zone): keep the hero, but
+	# start at this zone's spawn and drop quests this zone doesn't have
+	var same_zone: bool = str(d.get("zone", FieldsData.PATH)) == FieldsData.path()
 	level = int(d.get("level", 1))
 	xp = int(d.get("xp", 0))
 	copper = int(d.get("copper", 0))
@@ -655,13 +660,15 @@ func _load() -> bool:
 	quests = {}
 	var qs: Dictionary = d.get("quests", {})
 	for id in qs:
+		if FieldsData.quest(id).is_empty():
+			continue
 		var p: Array = []
 		for v in qs[id].get("progress", []):
 			p.append(int(v))
 		quests[id] = {"state": qs[id].get("state", "active"), "progress": p}
 	explored = d.get("explored", {})
 	saved_spot = {}
-	if d.has("spot"):
+	if d.has("spot") and same_zone:
 		var s: Array = d.spot
 		saved_spot = {"pos": Vector3(s[0], s[1], s[2]), "yaw": float(s[3])}
 	alive = true

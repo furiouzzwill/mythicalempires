@@ -1,12 +1,14 @@
 class_name Gameplay
 extends Node
-## Everything that makes Valoria a game rather than a place to walk around: the people with
-## quests, the monster camps, the hero's fights, and the on-screen bars, quest tracker,
-## dialogue, quest log and bags. Content comes from data/valorian_fields.json.
+## Everything that makes a start zone a game rather than a place to walk around: the people
+## with quests, the monster camps, the hero's fights, and the on-screen bars, quest tracker,
+## dialogue, quest log and bags. Content comes from the zone's file (FieldsData):
+## data/valorian_fields.json for Valoria, data/zones/<race>.json for the others.
 ##
-## Valoria attaches it at the end of its _ready() (skipped with --demo or --nogameplay). It
-## only needs the scene's player, hud, terrain and interactor, and the ENTERABLE table for
-## people who stand inside buildings.
+## Valoria and StartZone attach it at the end of their _ready() (Valoria skips it with --demo
+## or --nogameplay). It only needs the scene's player, hud, terrain (anything with
+## height(x, z)) and interactor, the ENTERABLE table for people who stand inside buildings,
+## and the scene's is_safe_spot(p) if it has one (where monsters give up the chase).
 
 const SAVE_EVERY := 30.0
 
@@ -14,7 +16,7 @@ var valoria: Node3D
 var world: Node3D
 var player: Player
 var world_hud: WorldHud
-var terrain: ValoriaTerrain
+var terrain  # ValoriaTerrain or ZoneTerrain: anything with height(x, z)
 var combat: PlayerCombat
 var hud: GameplayHud
 var npcs := {}
@@ -62,8 +64,10 @@ func ground(x: float, z: float) -> float:
 	return terrain.height(x, z) if terrain else 0.0
 
 
-## Inside the city walls monsters give up the chase.
+## Inside the city walls (or a start zone's outpost) monsters give up the chase.
 func is_safe(p: Vector3) -> bool:
+	if valoria.has_method("is_safe_spot"):
+		return valoria.is_safe_spot(p)
 	return ValoriaTerrain.outside_city(p.x, p.z) < 0.5
 
 
@@ -285,7 +289,12 @@ func _check_explore() -> void:
 	for e in FieldsData.data().get("explore", []):
 		if Hero.explored.has(e.id):
 			continue
-		if e.get("city", false) and is_safe(p):
+		var found := false
+		if e.has("x"):  # a spot: {"x", "z", "r"}
+			found = Vector2(p.x - float(e.x), p.z - float(e.z)).length() < float(e.get("r", 15))
+		elif e.get("city", false):
+			found = is_safe(p)
+		if found:
 			Hero.explored[e.id] = true
 			var got := Hero.gain_xp(float(e.get("xp", 0)))
 			if got > 0:
