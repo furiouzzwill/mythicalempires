@@ -7,15 +7,16 @@ extends RefCounted
 ##           while moving or in the air only the upper body, so the legs keep going under a cast.
 ## All the classes share the moving clips, so they move the same; each class has its own moves.
 ## A model that's missing a clip falls back (the first warrior only has Walking, Running and
-## Alert: it walks backward by playing Walking in reverse and skips the moves it doesn't have).
+## Alert, so it skips the moves it doesn't have).
 
-## Which clip plays each part, best first (names as Meshy exports them).
+## Which clip plays each part, best first (names as Meshy exports them). Walking backward is
+## the walk played in reverse, so it moves in the same style as walking forward (Meshy's own
+## Walk Backward clip comes from a different mover and looks like someone else).
 const ROLES := {
 	"idle": ["Idle", "Alert"],
 	"combat": ["Combat_Stance", "Idle", "Alert"],
 	"walk": ["Walking"],
 	"run": ["Running"],
-	"back": ["Walk_Backward"],
 	"crouch": ["Cautious_Crouch_Walk_Forward"],
 	"jump": ["Regular_Jump"],
 	"fall": ["Fall1"],
@@ -24,7 +25,7 @@ const ROLES := {
 }
 
 ## How fast each moving clip travels at normal speed (m/s), to keep the feet from sliding.
-const CLIP_SPEED := {"walk": 1.45, "run": 4.3, "back": 1.33, "crouch": 1.65}
+const CLIP_SPEED := {"walk": 1.45, "run": 4.3, "crouch": 1.65}
 
 ## One-shot moves: the stretch of a clip to play (seconds) and how fast. Spells with a cast bar
 ## give `release`, the moment the spell leaves the hand: the wind-up up to it is stretched to
@@ -105,15 +106,15 @@ func setup(player: AnimationPlayer) -> bool:
 func tick(delta: float, on_floor: bool, speed: float, mode: String, jumped: bool) -> void:
 	if tree == null or _dead:
 		return
-	if jumped:
+	if jumped:  # standing or running, the same jump: take-off, tuck, land
 		_air_t = 0.0
-		if speed > 2.5 or not _clips.has("jump"):
-			_jump_t = -1.0
-			_go("air")
-		else:
+		if _clips.has("jump"):
 			_jump_t = 0.0
 			_scale("jump", (JUMP_LAND - JUMP_TAKEOFF) / AIR_TIME)
 			_go("jump")
+		else:
+			_jump_t = -1.0
+			_go("air")
 		_was_floor = false
 		return
 	if not on_floor:
@@ -148,7 +149,7 @@ func tick(delta: float, on_floor: bool, speed: float, mode: String, jumped: bool
 	match mode:
 		"back":
 			_go("back")
-			_scale("back", speed / CLIP_SPEED.back * (1.0 if _clips.has("back") else 0.85))
+			_scale("back", speed / CLIP_SPEED.walk)
 		"crouch":
 			_go("crouch")
 			_scale("crouch", speed / (CLIP_SPEED.crouch if _clips.has("crouch") else CLIP_SPEED.walk))
@@ -249,9 +250,8 @@ func _build() -> AnimationNodeBlendTree:
 				node.loop_mode = Animation.LOOP_NONE
 			"dead":
 				loco.set_input_reset(i, true)
-			"back":
-				if not _clips.has("back"):  # walk backward by playing the walk in reverse
-					node.play_mode = AnimationNodeAnimation.PLAY_MODE_BACKWARD
+			"back":  # the walk in reverse
+				node.play_mode = AnimationNodeAnimation.PLAY_MODE_BACKWARD
 		var scale := AnimationNodeTimeScale.new()
 		bt.add_node("a_" + s, node)
 		bt.add_node("ts_" + s, scale)
@@ -309,7 +309,7 @@ func _clip_for(s: String) -> String:
 		"crouch":
 			return _clips.get("crouch", _clips.get("walk", _clips.idle))
 		"back":
-			return _clips.get("back", _clips.get("walk", _clips.idle))
+			return _clips.get("walk", _clips.idle)
 		"walk":
 			return _clips.get("walk", _clips.get("run", _clips.idle))
 		"run":
@@ -368,7 +368,7 @@ func _fire_move(m: Dictionary, speed: float, moving: bool) -> void:
 # ---------------------------------------------------------------- tidying Meshy's clips
 
 ## Meshy's clips carry some travel in the hips that would fight the game's own movement:
-## walking backward and the crouch walk drift a metre a loop, the combat stance stands 40 cm to
+## the crouch walk drifts a metre a loop, the combat stance stands 40 cm to
 ## one side, the back jump leaps 2 m and the hit reaction staggers a metre. The game moves the
 ## hero itself, so those are taken out (the standing jump's leap too: the physics does the
 ## jumping). Only done once per imported clip.
@@ -385,7 +385,7 @@ func _fix_clips() -> void:
 		for r in ROLES:
 			if ROLES[r].has(String(clip)):
 				role = r
-		if role in ["idle", "combat", "walk", "run", "back", "crouch", "fall"]:
+		if role in ["idle", "combat", "walk", "run", "crouch", "fall"]:
 			a.loop_mode = Animation.LOOP_LINEAR
 		var hips := _hips_track(a)
 		if hips < 0:
@@ -404,7 +404,7 @@ func _fix_clips() -> void:
 			var p: Vector3 = a.track_get_key_value(hips, k)
 			var f := a.track_get_key_time(hips, k) / length
 			match role:
-				"back", "crouch":  # in place, looping cleanly
+				"crouch":  # in place, looping cleanly
 					p.x -= (last.x - first.x) * f
 					p.z -= (last.z - first.z) * f
 				"combat":  # stand over the feet's spot, like the idle
