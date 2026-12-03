@@ -11,7 +11,7 @@ extends CharacterBody3D
 
 const RUN_SPEED := 5.6
 const WALK_SPEED := 1.7
-const BACK_SPEED := 2.4
+const BACK_SPEED := 2.2
 const CROUCH_SPEED := 1.7
 const JUMP_SPEED := 5.0
 const TURN_SPEED := 12.0

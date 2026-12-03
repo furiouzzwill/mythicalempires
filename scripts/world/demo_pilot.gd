@@ -12,6 +12,8 @@ extends Node
 
 var player: Player
 var steps: Array = []
+## The "go" step turns the camera to follow; off for a fixed side-on view.
+var steer_camera := true
 var _i := 0
 var _t := 0.0
 
@@ -38,7 +40,8 @@ func _process(delta: float) -> void:
 			player.autopilot = dir * float(step[2])
 			# walking backward, the camera keeps looking the way the hero faces
 			var yaw := atan2(dir.x, dir.z) if player.auto_mode == "back" else atan2(-dir.x, -dir.z)
-			player.cam_yaw = lerp_angle(player.cam_yaw, yaw, 0.05)
+			if steer_camera:
+				player.cam_yaw = lerp_angle(player.cam_yaw, yaw, 0.05)
 		"wait":
 			player.autopilot = Vector3.ZERO
 			_tick(delta, float(step[1]))

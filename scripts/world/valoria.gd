@@ -12,6 +12,8 @@ extends Node3D
 ##   --demo                                    walk a set route (for recording with --write-movie)
 ##   --demo=moves --class=mage                 show off a class's moves: walk, run, walk backward,
 ##                                             crouch, jumps, its four abilities, a hit and a death
+##   --demo=movement                           just idle, walk, run, walk backward and the jumps,
+##                                             filmed side on
 
 const KIT := "res://assets/world/valoria/%s.glb"
 const HOUSES := ["house_a", "house_b", "house_c", "house_a", "house_b", "house_c", "house_shop"]
@@ -721,6 +723,8 @@ func _start_demo(kind: String) -> void:
 			steps = [["wait", 1.0], ["look", PI, 3.5, -0.12, 7.5], ["end"]]
 		"moves":
 			steps = _moves_demo()
+		"movement":  # just the moving clips, side on
+			steps = _movement_demo()
 		"street":  # up the main street from the south gate, past the well, toward the castle
 			player.global_position = Vector3(0, 0.2, 14.0)
 			player.face(0.0)
@@ -736,7 +740,9 @@ func _start_demo(kind: String) -> void:
 				["go", Vector3(ValoriaTerrain.road_x(80), 0, 80), 1.0],
 				["go", Vector3(ValoriaTerrain.road_x(98), 0, 98), 0.35], ["look", 0.0, 6.5, -0.04, 8.5], ["end"],
 			]
-	add_child(DemoPilot.new(player, steps))
+	var pilot := DemoPilot.new(player, steps)
+	pilot.steer_camera = kind != "movement"
+	add_child(pilot)
 
 
 ## A class's moves on the main street inside the south gate: standing, the combat stance,
@@ -772,6 +778,26 @@ func _moves_demo() -> Array:
 	steps.append_array([["call", player.play_hit], ["wait", 1.5],
 		["call", player.play_death], ["wait", 3.0], ["call", player.revive], ["wait", 1.5], ["end"]])
 	return steps
+
+
+## The moving clips side on, to check they flow into each other: standing, walking, running,
+## walking backward, a standing jump and a running jump, then standing again.
+func _movement_demo() -> Array:
+	player.global_position = Vector3(0, 0.2, 16.0)
+	player.face(0.0)
+	player.cam_yaw = PI / 2.0
+	player.cam_distance = 6.0
+	player.cam_pitch = -0.1
+	player.ability_keys = false
+	var mode := func(m: String) -> Array: return ["call", func() -> void: player.auto_mode = m]
+	return [
+		["wait", 2.5], mode.call("walk"), ["go", Vector3(0, 0, 11.0), 0.35], mode.call(""),
+		["go", Vector3(0, 0, 3.0), 1.0], ["wait", 0.8],
+		mode.call("back"), ["go", Vector3(0, 0, 8.0), 1.0], mode.call(""), ["wait", 0.8],
+		["call", player.jump], ["wait", 2.0],
+		["go", Vector3(0, 0, 3.5), 1.0, 0.8], ["call", player.jump], ["go", Vector3(0, 0, -3.0), 1.0],
+		["wait", 3.0], ["end"],
+	]
 
 
 ## In through the smithy's open front, across to the general store, then over the square
