@@ -4,8 +4,9 @@ extends Node3D
 ## head when they have a quest for you, a gold "?" when you can hand one in, and a grey "?"
 ## while one of theirs is under way. They turn to face you when you come close.
 ##
-## The body is their Meshy model when there is one (assets/characters/npcs/<id>_v01.glb),
-## otherwise the stand-in body dressed from the "look" in valorian_fields.json.
+## The body is their Meshy model when there is one (assets/characters/npcs/<id>_v01.glb,
+## facing +Z; an "idle" clip plays if it's rigged), otherwise the stand-in body dressed from
+## the "look" in valorian_fields.json.
 
 const MODEL_PATH := "res://assets/characters/npcs/%s_v%02d.glb"
 const CLASS_SHIRT := {"warrior": "#8d939c", "mage": "#4b4fb0", "ranger": "#7a5a3a"}
@@ -17,6 +18,9 @@ var rest_yaw := 0.0
 
 var _body: Node3D
 var _anim: AnimationPlayer
+## The model's height in metres (for the name plate); the stand-in is about 2.2 m to the helm.
+var _height := 0.0
+var _static_model := false
 var _marker: Label3D
 var _plate: Label3D
 var _t := randf() * 10.0
@@ -55,13 +59,26 @@ func _build_body() -> void:
 	for v in range(9, 0, -1):
 		var path := MODEL_PATH % [id, v]
 		if ResourceLoader.exists(path):
-			_body = load(path).instantiate()
-			_anim = _body.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			# the model goes in a pivot with its feet on the ground
+			var model := load(path).instantiate() as Node3D
+			var box := AABB()
+			var first := true
+			for mi in model.find_children("*", "MeshInstance3D", true, false):
+				var b := (mi as MeshInstance3D).get_aabb()
+				box = b if first else box.merge(b)
+				first = false
+			model.position.y = -box.position.y
+			_height = box.size.y
+			_body = Node3D.new()
+			_body.add_child(model)
+			_anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			_static_model = true
 			if _anim:
 				for n in _anim.get_animation_list():
 					if "idle" in String(n).to_lower():
 						_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 						_anim.play(n)
+						_static_model = false
 						break
 			add_child(_body)
 			return
@@ -101,7 +118,7 @@ func _build_labels() -> void:
 	_plate.outline_size = 8
 	_plate.outline_modulate = Color(0, 0, 0, 0.8)
 	_plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_plate.position.y = 2.42 * float(def.get("look", {}).get("height", 1.0))
+	_plate.position.y = (_height + 0.32) if _height > 0.0 else 2.42 * float(def.get("look", {}).get("height", 1.0))
 	add_child(_plate)
 	_marker = Label3D.new()
 	_marker.font = UIKit.display(800)
@@ -134,6 +151,9 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _marker.visible:
 		_marker.position.y = _plate.position.y + 0.72 + sin(_t * 2.2) * 0.06
+	if _static_model:
+		# a model without an idle clip still breathes a little
+		_body.scale = Vector3(1.0, 1.0 + sin(_t * 1.6) * 0.006, 1.0)
 	var body := _body.get_node_or_null("Body") as Node3D
 	if body:
 		body.scale.y = 1.0 + sin(_t * 1.6) * 0.008

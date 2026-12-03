@@ -10,11 +10,11 @@ extends Node3D
 ##   --class=mage             play a class (warrior, mage, ranger) with the test hero
 ##   --at=x,z[,yaw]           start somewhere else
 ##   --tour=folder            stage a series of moments, save a screenshot of each, and quit:
-##                            farm, dialog, fight, log, bags, den, captain, dummies, shop, tavern
+##                            farm, dialog, fight, log, bags, den, captain, dummies, shop, tavern, smithy
 ##   --only=a,b               with --tour: just these moments
 
 const VALORIA := "res://scenes/valoria.tscn"
-const TOUR := ["farm", "dialog", "fight", "log", "bags", "den", "captain", "dummies", "shop", "tavern"]
+const TOUR := ["farm", "dialog", "fight", "log", "bags", "den", "captain", "dummies", "shop", "tavern", "smithy"]
 const MAIN_PATH := ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8"]
 
 var world: Node3D
@@ -189,6 +189,12 @@ func _stage(step: String) -> void:
 			await _wait(0.6)
 			gp.talk_to(gp.npcs.willa)
 			gp.hud._show_shop()
+		"smithy":
+			_finish(["q1", "q2", "q3", "q5"])
+			Hero.accept("q7")
+			Hero.add_item("thornback_tusk", 6)
+			_view(Vector3(-11.4, 0, 24.0), 0.5, 3.0, -0.12)
+			await _wait(1.0)
 		"tavern":
 			_finish(MAIN_PATH)
 			Hero.accept("q10")

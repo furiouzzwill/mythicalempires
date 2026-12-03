@@ -86,7 +86,9 @@ Everything is in `data/valorian_fields.json`:
 - Monsters: `assets/creatures/grey-wolf/grey-wolf_v01.glb`, `assets/creatures/thornback-boar/thornback-boar_v01.glb`
   (clips named idle, walk, run, attack and die are picked up automatically)
 - People: `assets/characters/npcs/tobin_v01.glb`, `brenn_v01.glb`, `vance_v01.glb`, `bram_v01.glb`,
-  `marta_v01.glb`, `willa_v01.glb`, `oswin_v01.glb`
+  `marta_v01.glb`, `willa_v01.glb`, `oswin_v01.glb` (all seven are in, facing +Z with their
+  feet at 0). Without a rig they stand in their A-pose and breathe a little; once they're
+  rigged in Meshy with an "Idle" clip, that plays instead.
 
 Until then they use stand-in bodies. The Grey Wolf is in (`grey-wolf_v01.glb`, with Meshy's
 walk and run). Models are lifted so their feet sit on the ground and can be resized with
