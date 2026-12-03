@@ -528,6 +528,7 @@ func _auto_attack(delta: float) -> void:
 		_face(m.global_position)
 	var roll := _roll(float(A.get("coef", 1.0)), false)
 	if A.get("kind", "melee") == "melee":
+		player.play_attack("melee")
 		_swing(Color("#fff2d0"))
 		_deal(m, roll[0], roll[1])
 		if Hero.cls == "warrior":
