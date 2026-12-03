@@ -15,7 +15,7 @@
       "horizon": "#dfe8f2",
       "ground": "#c8d2dc",
       "fog": "#dde6f0",
-      "fog_density": 0.0035,
+      "fog_density": 0.0024,
       "sun": "#fff4e6",
       "sun_energy": 1.0,
       "ambient": "#d8e2ee",
@@ -218,22 +218,33 @@
       "z": -128,
       "name": "The Gates of Thalindor",
       "flat": 30,
-      "clear": 42,
+      "clear": 46,
       "kit": {
-        "wall": {
-          "model": "res://assets/world/thalindor/thalindor_wall_v01.glb",
-          "scale": 0.9,
-          "sections": 2
+        "cliff": {
+          "height": 80,
+          "face": [
+            44,
+            40
+          ]
+        },
+        "portal": [
+          10,
+          16
+        ],
+        "statue": {
+          "height": 24,
+          "model": "res://assets/world/thalindor/thalindor_statue_v01.glb"
         },
         "banner": {
           "model": "res://assets/world/thalindor/thalindor_banner_v01.glb",
-          "scale": 0.8
+          "scale": 2.2
         },
         "brazier": {
           "model": "res://assets/world/thalindor/thalindor_brazier_v01.glb",
-          "scale": 0.9
+          "scale": 1.0
         },
-        "door": "res://assets/world/valoria/meshy/door_barn.glb"
+        "opens_after": "fp_q4",
+        "leads_to": "res://scenes/thalindor_hall.tscn"
       }
     },
     "paths": [

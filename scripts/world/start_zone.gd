@@ -14,6 +14,7 @@ extends Node3D
 ## Test hooks, after "--" on the command line:
 ##   --view=outpost|gate|over|bridge|camp:<camp id>   start at a viewpoint
 ##   --at=x,z --yaw=degrees [--dist=metres]     or anywhere (yaw 0 looks north, 90 west)
+##   --opengate                                 the capital's gate already open
 ##   --shot=/tmp/zone.png                       save a screenshot and quit
 ##   --class=mage                               play as another class
 ##   --nogameplay / --nohud                     just the place
@@ -29,6 +30,10 @@ var zone: Dictionary = {}
 var land: Dictionary = {}
 var outpost: Dictionary = {}
 var gate: Dictionary = {}
+
+## True once the capital's gate stands open (gate.kit.opens_after handed in).
+var gate_open := false
+var _gate_leaves: Array[Node3D] = []
 
 var _rng := RandomNumberGenerator.new()
 var _mats := {}
@@ -341,6 +346,9 @@ func _build_gate() -> void:
 	g.rotation.y = deg_to_rad(float(gate.get("yaw", 0)))
 	var w := float(gate.get("width", 12))
 	var hgt := float(gate.get("height", 14))
+	if gate.has("kit") and gate.kit.has("cliff"):
+		_build_mountain_gate(g)
+		return
 	if gate.has("kit"):
 		_build_kit_gate(g, w)
 		return
@@ -484,6 +492,195 @@ func _build_kit_gate(g: Node3D, w: float) -> void:
 			var p := Vector3(side * (w * 0.5 + 1.6), 0, depth * 0.5 + 2.2)
 			p.y = _ground_at(g.transform * p) - g.position.y
 			_brazier(g, p, kit.brazier)
+
+
+## The capital's gate carved into a mountain (gate.kit with "cliff"): a sheer cliff across
+## the end of the pass, a smooth carved face round a tall doorway in a stepped gold frame,
+## giant guardian statues either side, banners and braziers, and stone doors that open once
+## "opens_after" is handed in. Walk through them to go to "leads_to" (the hall inside).
+##   cliff:  {height, face: [width, height] of the smooth carved part}
+##   portal: [width, height] of the doorway    statue: {height}  (a Meshy model or a stand-in)
+func _build_mountain_gate(g: Node3D) -> void:
+	var kit: Dictionary = gate.kit
+	var cliff: Dictionary = kit.cliff
+	var pw := float(kit.get("portal", [10, 16])[0])
+	var ph := float(kit.get("portal", [10, 16])[1])
+	var face: Array = cliff.get("face", [40, 46])
+	var front := g.position.z - 3.0  # the carved face
+	_cliff(Vector2(g.position.x, front), float(cliff.get("height", 80)), pw, ph, float(face[0]), float(face[1]))
+	var base := g.position.y
+	var stone := _mat("stone_block/#8d938c")
+	var trim := _mat("stone_grey/#6a706b")
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = Color("#d4a84a")
+	gold.metallic = 0.85
+	gold.roughness = 0.32
+	# the doorway goes 10 m into the rock, the doors 4 m in
+	var depth := 12.0
+	for side in [-1, 1]:
+		_box(g, Vector3(2.0, ph + 2.0, depth), Vector3(side * (pw * 0.5 + 1.0), (ph + 2.0) * 0.5 - 1.0, -3.0 - depth * 0.5), trim, true)
+	_box(g, Vector3(pw + 4.0, 2.0, depth), Vector3(0, ph + 1.0, -3.0 - depth * 0.5), trim)
+	_box(g, Vector3(pw + 4.0, ph + 2.0, 1.0), Vector3(0, (ph + 2.0) * 0.5 - 1.0, -3.0 - depth), _mat("#0c0a08"), true)
+	_box(g, Vector3(pw, 0.4, depth), Vector3(0, 0.0, -3.0 - depth * 0.5), stone, true)
+	# a stepped frame round it, edged in gold
+	for side in [-1, 1]:
+		_box(g, Vector3(2.6, ph, 1.4), Vector3(side * (pw * 0.5 + 1.3), ph * 0.5, -2.6), stone, true)
+		_box(g, Vector3(0.2, ph, 1.5), Vector3(side * (pw * 0.5 + 0.1), ph * 0.5, -2.6), gold)
+		for k in 3:  # stepped feet
+			var fh := 2.4 - k * 0.7
+			_box(g, Vector3(1.2, fh, 1.6), Vector3(side * (pw * 0.5 + 3.2 + k * 1.2), fh * 0.5, -2.6), trim)
+	for k in 4:
+		var sw := pw + 5.2 - k * 3.0
+		_box(g, Vector3(sw, 1.4, 1.4), Vector3(0, ph + 0.7 + k * 1.4, -2.6), stone)
+		_box(g, Vector3(sw, 0.16, 1.5), Vector3(0, ph + 0.08 + k * 1.4, -2.6), gold)
+	# the doors: two stone leaves hung from the doorway's sides, gold-lined
+	var dz := -3.0 - 4.0
+	for side in [-1, 1]:
+		var hinge := Node3D.new()
+		hinge.name = "GateLeafLeft" if side < 0 else "GateLeafRight"
+		hinge.position = Vector3(side * pw * 0.5, 0, dz)
+		g.add_child(hinge)
+		_box(hinge, Vector3(pw * 0.5, ph - 0.2, 0.8), Vector3(-side * pw * 0.25, (ph - 0.2) * 0.5, 0), _mat("stone_grey/#4a504c"), true)
+		for y in [ph * 0.2, ph * 0.5, ph * 0.8]:
+			_box(hinge, Vector3(pw * 0.42, 0.22, 0.1), Vector3(-side * pw * 0.25, y, 0.45), gold)
+		_box(hinge, Vector3(0.22, ph - 1.2, 0.1), Vector3(-side * 0.3, (ph - 0.2) * 0.5, 0.45), gold)
+		_gate_leaves.append(hinge)
+	# through the open doors: into the mountain
+	if kit.has("leads_to"):
+		var way_in := KitBuilding.trigger(g, Vector3(0, 2.5, dz - 3.0), Vector3(pw, 5.0, 2.0), _on_gate_entered)
+		way_in.name = "IntoTheMountain"
+	# giant guardians either side of the doorway, on plinths
+	var statue: Dictionary = kit.get("statue", {})
+	for side in [-1, 1]:
+		var at := Vector3(side * (pw * 0.5 + 11.0), 0, 2.0)
+		_box(g, Vector3(9.0, 3.0, 9.0), at + Vector3(0, 1.0, 0), trim, true)
+		_box(g, Vector3(9.2, 0.2, 9.2), at + Vector3(0, 2.6, 0), gold)
+		_guardian(g, at + Vector3(0, 2.5, 0), float(statue.get("height", 26.0)), statue.get("model", ""))
+	if kit.has("banner"):
+		for side in [-1, 1]:
+			_hang_banner(g, Transform3D(Basis.IDENTITY, Vector3(side * (pw * 0.5 + 5.6), 0, -2.6)), Vector3.ZERO, kit.banner, ph + 4.0)
+	if kit.has("brazier"):
+		for side in [-1, 1]:
+			var p := Vector3(side * (pw * 0.5 + 2.2), 0, 1.5)
+			p.y = _ground_at(g.transform * p) - base
+			_brazier(g, p, kit.brazier)
+	# shut until the zone's last task is done
+	if kit.has("opens_after"):
+		if Hero.quest_state(kit.opens_after) == "done":
+			_open_gate(false)
+		Hero.quest_event.connect(func(kind: String, id: String, _detail: String) -> void:
+			if kind == "turned_in" and id == kit.opens_after:
+				_open_gate(true))
+
+
+## Swing the gate's doors open, inward.
+func _open_gate(slowly: bool) -> void:
+	if gate_open:
+		return
+	gate_open = true
+	for i in _gate_leaves.size():
+		var leaf := _gate_leaves[i]
+		var to := deg_to_rad(82.0) * (1.0 if leaf.position.x < 0.0 else -1.0)
+		if slowly and is_inside_tree():
+			var t := create_tween()
+			t.tween_property(leaf, "rotation:y", to, 4.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		else:
+			leaf.rotation.y = to
+	if slowly and hud:
+		hud.show_zone(gate.get("name", "The Gate"), "The doors open.")
+
+
+func _on_gate_entered(body: Node3D) -> void:
+	if body == player and gate_open and not GameState.is_travelling():
+		GameState.travel(gate.kit.leads_to)
+
+
+## A cliff across the end of the pass: rough rock, bending forward at the sides into the
+## mountains, with a smooth carved face (fw by fh) round the doorway's hole (pw by ph).
+func _cliff(at: Vector2, h: float, pw: float, ph: float, fw: float, fh: float) -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = int(land.get("seed", 1)) + 7
+	noise.frequency = 0.035
+	noise.fractal_octaves = 3
+	var xs: Array[float] = []
+	var x := -terrain.size
+	while x <= terrain.size:
+		xs.append(x)
+		x += 3.0
+	for e in [-pw * 0.5, pw * 0.5]:
+		xs.append(at.x + e)
+	xs.sort()
+	var ys: Array[float] = []
+	var y := -8.0
+	while y <= h:
+		ys.append(y)
+		y += 3.0
+	ys.append(ph)
+	ys.sort()
+	var pos := func(px: float, py: float) -> Vector3:
+		var dx := absf(px - at.x)
+		# smooth where it's carved, rough and leaning back above and beyond
+		var carved := (1.0 - smoothstep(fw * 0.5, fw * 0.5 + 8.0, dx)) * (1.0 - smoothstep(fh, fh + 8.0, py))
+		# tall buttresses and gullies (noise stretched upward), leaning back as it climbs
+		var rough := noise.get_noise_2d(px * 1.2, py * 0.3) * 13.0 + 7.0 + maxf(0.0, py - fh) * 0.18
+		var bend := pow(dx / terrain.size, 2.0) * 34.0
+		# and a ragged skyline: the upper rock stretched taller or shorter along the cliff
+		var up := py
+		if py > fh:
+			up = fh + (py - fh) * (1.0 + 0.6 * noise.get_noise_2d(px * 0.25, 500.0))
+		return Vector3(px, up, at.y - rough * (1.0 - carved) + bend)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in ys.size() - 1:
+		for i in xs.size() - 1:
+			var cx := (xs[i] + xs[i + 1]) * 0.5
+			var cy := (ys[j] + ys[j + 1]) * 0.5
+			if absf(cx - at.x) < pw * 0.5 and cy < ph:
+				continue  # the doorway
+			var a: Vector3 = pos.call(xs[i], ys[j])
+			var b: Vector3 = pos.call(xs[i + 1], ys[j])
+			var c: Vector3 = pos.call(xs[i + 1], ys[j + 1])
+			var d: Vector3 = pos.call(xs[i], ys[j + 1])
+			for v in [a, c, b, a, d, c]:
+				# darker the deeper the rock is set back (gullies), lighter on the buttresses
+				var set_back: float = clampf((at.y - v.z + pow(absf(v.x - at.x) / terrain.size, 2.0) * 34.0) / 20.0, 0.0, 1.0)
+				tool.set_color(Color.WHITE.darkened(set_back * 0.55))
+				tool.add_vertex(v)
+	tool.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Cliff"
+	mi.mesh = tool.commit()
+	var rock := _mat("rock/#6a6662").duplicate() as StandardMaterial3D
+	rock.vertex_color_use_as_albedo = true
+	mi.material_override = rock
+	add_child(mi)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = mi.mesh.create_trimesh_shape()
+	body.add_child(cs)
+	mi.add_child(body)
+
+
+## A giant guardian statue: the Meshy model when there is one, otherwise a dwarf in stone.
+func _guardian(parent: Node3D, at: Vector3, h: float, model: String) -> void:
+	if model != "" and ResourceLoader.exists(model):
+		var m: Node3D = load(model).instantiate()
+		var box := _model_box(model)
+		var k := h / maxf(0.01, box.size.y)
+		m.scale = Vector3.ONE * k
+		m.position = at - Vector3(0, box.position.y * k, 0)
+		parent.add_child(m)
+		return
+	var body := PlaceholderHumanoid.build(GameData.races.get(zone.get("race", ""), {}), "warrior")
+	var size := KitBuilding.model_aabb(body).size.y
+	body.scale = Vector3.ONE * h / maxf(0.1, size)
+	body.position = at
+	var stone := _mat("stone_block/#9a9f98")
+	for mi in body.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = stone
+	body.name = "Guardian"
+	parent.add_child(body)
+	_solid(body, 0.3, 1.0)
 
 
 ## A Meshy model under parent. collide: "mesh" (its own triangles), "box" (its bounds) or "none".
@@ -1036,6 +1233,8 @@ func _apply_test_args() -> void:
 		player.face(look)
 		player.cam_pitch = pitch
 		player.cam_distance = dist
+	if _arg("opengate") != "" and not _gate_leaves.is_empty():
+		_open_gate(false)
 	if _arg("nohud") != "" and hud:
 		hud.visible = false
 		if gameplay:

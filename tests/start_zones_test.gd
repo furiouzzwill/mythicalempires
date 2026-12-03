@@ -31,6 +31,7 @@ func _initialize() -> void:
 	_routing()
 	for race_id in ["thalindor", "lorienvale", "gloomspire", "grimgrove", "drakefang"]:
 		await _zone(race_id)
+	await _hall()
 	await _old_save()
 	# and Valorians are back on Valoria's own file
 	gs.character = {"name": "Testv", "side": "good", "race": "valoria", "sex": "male", "class": "warrior", "level": 1, "city": "Valoria"}
@@ -117,6 +118,8 @@ func _zone(race_id: String) -> void:
 	var warden: Vector3 = gp.npcs[qs[3].ender].global_position
 	check(warden.distance_to(scene.get_node("CapitalGate").global_position) < 25.0, "%s: the warden stands by the gate" % race_id)
 	check(hero.turn_in(qs[3].id), "%s: reported in" % race_id)
+	if z.land.gate.has("kit") and z.land.gate.kit.get("opens_after", "") == qs[3].id:
+		check(scene.gate_open, "%s: reporting in opens the gate" % race_id)
 	# quest experience alone (the kills' experience comes on top when really fighting)
 	check(hero.level >= 2, "%s: the hero is level %d from the zone's quests" % [race_id, hero.level])
 	# the death screen sends you back to the outpost
@@ -156,8 +159,14 @@ func _kit_checks(race_id: String, scene: Node3D, z: Dictionary) -> void:
 	var gate := scene.get_node("CapitalGate")
 	if z.land.gate.has("kit"):
 		var g: Vector3 = gate.global_position
-		var q := PhysicsRayQueryParameters3D.create(g + Vector3(0, 2, 6), g + Vector3(0, 2, -6))
-		check(not space.intersect_ray(q).is_empty(), "%s: the gate's doors are shut" % race_id)
+		var q := PhysicsRayQueryParameters3D.create(g + Vector3(1.5, 2, 8), g + Vector3(1.5, 2, -14))
+		var hit := space.intersect_ray(q)
+		var leaf := not hit.is_empty() and _under(hit.collider, "GateLeaf")
+		check(not hit.is_empty() and (leaf or not z.land.gate.kit.has("cliff")), "%s: the gate's doors are shut (%s)" % [race_id, "nothing" if hit.is_empty() else str(hit.collider.get_path())])
+		if z.land.gate.kit.has("cliff"):
+			check(scene.get_node_or_null("Cliff") != null, "%s: the gate is carved into a cliff" % race_id)
+			check(not scene.gate_open, "%s: the gate stays shut before the last task" % race_id)
+			check(gate.get_node_or_null("IntoTheMountain") != null, "%s: a way into the mountain behind the doors" % race_id)
 	for br in z.land.get("bridges", []):
 		var at := Vector3(float(br.at[0]), 0, float(br.at[1]))
 		var bed: float = scene.terrain.height(at.x, at.z)
@@ -166,6 +175,40 @@ func _kit_checks(race_id: String, scene: Node3D, z: Dictionary) -> void:
 		check(not hit.is_empty() and hit.position.y > bed + 1.5, "%s: the bridge carries the road over the stream (%s)" % [race_id, "nothing" if hit.is_empty() else "%.1f m up" % (hit.position.y - bed)])
 	if not z.land.get("streams", []).is_empty():
 		check(scene.get_node_or_null("Ice") != null, "%s: the stream is frozen over" % race_id)
+
+
+func _under(n: Node, name_start: String) -> bool:
+	while n:
+		if String(n.name).begins_with(name_start):
+			return true
+		n = n.get_parent()
+	return false
+
+
+## Thalindor's hall inside the mountain: the king, the way out, and floor under your feet
+## all the way from the tunnel up the dais to the throne.
+func _hall() -> void:
+	gs.character = {"name": "Zthall", "side": "good", "race": "thalindor", "sex": "male", "class": "warrior", "level": 1, "city": "Thalindor"}
+	var scene: Node3D = load("res://scenes/thalindor_hall.tscn").instantiate()
+	root.add_child(scene)
+	await frames(4)
+	check(scene.get_node_or_null("KingDurin") != null, "hall: King Durin is in his hall")
+	check(scene.king.title == "King Durin Stoneheart" and scene.king.lines.size() >= 3, "hall: and he has things to say")
+	var p: Vector3 = scene.player.global_position
+	check(p.z > 30.0 and absf(p.y) < 1.0, "hall: the hero starts in the gate tunnel: %s" % p)
+	var space: PhysicsDirectSpaceState3D = scene.get_world_3d().direct_space_state
+	for spot in [Vector3(0, 0, 36), Vector3(0, 0, 0), Vector3(5, 0, -60), Vector3(20, 0, -28), Vector3(0, 0, -92), Vector3(0, 1.5, -99), Vector3(0, 3, -105)]:
+		var q := PhysicsRayQueryParameters3D.create(spot + Vector3(0, 4, 0), spot + Vector3(0, -6, 0))
+		q.exclude = [scene.player.get_rid()]
+		var hit := space.intersect_ray(q)
+		check(not hit.is_empty() and absf(hit.position.y - spot.y) < 0.6, "hall: floor underfoot at %s (%s)" % [spot, "none" if hit.is_empty() else "%.2f" % hit.position.y])
+	# the chasm is walled off by the low walls on the causeway's edge
+	var q2 := PhysicsRayQueryParameters3D.create(Vector3(0, 0.5, -60), Vector3(12, 0.5, -60))
+	check(not space.intersect_ray(q2).is_empty(), "hall: a low wall keeps you out of the chasm")
+	var exits := scene.get_children().filter(func(n: Node) -> bool: return n is Area3D)
+	check(exits.size() >= 2, "hall: a way out and a catch for falls: %d" % exits.size())
+	scene.queue_free()
+	await frames(3)
 
 
 ## A dwarf saved while every race still started in Valoria comes back at Stonegate Watch,

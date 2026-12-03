@@ -1,0 +1,605 @@
+extends Node3D
+## The great hall of Thalindor, carved inside the mountain behind the Gates of Thalindor at
+## the end of Frostpeak Pass. A causeway runs from the gate tunnel to King Durin
+## Stoneheart's throne over chasms lit by the forges far below, between rows of giant square
+## pillars that rise out of the deep into the dark. Walk back into the doors to go outside.
+##
+## Built here from simple shapes in carved stone and gold. Meshy models drop in when they
+## exist: assets/world/thalindor/thalindor_statue_v01.glb (the guardian statues) and
+## thalindor_throne_v01.glb, assets/characters/npcs/durin_v01.glb (the king) and
+## thalindor_guard_v01.glb (his guards). The braziers and banners are already Meshy's.
+##
+## Test hooks, after "--": --view=entrance|hall|throne|chasm, --hideplayer, --shot=<png>
+
+const PASS := "res://scenes/zones/frostpeak_pass.tscn"
+## Where you come out: in front of the gate, facing back down the pass.
+const OUTSIDE := {"pos": Vector3(0, 0, -112.0), "yaw": PI}
+const KIT := "res://assets/world/thalindor/thalindor_%s_v01.glb"
+
+const HALL := 34.0     # from the middle to each side wall
+const WALK := 7.0      # half the causeway's width
+const FRONT := 20.0    # the entrance wall (the tunnel runs from here to the doors)
+const DOORS := 44.0
+const BACK := -114.0   # the back wall, behind the throne
+const PLATFORM := -92.0  # where the causeway meets the throne platform
+const TOP := 48.0
+const DEEP := -45.0
+const BAY := 16.0
+const PILLARS := [13.0, 25.0]
+const WALKWAY_Z := -28.0  # the side walkway to the forges and the market
+
+var player: Player
+var hud: WorldHud
+var interactor: Interactor
+var king: ThroneKing
+var spawn := Vector3(0, 0, 37)
+var _mats := {}
+
+
+func _ready() -> void:
+	_build_environment()
+	_build_tunnel()
+	_build_hall()
+	_build_throne()
+	_build_lights()
+	_spawn_player()
+	hud = WorldHud.new()
+	add_child(hud)
+	hud.setup(GameState.current())
+	hud.show_zone("Thalindor", "The Hall of the Mountain King")
+	king = ThroneKing.new()
+	king.name = "KingDurin"
+	king.id = "durin"
+	king.title = "King Durin Stoneheart"
+	king.height = 1.4
+	king.race = GameData.races.get("thalindor", {})
+	king.lines = [
+		"So you are the one who cleared the pass, %s. Thalindor does not forget a debt.",
+		"Stone remembers, and so do I. Keep your axe sharp: something stirs in the deep roads.",
+		"When you are ready, the realm beyond the mountain needs dwarves who don't flinch.",
+	]
+	king.hud = hud
+	add_child(king)
+	king.position = Vector3(0, 3.0, -106.5)
+	for side in [-1, 1]:
+		var g := _guard()
+		g.position = Vector3(side * 3.6, 0, PLATFORM - 2.5)
+		add_child(g)
+	interactor = Interactor.new(player, hud)
+	add_child(interactor)
+	KitBuilding.trigger(self, Vector3(0, 2.5, DOORS - 1.2), Vector3(9, 5, 1.6), _on_exit)
+	KitBuilding.trigger(self, Vector3(0, DEEP + 12.0, (FRONT + BACK) * 0.5), Vector3(HALL * 2, 4, FRONT - BACK), _on_fall)
+	_apply_test_args()
+
+
+func _on_exit(body: Node3D) -> void:
+	if body == player and not GameState.is_travelling():
+		GameState.travel(PASS, OUTSIDE)
+
+
+## Off the edge: back on your feet at the tunnel.
+func _on_fall(body: Node3D) -> void:
+	if body == player:
+		player.global_position = spawn + Vector3(0, 0.3, 0)
+		player.velocity = Vector3.ZERO
+
+
+# ---------------------------------------------------------------- the place
+
+func _build_environment() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.015, 0.012, 0.01)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.66, 0.56, 0.44)
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.3
+	env.glow_enabled = true
+	env.glow_intensity = 0.8
+	env.glow_bloom = 0.08
+	env.fog_enabled = true
+	# a warm haze, so the far pillars stand dark against it and their tops fade out
+	env.fog_light_color = Color(0.17, 0.13, 0.09)
+	env.fog_density = 0.0045
+	env.fog_sky_affect = 0.0
+	env.ssao_enabled = true
+	env.ssao_radius = 2.0
+	env.ssao_intensity = 1.6
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.05
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+
+
+## From the inside of the gate's doors to the hall: a straight tunnel ribbed in gold.
+func _build_tunnel() -> void:
+	var length := DOORS - FRONT
+	var mid := (DOORS + FRONT) * 0.5
+	var stone := _mat("stone_block/#7d857e")
+	_box(Vector3(10.0, 1.0, length + 2.0), Vector3(0, -0.5, mid), stone, true)
+	_box(Vector3(4.0, 0.04, length), Vector3(0, 0.02, mid), _mat("cloth_blue/#6f86c4"))
+	for side in [-1, 1]:
+		_box(Vector3(1.6, 14.0, length), Vector3(side * 5.8, 7.0, mid), stone, true)
+	_box(Vector3(12.0, 1.6, length), Vector3(0, 14.8, mid), stone)
+	# gold-edged ribs every 6 m
+	var z := FRONT + 3.0
+	while z < DOORS - 1.0:
+		for side in [-1, 1]:
+			_box(Vector3(0.7, 14.0, 1.0), Vector3(side * 4.7, 7.0, z), _mat("stone_grey/#5d645f"))
+			_box(Vector3(0.12, 14.0, 1.04), Vector3(side * 4.34, 7.0, z), _gold())
+		_box(Vector3(10.0, 0.9, 1.0), Vector3(0, 13.6, z), _mat("stone_grey/#5d645f"))
+		z += 6.0
+	# the great doors, shut on this side: walk into them to go out
+	for side in [-1, 1]:
+		_box(Vector3(4.9, 13.0, 0.8), Vector3(side * 2.5, 6.5, DOORS), _mat("stone_grey/#3f4542"), true)
+		for y in [2.5, 6.5, 10.5]:
+			_box(Vector3(3.6, 0.18, 0.1), Vector3(side * 2.5, y, DOORS - 0.45), _gold())
+		_box(Vector3(0.18, 12.0, 0.1), Vector3(side * 0.3, 6.5, DOORS - 0.45), _gold())
+
+
+func _build_hall() -> void:
+	var stone := _mat("stone_block/#7d857e")
+	var dark := _mat("stone_grey/#4f5652")
+	var rock := _mat("rock/#5c5852")
+	var length := FRONT - PLATFORM
+	var mid := (FRONT + PLATFORM) * 0.5
+	var height := TOP - DEEP
+	# the causeway, its carpet and its low walls (a gap for the side walkway)
+	_box(Vector3(WALK * 2.0, 3.0, length), Vector3(0, -1.5, mid), stone, true)
+	_box(Vector3(4.0, 0.04, length + 4.0), Vector3(0, 0.02, mid - 2.0), _mat("cloth_blue/#6f86c4"))
+	for side in [-1, 1]:
+		_box(Vector3(0.16, 0.045, length + 4.0), Vector3(side * 2.1, 0.025, mid - 2.0), _gold())
+		for run in [[FRONT, WALKWAY_Z + 3.0], [WALKWAY_Z - 3.0, PLATFORM]]:
+			_parapet(Vector3(side * (WALK + 0.3), 0, run[0]), Vector3(side * (WALK + 0.3), 0, run[1]))
+		# piers under the causeway's edges, down into the deep
+		var z := FRONT - BAY * 0.5
+		while z > PLATFORM:
+			_box(Vector3(2.4, -3.0 - DEEP, 2.4), Vector3(side * (WALK - 1.0), (DEEP - 3.0) * 0.5, z), dark)
+			z -= BAY
+	# the walls, ceiling and the glow far below
+	for side in [-1, 1]:
+		_box(Vector3(2.0, height, FRONT - BACK), Vector3(side * (HALL + 1.0), (TOP + DEEP) * 0.5, (FRONT + BACK) * 0.5), rock)
+	_box(Vector3(HALL * 2.0 + 4.0, 2.0, FRONT - BACK + 4.0), Vector3(0, TOP + 1.0, (FRONT + BACK) * 0.5), rock)
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(0.2, 0.06, 0.02)
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.36, 0.08)
+	glow.emission_energy_multiplier = 3.0
+	_box(Vector3(HALL * 2.0, 1.0, FRONT - BACK), Vector3(0, DEEP, (FRONT + BACK) * 0.5), glow)
+	# the forges' heat hanging in the chasms: layers of glow you look down through
+	for layer in [[-12.0, 0.12], [-24.0, 0.2], [-34.0, 0.3]]:
+		var haze := StandardMaterial3D.new()
+		haze.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		haze.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		haze.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		haze.cull_mode = BaseMaterial3D.CULL_DISABLED
+		haze.albedo_color = Color(1.0, 0.42, 0.12, layer[1])
+		haze.disable_receive_shadows = true
+		for side in [-1, 1]:
+			var plane := _box(Vector3(HALL - WALK - 0.5, 0.02, FRONT - BACK), Vector3(side * (WALK + HALL) * 0.5, layer[0], (FRONT + BACK) * 0.5), haze)
+			plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# the entrance wall, with the tunnel's mouth in a stepped gold frame
+	for side in [-1, 1]:
+		var w := HALL - 5.0
+		_box(Vector3(w, height, 2.0), Vector3(side * (5.0 + w * 0.5), (TOP + DEEP) * 0.5, FRONT + 1.0), stone, true)
+	_box(Vector3(10.0, TOP - 14.0, 2.0), Vector3(0, (TOP + 14.0) * 0.5, FRONT + 1.0), stone)
+	_box(Vector3(10.0, -DEEP, 2.0), Vector3(0, DEEP * 0.5 - 1.0, FRONT + 1.0), stone)
+	_stepped_frame(Vector3(0, 0, FRONT - 0.2), 10.0, 14.0, 0.0)
+	# the back wall and the mountain crest of Thalindor above the throne
+	_box(Vector3(HALL * 2.0, height, 2.0), Vector3(0, (TOP + DEEP) * 0.5, BACK - 1.0), stone)
+	for p in [[0.0, 16.0, 15.0, 24.0], [-9.5, 10.0, 10.0, 20.0], [9.5, 10.0, 10.0, 20.0]]:
+		var peak := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(p[2], p[1], 0.8)
+		peak.mesh = pm
+		peak.material_override = _gold()
+		peak.position = Vector3(p[0], p[3] + p[1] * 0.5, BACK + 0.4)
+		add_child(peak)
+	_box(Vector3(30.0, 1.2, 0.9), Vector3(0, 19.4, BACK + 0.45), _gold())
+	_box(Vector3(26.0, 0.5, 0.9), Vector3(0, 17.9, BACK + 0.45), _gold())
+	# carved bays down both side walls: pilasters and stepped frames
+	for side in [-1, 1]:
+		var z := FRONT - BAY * 0.5 + 4.0
+		while z > BACK + 6.0:
+			_box(Vector3(3.0, height, 3.0), Vector3(side * (HALL - 1.4), (TOP + DEEP) * 0.5, z + BAY * 0.5), stone)
+			_box(Vector3(3.1, 0.6, 3.1), Vector3(side * (HALL - 1.4), 2.0, z + BAY * 0.5), _gold())
+			_box(Vector3(3.1, 0.6, 3.1), Vector3(side * (HALL - 1.4), 26.0, z + BAY * 0.5), _gold())
+			if absf(z - WALKWAY_Z) > 8.0:
+				_stepped_frame(Vector3(side * (HALL - 0.3), 2.0, z), 7.0, 18.0, -side * PI / 2.0)
+			z -= BAY
+	# the giant pillars, rising out of the deep into the dark
+	for x in PILLARS:
+		for side in [-1, 1]:
+			var z := FRONT - 8.0
+			while z > PLATFORM + 4.0:
+				_pillar(Vector3(side * x, 0, z), 5.0 if x < 20.0 else 4.0)
+				z -= BAY
+	# the side walkway to the forges (east) and the market (west), each to a shut door
+	for side in [-1, 1]:
+		var x0 := WALK
+		var x1 := HALL - 3.0
+		_box(Vector3(x1 - x0, 2.0, 6.0), Vector3(side * (x0 + x1) * 0.5, -1.0, WALKWAY_Z), stone, true)
+		for zs in [-1, 1]:
+			_parapet(Vector3(side * x0, 0, WALKWAY_Z + zs * 3.3), Vector3(side * x1, 0, WALKWAY_Z + zs * 3.3))
+		_box(Vector3(1.0, 9.0, 6.0), Vector3(side * (HALL - 2.6), 4.5, WALKWAY_Z), _mat("stone_grey/#2a2d2b"), true)
+		_stepped_frame(Vector3(side * (HALL - 3.2), 0, WALKWAY_Z), 6.0, 9.0, -side * PI / 2.0)
+		var sign_ := Label3D.new()
+		sign_.text = "The Deep Forges" if side > 0 else "The Market Halls"
+		sign_.font = UIKit.display(700)
+		sign_.font_size = 64
+		sign_.pixel_size = 0.012
+		sign_.modulate = UIKit.GOLD_LIGHT
+		sign_.outline_size = 8
+		sign_.position = Vector3(side * (HALL - 3.3), 11.2, WALKWAY_Z)
+		sign_.rotation.y = -side * PI / 2.0
+		add_child(sign_)
+	# braziers down the causeway, and the dwarves' banners on the inner pillars
+	var z := FRONT - 4.0
+	while z > PLATFORM:
+		if absf(z - WALKWAY_Z) > 4.0:
+			for side in [-1, 1]:
+				_brazier(Vector3(side * (WALK - 1.3), 0, z))
+		z -= BAY
+	for side in [-1, 1]:
+		var pz := FRONT - 8.0
+		while pz > PLATFORM + 4.0:
+			_banner(Vector3(side * (PILLARS[0] - 2.7 - 0.55), 4.0, pz), -side * PI / 2.0, 2.4)
+			pz -= BAY * 2.0
+
+
+## The throne platform at the end: steps up to the dais, the throne, a statue each side.
+func _build_throne() -> void:
+	var stone := _mat("stone_block/#7d857e")
+	var depth := PLATFORM - BACK
+	var mid := (PLATFORM + BACK) * 0.5
+	_box(Vector3(36.0, 3.0, depth), Vector3(0, -1.5, mid), stone, true)
+	_box(Vector3(36.0, -DEEP - 3.0, 2.0), Vector3(0, (DEEP - 3.0) * 0.5, PLATFORM + 1.0), _mat("stone_grey/#4f5652"))
+	for side in [-1, 1]:
+		_parapet(Vector3(side * WALK, 0, PLATFORM), Vector3(side * 18.0, 0, PLATFORM))
+		_parapet(Vector3(side * 18.0, 0, PLATFORM), Vector3(side * 18.0, 0, BACK))
+	# six steps up to the dais (and a hidden ramp to walk up them)
+	var dais_front := -102.0
+	for i in 6:
+		var h := 0.5 * (i + 1)
+		var front := dais_front + 6.0 - i
+		_box(Vector3(20.0 - i * 0.8, h, front - BACK), Vector3(0, h * 0.5, (front + BACK) * 0.5), stone, false)
+		_box(Vector3(20.0 - i * 0.8, 0.06, 0.12), Vector3(0, h + 0.03, front - 0.06), _gold())
+	_box(Vector3(12.0, 3.0, dais_front - BACK), Vector3(0, 1.5, (dais_front + BACK) * 0.5), stone, true)
+	_ramp(Vector3(0, 0, dais_front + 6.0), Vector3(0, 3.0, dais_front), 19.0)
+	_box(Vector3(3.0, 0.04, 12.0), Vector3(0, 3.02, dais_front - 4.0), _mat("cloth_blue/#6f86c4"))
+	# the throne
+	var throne_at := Vector3(0, 3.0, -109.5)
+	if ResourceLoader.exists(KIT % "throne"):
+		_fit(KIT % "throne", throne_at, 5.0, 0.0)
+	else:
+		_box(Vector3(2.8, 1.0, 2.2), throne_at + Vector3(0, 0.5, 0), _mat("stone_grey/#5d645f"), true)
+		_box(Vector3(3.2, 0.25, 2.5), throne_at + Vector3(0, 1.1, 0), _gold())
+		for k in 4:
+			_box(Vector3(3.0 - k * 0.6, 1.4, 0.6), throne_at + Vector3(0, 1.9 + k * 1.3, -1.0), _mat("stone_grey/#5d645f"))
+			_box(Vector3(3.1 - k * 0.6, 0.12, 0.66), throne_at + Vector3(0, 2.6 + k * 1.3, -1.0), _gold())
+		for side in [-1, 1]:
+			_box(Vector3(0.5, 0.9, 2.0), throne_at + Vector3(side * 1.35, 1.6, 0), _mat("stone_grey/#5d645f"))
+	# a guardian statue each side of the dais, facing the hall
+	for side in [-1, 1]:
+		_statue(Vector3(side * 13.5, 0, -105.0), 16.0)
+	for side in [-1, 1]:
+		_brazier(Vector3(side * 8.0, 0, dais_front + 7.5))
+		_brazier(Vector3(side * 5.2, 3.0, -104.0))
+
+
+func _build_lights() -> void:
+	# the forges' glow from far below, lighting the pillars from underneath
+	var z := FRONT - 10.0
+	while z > BACK:
+		for side in [-1, 1]:
+			var l := OmniLight3D.new()
+			l.light_color = Color(1.0, 0.45, 0.16)
+			l.light_energy = 2.4
+			l.omni_range = 46.0
+			l.omni_attenuation = 1.3
+			l.position = Vector3(side * 20.0, DEEP + 14.0, z)
+			add_child(l)
+		z -= 32.0
+	# a warm light from high above on the king
+	var spot := SpotLight3D.new()
+	spot.light_color = Color(1.0, 0.86, 0.6)
+	spot.light_energy = 6.0
+	spot.spot_range = 50.0
+	spot.spot_angle = 24.0
+	spot.position = Vector3(0, 32.0, -88.0)
+	spot.look_at_from_position(spot.position, Vector3(0, 3.0, -107.0))
+	spot.shadow_enabled = true
+	add_child(spot)
+	# shafts of daylight falling from high openings onto the causeway and the throne
+	var shaft := ShaderMaterial.new()
+	shaft.shader = load("res://shaders/light_shaft.gdshader")
+	shaft.set_shader_parameter("half_height", TOP * 0.5)
+	shaft.set_shader_parameter("strength", 0.03)
+	for sz in [4.0, -36.0, -70.0, -104.0]:
+		var beam := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 2.6
+		cyl.bottom_radius = 5.0
+		cyl.height = TOP
+		cyl.cap_top = false
+		cyl.cap_bottom = false
+		beam.mesh = cyl
+		beam.material_override = shaft
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		beam.position = Vector3(0, TOP * 0.5, sz)
+		beam.rotation.x = 0.12
+		add_child(beam)
+	# and a cooler wash down the length of the hall
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-60, 20, 0)
+	fill.light_color = Color(0.7, 0.78, 0.9)
+	fill.light_energy = 0.18
+	add_child(fill)
+
+
+# ---------------------------------------------------------------- pieces
+
+## A giant square pillar from the deep to the ceiling: a raised band down each face, gold
+## rings, and a stepped collar at the causeway's height.
+func _pillar(at: Vector3, w: float) -> void:
+	var stone := _mat("stone_block/#7d857e")
+	var band := _mat("stone_grey/#5d645f")
+	var h := TOP - DEEP
+	var y := (TOP + DEEP) * 0.5
+	_box(Vector3(w, h, w), Vector3(at.x, y, at.z), stone)
+	_box(Vector3(w * 0.45, h, w + 0.4), Vector3(at.x, y, at.z), band)
+	_box(Vector3(w + 0.4, h, w * 0.45), Vector3(at.x, y, at.z), band)
+	for ring in [-12.0, 1.6, 14.0, 28.0]:
+		_box(Vector3(w + 0.6, 0.5, w + 0.6), Vector3(at.x, ring, at.z), _gold())
+	for k in 3:
+		var s := w + 1.6 - k * 0.5
+		_box(Vector3(s, 0.6, s), Vector3(at.x, -1.0 + k * 0.6, at.z), stone)
+	for k in 3:
+		var s := w + 0.6 + k * 1.2
+		_box(Vector3(s, 1.0, s), Vector3(at.x, TOP - 3.0 + k, at.z), stone)
+
+
+## A low wall along a walkway's edge with a gold rail.
+func _parapet(a: Vector3, b: Vector3) -> void:
+	var length := a.distance_to(b)
+	if length < 0.1:
+		return
+	var mid := (a + b) * 0.5
+	var yaw := atan2(b.x - a.x, b.z - a.z)
+	var wall := _box(Vector3(0.6, 1.0, length), Vector3(mid.x, 0.5, mid.z), _mat("stone_grey/#5d645f"), true)
+	wall.rotation.y = yaw
+	var rail := _box(Vector3(0.72, 0.1, length), Vector3(mid.x, 1.05, mid.z), _gold())
+	rail.rotation.y = yaw
+
+
+## A stepped gold-edged frame round an opening or a blank bay, facing yaw (0 = +Z).
+func _stepped_frame(at: Vector3, w: float, h: float, yaw: float) -> void:
+	var root := Node3D.new()
+	root.position = at
+	root.rotation.y = yaw
+	add_child(root)
+	var stone := _mat("stone_grey/#5d645f")
+	for side in [-1, 1]:
+		_box(Vector3(1.0, h, 0.6), Vector3(side * (w * 0.5 + 0.5), h * 0.5, 0), stone, false, root)
+		_box(Vector3(0.12, h, 0.66), Vector3(side * (w * 0.5 + 0.06), h * 0.5, 0), _gold(), false, root)
+	for k in 3:
+		var sw := w + 2.0 - k * 2.4
+		_box(Vector3(sw, 1.0, 0.6), Vector3(0, h + 0.5 + k, 0), stone, false, root)
+		_box(Vector3(sw, 0.12, 0.66), Vector3(0, h + 0.06 + k, 0), _gold(), false, root)
+
+
+func _brazier(at: Vector3) -> void:
+	var b: Node3D = load(KIT % "brazier").instantiate()
+	b.position = at
+	add_child(b)
+	var top := KitBuilding.model_aabb(b).end.y
+	var flame := CombatFx.glow_mat(Color("#ffa040"), 3.0, 0.9)
+	for k in 3:
+		var f := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.0
+		cyl.bottom_radius = 0.2 - k * 0.04
+		cyl.height = 0.48 - k * 0.1
+		cyl.radial_segments = 6
+		f.mesh = cyl
+		f.material_override = flame
+		f.position = Vector3((k - 1) * 0.1, top - 0.15 + (0.24 - k * 0.05), 0)
+		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.add_child(f)
+	var light := FlickerLight.new()
+	light.light_color = Color("#ff9a40")
+	light.base_energy = 2.4
+	light.omni_range = 9.0
+	light.flicker = 0.6
+	light.position.y = top + 0.6
+	b.add_child(light)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 0.6
+	cyl.height = top
+	cs.shape = cyl
+	cs.position.y = top * 0.5
+	body.add_child(cs)
+	b.add_child(body)
+
+
+func _banner(at: Vector3, yaw: float, k: float) -> void:
+	var b: Node3D = load(KIT % "banner").instantiate()
+	b.position = at
+	b.rotation.y = yaw
+	b.scale = Vector3.ONE * k
+	add_child(b)
+
+
+## A giant guardian: Will's statue model when there is one, otherwise a dwarf carved in stone.
+func _statue(at: Vector3, h: float) -> void:
+	if ResourceLoader.exists(KIT % "statue"):
+		_fit(KIT % "statue", at, h, 0.0)
+		return
+	var body := PlaceholderHumanoid.build(GameData.races.get("thalindor", {}), "warrior")
+	var size := KitBuilding.model_aabb(body).size.y
+	body.scale = Vector3.ONE * h / maxf(0.1, size)
+	body.position = at
+	var stone := _mat("stone_block/#8a918a")
+	for mi in body.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = stone
+	add_child(body)
+	var plinth := _box(Vector3(6.0, 1.2, 6.0), at + Vector3(0, 0.6, 0), _mat("stone_grey/#5d645f"), true)
+	plinth.name = "Plinth"
+	body.position.y += 1.2
+
+
+## A dwarf of the royal guard: their model when there is one, otherwise a stand-in.
+func _guard() -> Node3D:
+	var path := "res://assets/characters/npcs/thalindor_guard_v01.glb"
+	if ResourceLoader.exists(path):
+		var g: Node3D = load(path).instantiate()
+		var size := KitBuilding.model_aabb(g).size.y
+		g.scale = Vector3.ONE * 1.35 / maxf(0.1, size)
+		return g
+	return PlaceholderHumanoid.build(GameData.races.get("thalindor", {}), "warrior")
+
+
+## A Meshy model standing at at, h metres tall, turned yaw.
+func _fit(path: String, at: Vector3, h: float, yaw: float) -> Node3D:
+	var m: Node3D = load(path).instantiate()
+	var box := KitBuilding.model_aabb(m)
+	var k := h / maxf(0.01, box.size.y)
+	m.scale = Vector3.ONE * k
+	m.rotation.y = yaw
+	m.position = at - Vector3(0, box.position.y * k, 0)
+	add_child(m)
+	return m
+
+
+func _box(size: Vector3, pos: Vector3, mat: Material, collide := false, parent: Node3D = null) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	(parent if parent else self).add_child(mi)
+	if collide:
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		cs.shape = shape
+		body.add_child(cs)
+		mi.add_child(body)
+	return mi
+
+
+## An unseen slope to walk up steps a body can't climb, width metres wide.
+func _ramp(from: Vector3, to: Vector3, width: float) -> void:
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	var run := from.distance_to(to)
+	shape.size = Vector3(width, 0.3, run)
+	cs.shape = shape
+	body.add_child(cs)
+	var dir := (to - from).normalized()
+	body.transform = Transform3D(Basis.looking_at(-dir, Vector3.UP), (from + to) * 0.5 - Vector3(0, 0.15, 0))
+	add_child(body)
+
+
+## "stone_block" (a texture from assets/textures/valoria, laid out in world space),
+## "stone_block/#7d857e" (tinted) or "#7d857e".
+func _mat(spec: String) -> StandardMaterial3D:
+	if _mats.has(spec):
+		return _mats[spec]
+	var m := StandardMaterial3D.new()
+	var bits := spec.split("/")
+	if not bits[0].begins_with("#"):
+		m.albedo_texture = load(MaterialLibrary.TEX % [bits[0], "albedo"])
+		m.normal_enabled = true
+		m.normal_texture = load(MaterialLibrary.TEX % [bits[0], "normal"])
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		m.uv1_scale = Vector3.ONE / 3.0
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if bits[bits.size() - 1].begins_with("#"):
+		m.albedo_color = Color(bits[bits.size() - 1])
+	m.roughness = 0.85
+	_mats[spec] = m
+	return m
+
+
+func _gold() -> StandardMaterial3D:
+	if not _mats.has("gold"):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color("#d4a84a")
+		m.metallic = 0.85
+		m.roughness = 0.32
+		m.emission_enabled = true
+		m.emission = Color("#5a3a10")
+		m.emission_energy_multiplier = 0.4
+		_mats["gold"] = m
+	return _mats["gold"]
+
+
+# ---------------------------------------------------------------- the hero
+
+func _spawn_player() -> void:
+	if GameState.character.is_empty():  # opened on its own: a new dwarf
+		GameState.character = {"name": "Borin", "side": "good", "race": "thalindor", "sex": "male", "class": "warrior", "level": 1, "city": "Thalindor"}
+	player = Player.new()
+	player.position = spawn + Vector3(0, 0.2, 0)
+	player.max_distance = 10.0
+	add_child(player)
+	player.set_model(GameState.build_body(GameState.current()))
+	var label := Label3D.new()
+	label.text = GameState.current().get("name", "")
+	label.font = UIKit.display(700)
+	label.font_size = 40
+	label.pixel_size = 0.0035
+	label.modulate = UIKit.GOLD_LIGHT
+	label.outline_size = 10
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.position.y = 2.0
+	player.add_child(label)
+	player.face(0.0)
+	GameState.spawn = {}
+
+
+func _arg(key: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a == "--%s" % key:
+			return "yes"
+		if a.begins_with("--%s=" % key):
+			return a.split("=", true, 1)[1]
+	return ""
+
+
+func _apply_test_args() -> void:
+	var view := _arg("view")
+	var spots := {
+		"entrance": [Vector3(0, 0, 24), 0.0, -0.05, 8.0],
+		"hall": [Vector3(0, 0, 14), 0.0, 0.3, 3.0],
+		"throne": [Vector3(0, 0, -80), 0.0, 0.12, 6.0],
+		"chasm": [Vector3(20, 0, -30.2), PI, -0.6, 7.0],
+	}
+	if spots.has(view):
+		var s: Array = spots[view]
+		player.global_position = s[0] + Vector3(0, 0.3, 0)
+		player.face(s[1])
+		player.cam_pitch = s[2]
+		player.cam_distance = s[3]
+	if _arg("hideplayer") != "":
+		player.model.visible = false
+		for n in player.get_children():
+			if n is Label3D:
+				n.visible = false
+	if _arg("nohud") != "" and hud:
+		hud.visible = false
+	var shot := _arg("shot")
+	if shot != "":
+		await get_tree().create_timer(2.5).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(shot)
+		get_tree().quit()

@@ -127,8 +127,21 @@ the dwarves' pieces in `assets/world/thalindor/`:
   wherever a road leaves, an Azure Peaks banner on the tower beside each gap and Dwarven
   Stone Braziers burning inside each gap and at the keep's door. `kit.props` adds Valoria's
   crates, barrels, cart, anvil and the quartermaster's stall, placed from the fire.
-- **The Gates of Thalindor**: two runs of bastion wall either side of shut double doors, with
-  banners and braziers. When the dwarven gate arch is made, it goes between them.
+- **The Gates of Thalindor** are carved into a cliff that closes off the end of the pass
+  (`gate.kit.cliff`): a smooth carved face round a tall doorway in a stepped gold frame, a
+  giant guardian statue either side (`statue.model` when it exists, a dwarf in stone until
+  then), banners and braziers. The stone doors stay shut until the zone's last quest is
+  handed in (`opens_after`, fp_q4: "The gates open for those who earn it"), then swing in.
+  Walk through them into the mountain (`leads_to`).
+- **The hall of King Durin** (`scenes/thalindor_hall.tscn`, `scripts/world/thalindor_hall.gd`)
+  is inside: a gold-ribbed tunnel opens onto a causeway 130 m long over chasms glowing with
+  the forges far below, between rows of giant square pillars that rise out of the deep into
+  the dark, with shafts of light falling from above. Steps lead up to the throne, a guardian
+  statue each side and the Thalindor crest in gold on the wall behind. King Durin Stoneheart
+  (`ThroneKing`, press F) and two royal guards stand there; a side walkway leads to the shut
+  doors of the Deep Forges and the Market Halls, for later. Walk back into the doors to go
+  out. Meshy models drop in by name when they exist: `thalindor_statue_v01.glb`,
+  `thalindor_throne_v01.glb`, `npcs/durin_v01.glb`, `npcs/thalindor_guard_v01.glb`.
 - **A frozen stream** crosses the pass (`land.streams`: the ground cuts an icy bed that
   follows the lie of the land) and the road crosses it on the Fantasy Stone Bridge
   (`land.bridges`). Its steps are too steep to climb, so the hero walks on a hidden walkway
@@ -136,7 +149,8 @@ the dwarves' pieces in `assets/world/thalindor/`:
 
 The wall ring fits itself to the outpost: sections go end to end round a circle `out` metres
 past its edge, stretched a little so each run between two roads fills exactly, and
-`tests/start_zones_test.gd` checks every road still leaves through a gap.
+`tests/start_zones_test.gd` checks every road still leaves through a gap, the gate opens
+after the last quest, and there's floor underfoot all the way through the hall.
 
 ## Meshy models drop in by name
 

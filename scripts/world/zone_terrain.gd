@@ -110,7 +110,9 @@ func _land(x: float, z: float, rough := true) -> float:
 		h += maxf(0.0, _ridge.get_noise_2d(x, z) + 0.15) * crags * (1.0 - on_path)
 	h *= keep * lerpf(1.0, 0.3, on_path)
 	var e := maxf(absf(x), absf(z))
-	h += smoothstep(size - 55.0, size - 5.0, e) * (edge + _rolling.get_noise_2d(x * 2.5, z * 2.5) * edge * 0.45)
+	# the mountains round the edge (level ground still wins: a gate near the edge stands
+	# in a notch, on the flat, not on the mountain's slope)
+	h += smoothstep(size - 55.0, size - 5.0, e) * (edge + _rolling.get_noise_2d(x * 2.5, z * 2.5) * edge * 0.45) * keep
 	return h
 
 
