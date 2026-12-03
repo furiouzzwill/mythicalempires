@@ -47,6 +47,9 @@ var _rng := RandomNumberGenerator.new()
 var _engaged := false
 var _lunge := 0.0
 var _hit_flash := 0.0
+## A bleed from Rending Cut: {"per": damage a tick, "t": till the next tick, "left": seconds}.
+var _bleed := {}
+const BLEED_EVERY := 2.0
 
 
 func setup(id: String, at: Vector3, center: Vector3, radius: float, gp: Gameplay, ground: Callable) -> void:
@@ -212,6 +215,7 @@ func set_targeted(on: bool) -> void:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
+	_tick_bleed(delta)
 	if is_dummy():
 		_hit_flash = maxf(0.0, _hit_flash - delta)
 		_body.rotation.x = sin(_hit_flash * 18.0) * _hit_flash * 0.5
@@ -341,7 +345,7 @@ func _bite(player: Node3D) -> void:
 
 # ---------------------------------------------------------------- getting hurt
 
-## ctl may hold "stun", "root", "slow" and "slow_for" seconds.
+## ctl may hold "stun", "root", "slow" and "slow_for" seconds, and "dot" for a bleed tick.
 func take_damage(amount: float, crit: bool, ctl: Dictionary = {}) -> void:
 	if state == DEAD:
 		return
@@ -354,7 +358,8 @@ func take_damage(amount: float, crit: bool, ctl: Dictionary = {}) -> void:
 		return
 	hp -= amount
 	_hit_flash = 0.15
-	CombatFx.float_text(get_parent(), aim_point() + Vector3(0, 0.8 * size(), 0), str(roundi(amount)), CombatFx.CRIT if crit else CombatFx.DAMAGE, crit)
+	var col: Color = Color("#ff6a5a") if ctl.get("dot", false) else (CombatFx.CRIT if crit else CombatFx.DAMAGE)
+	CombatFx.float_text(get_parent(), aim_point() + Vector3(0, 0.8 * size(), 0), str(roundi(amount)), col, crit)
 	CombatFx.burst(get_parent(), aim_point(), Color("#ffe8c0") if not crit else CombatFx.CRIT, 5, 0.7)
 	if ctl.has("stun"):
 		_stun = maxf(_stun, float(ctl.stun))
@@ -369,8 +374,37 @@ func take_damage(amount: float, crit: bool, ctl: Dictionary = {}) -> void:
 		engage()
 
 
+## Bleed for total damage over seconds, a tick every two seconds (a fresh cut replaces the old).
+func add_bleed(total: float, seconds: float) -> void:
+	if state == DEAD:
+		return
+	var ticks := maxf(1.0, round(seconds / BLEED_EVERY))
+	_bleed = {"per": total / ticks, "t": BLEED_EVERY, "left": seconds}
+
+
+## Seconds of bleeding left (0 = none).
+func bleed_left() -> float:
+	return float(_bleed.get("left", 0.0))
+
+
+func _tick_bleed(delta: float) -> void:
+	if _bleed.is_empty():
+		return
+	if state == DEAD:
+		_bleed = {}
+		return
+	_bleed.left = float(_bleed.left) - delta
+	_bleed.t = float(_bleed.t) - delta
+	if float(_bleed.t) <= 0.0:
+		_bleed.t = BLEED_EVERY
+		take_damage(float(_bleed.per), false, {"dot": true})
+	if float(_bleed.left) <= 0.0:
+		_bleed = {}
+
+
 func _die() -> void:
 	hp = 0.0
+	_bleed = {}
 	state = DEAD
 	_plate.visible = false
 	_respawn_t = float(def.get("respawn", FieldsData.tune("mob_respawn")))

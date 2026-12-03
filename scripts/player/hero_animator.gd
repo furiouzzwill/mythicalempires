@@ -32,12 +32,22 @@ const CLIP_SPEED := {"walk": 1.45, "run": 4.3, "crouch": 1.65}
 ## the cast time, so the spell flies when the bar fills. Auto attacks are "melee", "bolt" and
 ## "arrow".
 const MOVES := {
-	# warrior
-	"heroic_strike": {"clip": "Attack", "from": 0.3, "to": 2.2, "speed": 1.4},
+	# warrior (the stretches the combat agent picked for each swing)
+	"heroic_strike": {"clip": "Charged_Slash", "from": 0.55, "to": 1.9, "speed": 1.4},
 	"charge": {"clip": "Charged_Slash", "from": 0.2, "to": 1.6, "speed": 1.2},
-	"whirlwind": {"clip": "Axe_Spin_Attack", "from": 0.0, "to": 2.5, "speed": 1.3},
-	"last_stand": {"clip": "Sword_Shout", "from": 0.4, "to": 3.0, "speed": 1.3},
-	"melee": {"clip": "Double_Combo_Attack", "from": 0.0, "to": 1.4, "speed": 1.2},
+	"rend": {"clip": "Double_Combo_Attack", "from": 0.95, "to": 2.0, "speed": 1.25},
+	"whirlwind": {"clip": "Axe_Spin_Attack", "from": 0.15, "to": 2.3, "speed": 1.35},
+	"ground_slam": {"clip": "Charged_Ground_Slam", "from": 0.2, "to": 2.8, "speed": 1.8},
+	"last_stand": {"clip": "Chest_Pound_Taunt", "from": 1.9, "to": 4.5, "speed": 1.6},
+	"execute": {"clip": "Attack", "from": 0.1, "to": 2.3, "speed": 1.4},
+	"battle_fury": {"clip": "Sword_Shout", "from": 0.3, "to": 2.6, "speed": 1.5},
+	# his auto attack takes these swings in turn
+	"melee": {"cycle": [
+		{"clip": "Triple_Combo_Attack", "from": 0.1, "to": 1.05, "speed": 1.3},
+		{"clip": "Triple_Combo_Attack", "from": 1.0, "to": 1.85, "speed": 1.3},
+		{"clip": "Triple_Combo_Attack", "from": 1.85, "to": 2.9, "speed": 1.3},
+		{"clip": "Double_Combo_Attack", "from": 0.0, "to": 1.0, "speed": 1.3},
+	]},
 	# mage
 	"fireball": {"clip": "Charged_Spell_Cast", "from": 0.0, "to": 2.6, "release": 1.95},
 	"ice_lance": {"clip": "mage_soell_cast", "from": 0.35, "to": 1.6, "speed": 1.25},
@@ -80,6 +90,7 @@ var _jump_t := -1.0
 var _was_floor := true
 var _casting := ""
 var _move := ""
+var _swing := -1
 
 
 ## Build the tree for a model's AnimationPlayer. Returns false if the model has no clips.
@@ -175,6 +186,9 @@ func play_move(id: String, moving: bool) -> bool:
 		_casting = ""
 		return true
 	var m: Dictionary = MOVES.get(id, {})
+	if m.has("cycle"):
+		_swing = (_swing + 1) % m.cycle.size()
+		m = m.cycle[_swing]
 	if m.is_empty() or not _player.has_animation(m.clip) or _dead:
 		return false
 	_casting = ""
@@ -402,8 +416,9 @@ func _fix_clips() -> void:
 				role = r
 		if role == "":
 			for id in MOVES:
-				if MOVES[id].clip == String(clip):
-					role = "move"
+				for mv in MOVES[id].get("cycle", [MOVES[id]]):
+					if mv.clip == String(clip):
+						role = "move"
 		if role in ["idle", "combat", "walk", "run", "crouch", "fall"]:
 			a.loop_mode = Animation.LOOP_LINEAR
 		var hips := _hips_track(a)

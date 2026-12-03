@@ -146,14 +146,16 @@ func show_prompt(text: String) -> void:
 
 
 ## Where there's fighting (Valoria's gameplay layer): its HUD draws the hero's frame with
-## live health, so this one steps aside, and the controls card lists the fighting keys.
-func use_gameplay_hud() -> void:
+## live health, so this one steps aside, and the controls card lists the fighting keys (the
+## class's abilities on 1 to n, food on the key after).
+func use_gameplay_hud(abilities: int = 4) -> void:
 	if _frame:
 		_frame.visible = false
+	var n := clampi(abilities, 4, 8)
 	if _help_text:
 		_help_text.text = "[color=#e2bd6b]WASD[/color]  move     [color=#e2bd6b]Shift[/color]  walk     [color=#e2bd6b]Space[/color]  jump\n" + \
 			"[color=#e2bd6b]Right-drag[/color]  turn the camera     [color=#e2bd6b]Wheel[/color]  zoom\n" + \
-			"[color=#e2bd6b]Tab[/color] or [color=#e2bd6b]click[/color]  target     [color=#e2bd6b]1-4[/color]  abilities     [color=#e2bd6b]5[/color]  eat\n" + \
+			"[color=#e2bd6b]Tab[/color] or [color=#e2bd6b]click[/color]  target     [color=#e2bd6b]1-%d[/color]  abilities     [color=#e2bd6b]%d[/color]  eat\n" % [n, n + 1] + \
 			"[color=#e2bd6b]F[/color]  talk, open doors, use things     [color=#e2bd6b]Ctrl[/color]  crouch\n" + \
 			"[color=#e2bd6b]L[/color]  quest log     [color=#e2bd6b]B[/color]  bags     [color=#e2bd6b]H[/color]  hide this     [color=#e2bd6b]Esc[/color]  menu"
 

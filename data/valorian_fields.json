@@ -37,7 +37,7 @@
       "drops": [{"item": "wolf_pelt", "chance": 0.65, "quest": "q4"}]
     },
     "thornback_boar": {
-      "base": "boar", "model": "thornback-boar", "body": "boar", "levels": [2, 3],
+      "base": "boar", "model": "thornback-boar", "model_scale": 0.8, "body": "boar", "levels": [2, 3],
       "xp": [25, 10], "copper": [2, 4],
       "drops": [{"item": "thornback_tusk", "chance": 0.65, "quest": "q7"}]
     },

@@ -1,8 +1,9 @@
 class_name PlayerCombat
 extends Node
 ## The hero's side of a fight: picking a target (Tab or a click), auto-attack, the class
-## abilities on 1-4 (from game_data.json), casting, cooldowns, health and resource
-## regeneration, eating and drinking, getting hit, dying and coming back at the farm.
+## abilities on 1-8 (from game_data.json), casting, cooldowns, the class passive (the
+## warrior's Momentum), Battle Fury, health and resource regeneration, eating and drinking,
+## getting hit, dying and coming back at the farm.
 ##
 ## The hero's rigged model plays its moves through the player's HeroAnimator hooks
 ## (play_ability, start_cast, play_hit, play_death...); the stand-in body swings its arm.
@@ -29,6 +30,10 @@ var hot := {}
 var potion_cd := 0.0
 var dead_t := 0.0
 var attackers := {}
+## Momentum: hits in a row on the same target, each adding the passive's perStack damage.
+var momentum := 0
+## Seconds of Battle Fury left (more damage, cheaper abilities).
+var fury_t := 0.0
 
 var _dash := {}
 var _rng := RandomNumberGenerator.new()
@@ -48,6 +53,30 @@ func class_def() -> Dictionary:
 
 func ability_ids() -> Array:
 	return class_def().get("abilities", [])
+
+
+## The class passive ({"id", "name", "text", ...}) or {}.
+func passive() -> Dictionary:
+	return class_def().get("passive", {})
+
+
+## What an ability costs right now (Battle Fury halves it).
+func cost_of(id: String) -> float:
+	var cost := float(GameData.abilities.get(id, {}).get("cost", 0))
+	if fury_t > 0.0:
+		cost *= float(GameData.abilities.battle_fury.get("costMult", 1.0))
+	return round(cost)
+
+
+## Everything making your hits bigger right now: Momentum's stacks and Battle Fury.
+func damage_mult() -> float:
+	var mult := 1.0
+	var pv := passive()
+	if pv.get("id", "") == "momentum":
+		mult += momentum * float(pv.get("perStack", 0.0))
+	if fury_t > 0.0:
+		mult += float(GameData.abilities.battle_fury.get("damage", 0.0))
+	return mult
 
 
 func in_combat() -> bool:
@@ -70,6 +99,7 @@ func select(m: Monster) -> void:
 	if target and is_instance_valid(target):
 		target.set_targeted(false)
 	target = m
+	momentum = 0
 	if m:
 		m.set_targeted(true)
 		auto_t = minf(auto_t, 0.25)
@@ -139,7 +169,7 @@ func _flat_dist(m: Node3D) -> float:
 
 # ---------------------------------------------------------------- abilities
 
-## Uses the ability in a bar slot (0-3). Returns true if it went off (or started casting).
+## Uses the ability in a bar slot (0-7). Returns true if it went off (or started casting).
 func use_ability(slot: int) -> bool:
 	if not Hero.alive:
 		return false
@@ -157,7 +187,7 @@ func use_ability(slot: int) -> bool:
 	if gcd > 0.0 or cds.get(id, 0.0) > 0.0:
 		_fail("Not ready yet")
 		return false
-	if Hero.res < float(A.get("cost", 0)):
+	if Hero.res < cost_of(id):
 		_fail("Not enough " + Hero.resource_name())
 		return false
 	var tgt: Monster = null
@@ -175,6 +205,9 @@ func use_ability(slot: int) -> bool:
 		if A.has("minRange") and d < float(A.minRange):
 			_fail("Too close")
 			return false
+		if A.has("below") and not tgt.is_dummy() and tgt.hp > tgt.max_hp * float(A.below):
+			_fail("Only works on enemies under %d%% health" % roundi(float(A.below) * 100.0))
+			return false
 	if float(A.get("cast", 0)) > 0.0:
 		if is_moving():
 			_fail("Stand still to cast")
@@ -191,7 +224,7 @@ func use_ability(slot: int) -> bool:
 
 func _roll(coef: float, is_ability: bool) -> Array:
 	var s := Hero.stats()
-	var d: float = s.power * coef * (s.ability if is_ability else 1.0) * _rng.randf_range(0.9, 1.1)
+	var d: float = s.power * coef * (s.ability if is_ability else 1.0) * damage_mult() * _rng.randf_range(0.9, 1.1)
 	var crit := _rng.randf() < float(s.crit)
 	if crit:
 		d *= FieldsData.tune("crit_mult")
@@ -202,13 +235,15 @@ func _deal(m: Monster, amount: float, crit: bool, ctl: Dictionary = {}) -> void:
 	if m == null or not is_instance_valid(m) or not m.is_alive():
 		return
 	since_combat = 0.0
+	if m == target and passive().get("id", "") == "momentum":
+		momentum = mini(momentum + 1, int(passive().get("max", 5)))
 	m.take_damage(amount, crit, ctl)
 
 
 func _resolve(id: String, tgt: Monster) -> void:
 	var A: Dictionary = GameData.abilities.get(id, {})
 	var s := Hero.stats()
-	Hero.res = maxf(0.0, Hero.res - float(A.get("cost", 0)))
+	Hero.res = maxf(0.0, Hero.res - cost_of(id))
 	gcd = maxf(gcd, FieldsData.tune("gcd"))
 	if float(A.get("cd", 0)) > 0.0:
 		cds[id] = float(A.cd)
@@ -228,29 +263,53 @@ func _resolve(id: String, tgt: Monster) -> void:
 			CombatFx.projectile(world, hand, func() -> Vector3: return m.aim_point() if is_instance_valid(m) else hand,
 				col, 26.0 if id == "fireball" else 40.0, func() -> void: _deal(m, roll[0], roll[1], ctl),
 				"arrow" if Hero.cls == "ranger" else "bolt", 0.3 if id == "fireball" else 0.16)
-		"heroic_strike":
-			var roll := _roll(float(A.coef), true)
+		"heroic_strike", "rend", "execute":
+			var coef := float(A.coef)
+			if id == "execute":  # spends the rest of the rage for a bigger chop
+				var extra := minf(Hero.res, 100.0)
+				Hero.res -= extra
+				coef += extra * float(A.get("perRage", 0.0))
+			var roll := _roll(coef, true)
 			_swing(col)
 			_deal(tgt, roll[0], roll[1])
-		"charge":
+			if id == "rend" and is_instance_valid(tgt) and tgt.is_alive():
+				var total: float = float(s.power) * float(A.bleed) * damage_mult()
+				tgt.add_bleed(total, float(A.bleedFor))
+			if id == "execute":
+				CombatFx.burst(world, tgt.aim_point(), col, 16)
+		"charge":  # a leaping rush: the hero arcs over the gap and lands stunning the target
 			var to := tgt.global_position - player.global_position
 			to.y = 0
 			var stop := 1.6 + tgt.radius()
 			var m := tgt
-			_start_dash(to.normalized(), maxf(0.0, to.length() - stop), 0.28, func() -> void:
+			var gap := maxf(0.0, to.length() - stop)
+			_start_dash(to.normalized(), gap, clampf(0.25 + gap / 30.0, 0.3, 0.75), func() -> void:
 				var roll := _roll(float(A.coef), true)
 				_deal(m, roll[0], roll[1], {"stun": float(A.stun)})
 				Hero.res = minf(Hero.stats().res_max, Hero.res + float(A.gain))
-				_swing(col))
-		"whirlwind", "frost_nova":
+				CombatFx.ring(world, player.global_position, 2.5, col)
+				_swing(col), clampf(gap * 0.12, 0.6, 2.4))
+		"whirlwind", "frost_nova", "ground_slam":
+			var ctl := {}
+			if A.has("root"):
+				ctl.root = float(A.root)
+			if A.has("stun"):
+				ctl.stun = float(A.stun)
 			for m in get_tree().get_nodes_in_group("monsters"):
 				if m.is_alive() and _flat_dist(m) < float(A.radius) + m.radius():
 					var roll := _roll(float(A.coef), true)
-					_deal(m, roll[0], roll[1], {"root": float(A.root)} if A.has("root") else {})
+					_deal(m, roll[0], roll[1], ctl)
 					gameplay.ability_used(id, m)
 			CombatFx.ring(world, player.global_position, float(A.radius), col)
 			if id == "whirlwind":
 				_swing(col, 2.2)
+			if id == "ground_slam":
+				CombatFx.burst(world, player.global_position + _facing() * 1.2, Color("#b89a6a"), 26, 5.0)
+		"battle_fury":
+			fury_t = float(A.duration)
+			CombatFx.ring(world, player.global_position, 4.0, col)
+			CombatFx.burst(world, player.global_position + Vector3(0, 2.0, 0), col, 30, 5.0)
+			CombatFx.float_text(world, player.global_position + Vector3(0, 2.8, 0), "Battle Fury!", col, true)
 		"volley":
 			var center := tgt.global_position
 			for i in 9:
@@ -310,12 +369,13 @@ func _swing(color: Color, radius: float = 1.3) -> void:
 	CombatFx.swish(gameplay.world, player.global_position + Vector3(0, 1.1, 0) + _facing() * 0.6, player.model.rotation.y - 0.7 if player.model else 0.0, color.lerp(Color.WHITE, 0.5), radius)
 
 
-func _start_dash(dir: Vector3, dist: float, dur: float, then: Callable) -> void:
+## Rush along dir; hop > 0 arcs the body that high over the way (a leap).
+func _start_dash(dir: Vector3, dist: float, dur: float, then: Callable, hop: float = 0.0) -> void:
 	if dist < 0.2:
 		then.call()
 		return
 	player.set_physics_process(false)
-	_dash = {"vel": dir * (dist / dur), "left": dur, "then": then}
+	_dash = {"vel": dir * (dist / dur), "left": dur, "total": dur, "hop": hop, "then": then}
 	if player.model:
 		player.model.rotation.y = atan2(dir.x, dir.z)
 
@@ -406,6 +466,7 @@ func _die() -> void:
 	dead_t = 0.0
 	cast = {}
 	hot = {}
+	fury_t = 0.0
 	clear_target()
 	attackers.clear()
 	player.stop_cast()
@@ -449,6 +510,9 @@ func _physics_process(delta: float) -> void:
 		return
 	gcd = maxf(0.0, gcd - delta)
 	potion_cd = maxf(0.0, potion_cd - delta)
+	fury_t = maxf(0.0, fury_t - delta)
+	if since_combat > 5.0:
+		momentum = 0
 	for id in cds.keys():
 		cds[id] = maxf(0.0, cds[id] - delta)
 	for m in attackers.keys():
@@ -479,8 +543,13 @@ func _step_dash(delta: float) -> void:
 	player.velocity = Vector3(v.x, -4.0, v.z)
 	player.move_and_slide()
 	_dash.left = float(_dash.left) - delta
+	if player.model and float(_dash.get("hop", 0.0)) > 0.0:
+		var f := 1.0 - clampf(float(_dash.left) / float(_dash.total), 0.0, 1.0)
+		player.model.position.y = sin(f * PI) * float(_dash.hop)
 	if float(_dash.left) <= 0.0:
 		var then: Callable = _dash.then
+		if player.model and float(_dash.get("hop", 0.0)) > 0.0:
+			player.model.position.y = 0.0
 		_dash = {}
 		player.velocity = Vector3.ZERO
 		player.set_physics_process(true)
@@ -505,7 +574,7 @@ func _step_cast(delta: float) -> void:
 	if float(cast.t) >= float(cast.total):
 		var id: String = cast.id
 		cast = {}
-		if Hero.res < float(GameData.abilities[id].get("cost", 0)):
+		if Hero.res < cost_of(id):
 			player.stop_cast()
 			_fail("Not enough " + Hero.resource_name())
 			return

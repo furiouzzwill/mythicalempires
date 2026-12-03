@@ -43,8 +43,7 @@ func attach(scene: Node3D, fresh: bool = false) -> void:
 	combat.name = "Combat"
 	add_child(combat)
 	if world_hud:
-		world_hud.use_gameplay_hud()
-	player.ability_keys = false  # 1-4 are real abilities now
+		world_hud.use_gameplay_hud(GameData.classes.get(Hero.cls, {}).get("abilities", []).size())
 	hud = GameplayHud.new()
 	add_child(hud)
 	hud.setup(self)
@@ -54,6 +53,10 @@ func attach(scene: Node3D, fresh: bool = false) -> void:
 	Hero.quests_changed.connect(_on_quests_changed)
 	Hero.quest_event.connect(_on_quest_event)
 	Hero.leveled.connect(_on_leveled)
+	# the weapon in hand follows the one worn
+	player.set_weapon(Hero.equip.get("weapon"))
+	Hero.changed.connect(_on_hero_changed)
+	player.ability_keys = false  # 1-8 are real abilities now
 	combat.died.connect(func() -> void: Hero.save(Hero.farm_spawn()))
 	if Hero.hp <= 0.0:
 		Hero.refill()
@@ -245,6 +248,11 @@ func _roll_rarity(lv: int) -> int:
 
 
 # ---------------------------------------------------------------- quests, levels, saving
+
+func _on_hero_changed() -> void:
+	if player and is_instance_valid(player):
+		player.set_weapon(Hero.equip.get("weapon"))
+
 
 func _on_quests_changed() -> void:
 	for id in npcs:

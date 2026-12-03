@@ -9,11 +9,13 @@ extends Node3D
 ##   --class=mage             play a class (warrior, mage, ranger) with the test hero
 ##   --at=x,z[,yaw]           start somewhere else
 ##   --tour=folder            stage a series of moments, save a screenshot of each, and quit:
-##                            farm, dialog, fight, log, bags, den, captain, dummies, shop, tavern, smithy
+##                            farm, dialog, fight, log, bags, den, captain, dummies, shop, tavern, smithy,
+##                            boar (the warrior's full bar, Momentum and Battle Fury on a boar),
+##                            weapon (a close look at the sword in his hand)
 ##   --only=a,b               with --tour: just these moments
 
 const VALORIA := "res://scenes/valoria.tscn"
-const TOUR := ["farm", "dialog", "fight", "log", "bags", "den", "captain", "dummies", "shop", "tavern", "smithy"]
+const TOUR := ["farm", "dialog", "fight", "log", "bags", "den", "captain", "dummies", "shop", "tavern", "smithy", "boar", "weapon"]
 const MAIN_PATH := ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8"]
 
 var world: Node3D
@@ -192,6 +194,42 @@ func _stage(step: String) -> void:
 			Hero.add_item("thornback_tusk", 6)
 			_view(Vector3(-11.4, 0, 24.0), 0.5, 3.0, -0.12)
 			await _wait(1.0)
+		"boar":
+			Hero.level = 10  # every ability open, to see the whole bar
+			_view(Vector3(-62.0, 0, 112.0), -0.8, 6.0, -0.22)
+			await _wait(0.4)
+			var boar: Monster = null
+			for m in get_tree().get_nodes_in_group("monsters"):
+				if m.kind == "thornback_boar" and (boar == null or m.global_position.distance_to(p.global_position) < boar.global_position.distance_to(p.global_position)):
+					boar = m
+			boar.global_position = p.global_position + Vector3(1.4, 0, -2.0)
+			boar.max_hp = 5000.0  # a tough one, so it's still standing for the picture
+			boar.hp = 5000.0
+			gp.combat.select(boar)
+			boar.engage()
+			Hero.res = 100.0
+			gp.combat.use_ability(7)  # Battle Fury
+			await _wait(1.6)
+			for i in 3:
+				Hero.res = 100.0
+				gp.combat.gcd = 0.0
+				gp.combat.use_ability([0, 2, 0][i])
+				await _wait(1.1)
+			gp.combat.gcd = 0.0
+			Hero.res = 100.0
+			gp.combat.use_ability(0)
+			await _wait(0.45)
+		"weapon":
+			Hero.add_gear(Items.make_gear(Hero.cls, "weapon", 1, 0, "", "Worn Sword"))
+			for i in Hero.bag.size():
+				if Items.is_gear(Hero.bag[i]) and Hero.bag[i].name == "Worn Sword":
+					Hero.equip_from_bag(i)
+					break
+			gp.combat.clear_target()
+			_view(Vector3(0.0, 0, 14.0), 0.0, 2.4, -0.06)
+			p.cam_yaw += 2.5  # round to his front, the sword hand towards us
+			p.set_combat_ready(true)
+			await _wait(1.5)
 		"tavern":
 			_finish(MAIN_PATH)
 			Hero.accept("q10")

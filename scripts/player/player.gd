@@ -21,6 +21,9 @@ var model: Node3D
 var anim: AnimationPlayer
 ## Plays the rigged model's clips (null for the stand-in body).
 var animator: HeroAnimator
+## The weapon in the right hand (null for none), and the item it shows.
+var weapon: Node3D
+var _weapon_key := ""
 ## 1-4 and Z preview the class's moves. Turn off where real combat owns those keys.
 var ability_keys := true
 var cam_yaw := 0.0
@@ -78,10 +81,26 @@ func set_model(node: Node3D) -> void:
 	add_child(model)
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	animator = null
+	weapon = null
+	_weapon_key = ""
 	if anim:
 		animator = HeroAnimator.new()
 		if not animator.setup(anim):
 			animator = null
+		set_weapon({})
+
+
+## Show an item in the right hand: its own model (a Worn Mace shows a worn mace), or the class's
+## usual weapon for none. Does nothing when that item is already there.
+func set_weapon(item) -> void:
+	if model == null or anim == null:
+		return
+	var it: Dictionary = item if item is Dictionary else {}
+	var key := str(it.get("id", it.get("name", "none")))
+	if weapon and is_instance_valid(weapon) and key == _weapon_key:
+		return
+	_weapon_key = key
+	weapon = Weapons.attach(model, str(GameState.current().get("class", "")), it)
 
 
 func camera() -> Camera3D:

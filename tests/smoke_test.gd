@@ -46,6 +46,19 @@ func _class_models() -> void:
 		for id in root.get_node("GameData").classes[cls].abilities:
 			check(a.play_move(id, false), "%s plays %s" % [cls, id])
 		body.free()
+	# the warrior holds his weapon: the one worn, else his usual axe
+	var gs2 := root.get_node("GameState")
+	var keep: Dictionary = gs2.character.duplicate()
+	gs2.character = {"name": "Grip", "race": "valoria", "sex": "male", "class": "warrior"}
+	var hero = load("res://scripts/player/player.gd").new()
+	root.add_child(hero)
+	hero.set_model(gs2.model_scene("valoria", "male", "warrior").instantiate())
+	check(hero.weapon != null and String(hero.weapon.name) == "warrior_axe_worn_v01", "a warrior with nothing equipped holds the Worn Axe")
+	for want in [["Worn Mace", "warrior_mace_worn_v01"], ["Worn Sword of the Hawk", "warrior_sword_worn_v01"], ["Runed Axe", "warrior_axe_worn_v01"]]:
+		hero.set_weapon({"name": want[0]})
+		check(hero.weapon != null and String(hero.weapon.name) == want[1], "equipping a %s shows %s" % want)
+	hero.free()
+	gs2.character = keep
 
 
 func _creator() -> void:

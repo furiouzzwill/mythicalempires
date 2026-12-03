@@ -63,6 +63,35 @@ Content lives in `data/game_data.json`: add a race or class there and it appears
 character creator. Run a screenshot of a given setup from the command line with
 `godot --path . -- --race=grimgrove --sex=female --cls=mage --shot=creator.png`.
 
+## Heroes, their moves and their weapons
+
+Each class has its own rigged Meshy model per race and sex
+(`assets/characters/<side>/<race>/<race>_<sex>_<class>_v01.glb`; a female one shows up in
+the creator and the game as soon as it's added). `scripts/player/hero_animator.gd` plays
+their clips: the moving ones every class shares, and each ability's own move
+(`HeroAnimator.MOVES`). `tools/pose_sheet.gd` draws any model's clips as a contact sheet.
+
+**Weapons in hand:** the warrior holds the weapon he has equipped (`scripts/characters/weapons.gd`).
+Models live in `assets/gear/weapons/<class>_<type>_<material>_v01.glb`, e.g.
+`warrior_mace_worn_v01.glb`; so far the three Worn ones (sword, axe, mace) are made. An item
+without its own model shows the same type in the nearest material, so a Runed Sword drop shows
+the Worn sword until the Runed one exists. Each model is scaled to its type's length (sword
+95 cm, axe 90 cm, mace 75 cm). His fingers close round the handle whatever the animation
+does with them (`scripts/characters/grip_fist.gd`), so every handle has to be about 2.8 cm
+across; Meshy makes them twice that, so each model's handle is thinned first. To add one:
+
+```
+python tools/shrink_glb.py meshy.glb /tmp/w.glb --size 1024 --yaw 90          # blade faces +Z
+python tools/thin_grip.py /tmp/w.glb assets/gear/weapons/warrior_axe_iron_v01.glb --type axe
+```
+
+(`tools/preview_model.gd` shows the edge-on view from the front when the turn is right;
+`tools/hand_closeup.gd` shows the hand round it in any clip.)
+
+**The warrior's kit:** eight abilities on 1-8 (food moves to 9), each with a painted icon in
+`assets/ui/icons/abilities/<id>.png`, and Momentum: every hit on the same target adds 4%
+damage, up to 5 stacks, shown under the hero's frame with Battle Fury's time left.
+
 ## The Valoria kit (Blender)
 
 Every building and prop in Valoria (houses, walls, towers, the gate, the castle, market

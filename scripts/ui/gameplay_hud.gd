@@ -20,6 +20,11 @@ var _tf_name: Label
 var _tf_level: Label
 var _tf_hp: Bar
 var _slots: Array = []
+## How many ability slots the bar has (the class's abilities, 4 to 8); the food slot follows.
+var _n_abil := 4
+var _buffs: HBoxContainer
+var _momentum: Buff
+var _fury: Buff
 var _cast: Control
 var _cast_bar: Bar
 var _xp: Bar
@@ -140,6 +145,25 @@ func _build_player_frame() -> void:
 	col.add_child(_pf_res)
 	row.add_child(col)
 	root.add_child(p)
+	# the class passive's stacks and Battle Fury, under the frame while they're up
+	_buffs = HBoxContainer.new()
+	_buffs.position = Vector2(30, 128)
+	_buffs.add_theme_constant_override("separation", 6)
+	_buffs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pv: Dictionary = gp.combat.passive()
+	if not pv.is_empty():
+		_momentum = Buff.new()
+		_momentum.icon = ability_icon(str(pv.get("id", "")))
+		_momentum.color = Color(str(pv.get("color", "#ffb04a")))
+		_momentum.tooltip_text = "%s\n%s" % [pv.get("name", ""), pv.get("text", "")]
+		_buffs.add_child(_momentum)
+	if "battle_fury" in gp.combat.ability_ids():
+		_fury = Buff.new()
+		_fury.icon = ability_icon("battle_fury")
+		_fury.color = Color(str(GameData.abilities.battle_fury.get("color", "#ff8a2a")))
+		_fury.tooltip_text = "Battle Fury\n" + str(GameData.abilities.battle_fury.get("text", ""))
+		_buffs.add_child(_fury)
+	root.add_child(_buffs)
 
 
 func _build_target_frame() -> void:
@@ -201,26 +225,35 @@ func _build_action_bar() -> void:
 	bar.add_theme_constant_override("separation", 8)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ids := gp.combat.ability_ids()
-	for i in 5:
+	_n_abil = clampi(ids.size(), 4, 8)
+	var side := 68.0 if _n_abil <= 4 else 62.0
+	for i in _n_abil + 1:
 		var s := Slot.new()
 		s.key = str(i + 1)
 		s.index = i
-		s.custom_minimum_size = Vector2(68, 68)
-		if i < ids.size():
+		s.custom_minimum_size = Vector2(side, side)
+		if i < ids.size() and i < _n_abil:
 			var A: Dictionary = GameData.abilities.get(ids[i], {})
 			s.title = A.get("name", "")
 			s.color = Color(str(A.get("color", "#888888")))
 			s.tooltip_text = "%s\n%s\n%s" % [A.get("name", ""), _cost_text(A), A.get("text", "")]
+			s.icon = ability_icon(ids[i])
 		s.pressed.connect(_on_slot)
 		bar.add_child(s)
 		_slots.append(s)
 	box.add_child(bar)
 	_xp = Bar.new()
 	_xp.color = Color("#8a4fd0")
-	_xp.custom_minimum_size = Vector2(5 * 68 + 4 * 8, 14)
+	_xp.custom_minimum_size = Vector2((_n_abil + 1) * side + _n_abil * 8, 14)
 	_xp.font_size = 11
 	box.add_child(_xp)
 	root.add_child(box)
+
+
+## An ability's painted icon (assets/ui/icons/abilities/<id>.png), or null for none yet.
+static func ability_icon(id: String) -> Texture2D:
+	var path := "res://assets/ui/icons/abilities/%s.png" % id
+	return load(path) if ResourceLoader.exists(path) else null
 
 
 func _cost_text(A: Dictionary) -> String:
@@ -241,7 +274,7 @@ func _cost_text(A: Dictionary) -> String:
 
 
 func _on_slot(i: int) -> void:
-	if i < 4:
+	if i < _n_abil:
 		gp.combat.use_ability(i)
 	else:
 		var b := gp.combat.first_consumable()
@@ -1011,12 +1044,22 @@ func _process(delta: float) -> void:
 		_death_text.text = "Your spirit lingers..." if left > 0.0 else "Watchman Brenn will see you patched up."
 
 
+func _update_buffs() -> void:
+	if _momentum:
+		_momentum.visible = gp.combat.momentum > 0
+		_momentum.text = str(gp.combat.momentum)
+	if _fury:
+		_fury.visible = gp.combat.fury_t > 0.0
+		_fury.text = str(ceili(gp.combat.fury_t))
+
+
 func _update_slots() -> void:
+	_update_buffs()
 	var ids := gp.combat.ability_ids()
 	var gcd_total := FieldsData.tune("gcd")
 	for i in _slots.size():
 		var s: Slot = _slots[i]
-		if i < 4:
+		if i < _n_abil:
 			if i >= ids.size():
 				continue
 			var A: Dictionary = GameData.abilities.get(ids[i], {})
@@ -1031,7 +1074,7 @@ func _update_slots() -> void:
 			s.cd_text = str(ceili(cd)) if cd > 1.0 else ""
 			s.locked = locked
 			s.lock_text = "Lv %d" % int(A.get("level", 1))
-			var usable := not locked and Hero.res >= float(A.get("cost", 0)) and Hero.alive
+			var usable := not locked and Hero.res >= gp.combat.cost_of(ids[i]) and Hero.alive
 			if usable and A.get("target", "") in ["enemy", "at_target"]:
 				var t := gp.combat.target
 				if t and is_instance_valid(t):
@@ -1079,10 +1122,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
-			KEY_1, KEY_2, KEY_3, KEY_4:
-				gp.combat.use_ability(event.keycode - KEY_1)
-			KEY_5:
-				_on_slot(4)
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
+				var k: int = event.keycode - KEY_1
+				if k <= _n_abil:
+					_on_slot(k)
 			KEY_TAB:
 				gp.combat.tab_target()
 				get_viewport().set_input_as_handled()
@@ -1157,6 +1200,8 @@ class Slot:
 	var count := 0
 	var empty := false
 	var small := false
+	## A painted icon fills the square instead of the colour and name.
+	var icon: Texture2D
 	var _hover := false
 
 	func _ready() -> void:
@@ -1180,7 +1225,11 @@ class Slot:
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		draw_rect(r, Color(0.03, 0.025, 0.02, 0.92))
-		if not empty:
+		if not empty and icon:
+			var inner := r.grow(-3)
+			draw_texture_rect(icon, inner, false)
+			_draw_state(inner)
+		elif not empty:
 			var inner := r.grow(-3)
 			var base := color.darkened(0.55)
 			draw_rect(inner, base)
@@ -1199,38 +1248,42 @@ class Slot:
 				draw_string_outline(font, Vector2(inner.get_center().x - w / 2.0, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, 0.9))
 				draw_string(font, Vector2(inner.get_center().x - w / 2.0, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 				y += fs + 1
-			if not usable or locked:
-				draw_rect(inner, Color(0, 0, 0, 0.55))
-			if cooldown > 0.0:
-				var c := inner.get_center()
-				var rad := inner.size.length() * 0.75
-				var pts := PackedVector2Array([c])
-				var steps := 32
-				for k in steps + 1:
-					var a := -PI / 2.0 + TAU * (1.0 - cooldown) + TAU * cooldown * k / steps
-					pts.append(c + Vector2(cos(a), sin(a)) * rad)
-				draw_set_transform(Vector2.ZERO)
-				_draw_clipped_fan(pts, inner)
-				if cd_text != "":
-					var bf := UIKit.display(800)
-					var w2 := bf.get_string_size(cd_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-					draw_string_outline(bf, Vector2(c.x - w2 / 2.0, c.y + 8), cd_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 5, Color.BLACK)
-					draw_string(bf, Vector2(c.x - w2 / 2.0, c.y + 8), cd_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.GOLD_LIGHT)
-			if locked and lock_text != "":
-				var lf := UIKit.display(700)
-				var w3 := lf.get_string_size(lock_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-				draw_string(lf, Vector2(inner.get_center().x - w3 / 2.0, inner.get_center().y), lock_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UIKit.MUTED)
-			if count > 1:
-				var cf := UIKit.body_medium()
-				var ct := str(count)
-				var w4 := cf.get_string_size(ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-				draw_string_outline(cf, Vector2(inner.end.x - w4 - 3, inner.position.y + 15), ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color.BLACK)
-				draw_string(cf, Vector2(inner.end.x - w4 - 3, inner.position.y + 15), ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+			_draw_state(inner)
 		if key != "":
 			var kf := UIKit.display(800)
 			draw_string_outline(kf, Vector2(6, 17), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color.BLACK)
 			draw_string(kf, Vector2(6, 17), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UIKit.GOLD_LIGHT)
 		draw_rect(r, UIKit.GOLD if _hover else border, false, 2.0 if _hover else 1.5)
+
+	## Dimming, the cooldown sweep, the level lock and the stack count, over the face.
+	func _draw_state(inner: Rect2) -> void:
+		if not usable or locked:
+			draw_rect(inner, Color(0, 0, 0, 0.55))
+		if cooldown > 0.0:
+			var c := inner.get_center()
+			var rad := inner.size.length() * 0.75
+			var pts := PackedVector2Array([c])
+			var steps := 32
+			for k in steps + 1:
+				var a := -PI / 2.0 + TAU * (1.0 - cooldown) + TAU * cooldown * k / steps
+				pts.append(c + Vector2(cos(a), sin(a)) * rad)
+			draw_set_transform(Vector2.ZERO)
+			_draw_clipped_fan(pts, inner)
+			if cd_text != "":
+				var bf := UIKit.display(800)
+				var w2 := bf.get_string_size(cd_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+				draw_string_outline(bf, Vector2(c.x - w2 / 2.0, c.y + 8), cd_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 5, Color.BLACK)
+				draw_string(bf, Vector2(c.x - w2 / 2.0, c.y + 8), cd_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.GOLD_LIGHT)
+		if locked and lock_text != "":
+			var lf := UIKit.display(700)
+			var w3 := lf.get_string_size(lock_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			draw_string(lf, Vector2(inner.get_center().x - w3 / 2.0, inner.get_center().y), lock_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UIKit.MUTED)
+		if count > 1:
+			var cf := UIKit.body_medium()
+			var ct := str(count)
+			var w4 := cf.get_string_size(ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			draw_string_outline(cf, Vector2(inner.end.x - w4 - 3, inner.position.y + 15), ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color.BLACK)
+			draw_string(cf, Vector2(inner.end.x - w4 - 3, inner.position.y + 15), ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
 
 	## The dark cooldown wedge, kept inside the square.
 	func _draw_clipped_fan(pts: PackedVector2Array, clip: Rect2) -> void:
@@ -1239,6 +1292,38 @@ class Slot:
 			out.append(Vector2(clampf(p.x, clip.position.x, clip.end.x), clampf(p.y, clip.position.y, clip.end.y)))
 		for k in range(1, out.size() - 1):
 			draw_colored_polygon(PackedVector2Array([out[0], out[k], out[k + 1]]), Color(0, 0, 0, 0.6))
+
+
+## A buff under the player frame: its icon (or colour) with a number on it (stacks, seconds).
+class Buff:
+	extends Control
+	var icon: Texture2D
+	var color := Color.WHITE
+	var text := ""
+
+	func _ready() -> void:
+		custom_minimum_size = Vector2(38, 38)
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		visible = false
+
+	func _process(_d: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(r, Color(0.03, 0.025, 0.02, 0.92))
+		var inner := r.grow(-2)
+		if icon:
+			draw_texture_rect(icon, inner, false)
+		else:
+			draw_rect(inner, color.darkened(0.3))
+		draw_rect(r, color, false, 1.5)
+		if text != "":
+			var f := UIKit.display(800)
+			var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+			var at := Vector2(inner.end.x - w - 2, inner.end.y - 3)
+			draw_string_outline(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color.BLACK)
+			draw_string(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
 
 
 ## A small gold arrow pointing where to go (relative to the camera).

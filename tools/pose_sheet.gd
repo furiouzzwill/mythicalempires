@@ -2,7 +2,8 @@ extends SceneTree
 ## Renders a character's animation clips as a contact sheet: one row per clip, a few frames
 ## across each, seen from the side, to check what a clip does before wiring it in.
 ##   godot --path . -s res://tools/pose_sheet.gd -- res://path/model.glb out.png [Clip,Clip,...] [frames] [from] [to]
-## With no clip list every clip is drawn. Clip names are the AnimationPlayer's. from/to (seconds)
+## With no clip list every clip is drawn; "-" draws the rest pose. Clip names are the
+## AnimationPlayer's. from/to (seconds)
 ## draw only that stretch of each clip.
 
 const CELL := 220
@@ -45,6 +46,11 @@ func _initialize() -> void:
 	floor_mesh.material_override = fm
 	vp.add_child(floor_mesh)
 	vp.add_child(model)
+	# Meshy creatures are centred on their middle: stand them on the floor
+	var low_y := 0.0
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		low_y = minf(low_y, (mi as MeshInstance3D).get_aabb().position.y)
+	model.position.y = -low_y
 	var cam := Camera3D.new()
 	vp.add_child(cam)
 	await process_frame
@@ -56,6 +62,18 @@ func _initialize() -> void:
 	var sheet := Image.create(CELL * frames, CELL * clips.size(), false, Image.FORMAT_RGBA8)
 	for row in clips.size():
 		var clip := String(clips[row])
+		if clip == "-":  # the rest pose, no clip playing
+			anim.stop()
+			if anim.has_animation("RESET"):
+				anim.play("RESET")
+			for sk in model.find_children("*", "Skeleton3D", true, false):
+				(sk as Skeleton3D).reset_bone_poses()
+			await process_frame
+			await RenderingServer.frame_post_draw
+			var rest_img := vp.get_texture().get_image()
+			rest_img.convert(Image.FORMAT_RGBA8)
+			sheet.blit_rect(rest_img, Rect2i(0, 0, CELL, CELL), Vector2i(0, row * CELL))
+			continue
 		if not anim.has_animation(clip):
 			push_error("no clip " + clip)
 			continue

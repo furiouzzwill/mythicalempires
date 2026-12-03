@@ -43,11 +43,57 @@ func _initialize() -> void:
 	await _city()
 	await _casting()
 	await _dying()
+	await _warrior_kit()
 	await _windows()
 	await _saving()
 	check(checks > 80, "the whole run happened")
 	print("RESULT: %s (%d checks)" % ["PASS" if fails == 0 else "%d FAILED" % fails, checks])
 	quit(fails)
+
+
+## The warrior's eight abilities on the bar with their icons, Momentum, Battle Fury, the
+## bleed and the finisher.
+func _warrior_kit() -> void:
+	var c = gp.combat
+	check(c.ability_ids().size() == 8, "the warrior has 8 abilities: %s" % [c.ability_ids()])
+	check(gp.hud._slots.size() == 9 and gp.hud._slots[8].key == "9", "8 ability slots and the food slot on 9")
+	check(gp.hud._slots.slice(0, 8).all(func(sl) -> bool: return sl.icon != null), "every warrior slot has its painted icon")
+	var dummy = null
+	for m in scene.get_tree().get_nodes_in_group("monsters"):
+		if m.kind == "practice_dummy":
+			dummy = m
+	gp.move_player({"pos": dummy.global_position + Vector3(-2.5, 0, 0), "yaw": 0.0})
+	await frames(2)
+	c.select(dummy)
+	check(c.momentum == 0 and is_equal_approx(c.damage_mult(), 1.0), "Momentum starts at nothing")
+	for i in 7:
+		var roll: Array = c._roll(1.0, false)
+		c._deal(dummy, roll[0], roll[1])
+	check(c.momentum == 5 and is_equal_approx(c.damage_mult(), 1.2), "Momentum stacks to 5 on one target (+20%%): %d" % c.momentum)
+	c.clear_target()
+	check(c.momentum == 0, "changing target starts Momentum over")
+	c.select(dummy)
+	c.fury_t = 5.0
+	check(c.cost_of("heroic_strike") == 13.0 and is_equal_approx(c.damage_mult(), 1.3), "Battle Fury halves costs and adds 30%% damage")
+	c.fury_t = 0.0
+	hero.res = 100.0
+	c.gcd = 0.0
+	c._resolve("rend", dummy)
+	check(dummy.bleed_left() > 10.0, "Rending Cut leaves the target bleeding: %.1f s" % dummy.bleed_left())
+	var lv: int = hero.level
+	hero.level = 7
+	var wolf = _nearest("grey_wolf")
+	gp.move_player({"pos": wolf.global_position + Vector3(-2.0, 0, 0), "yaw": 0.0})
+	await frames(2)
+	c.select(wolf)
+	c.gcd = 0.0
+	hero.res = 100.0
+	var errors: Array = []
+	c.error.connect(func(t: String) -> void: errors.append(t))
+	check(not c.use_ability(6) and errors.size() > 0 and "under 20%" in str(errors[-1]), "Headsman's Chop needs the enemy under 20%%: %s" % [errors])
+	hero.level = lv
+	c.clear_target()
+	await seconds(0.5)
 
 
 func _people() -> void:
