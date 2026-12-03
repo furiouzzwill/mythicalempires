@@ -9,7 +9,6 @@ extends PanelContainer
 ##   3. a stand-in 3D body built by PlaceholderHumanoid
 ## 3D models turn slowly and can be dragged; concept art flips between front and back.
 
-const MODEL_PATH := "res://assets/characters/%s/%s/%s_%s_v%02d.glb"
 const PORTRAIT_PATH := "res://assets/ui/portraits/%s_%s_%s.png"
 
 var _viewport: SubViewport
@@ -187,8 +186,7 @@ func show_character(race: Dictionary, sex: String, cls_id: String, side_name: St
 	_backdrop_grad.set_color(1, Color(0.02, 0.016, 0.012))
 
 	var slug: String = race.get("slug", "")
-	var side: String = race.get("side", "good")
-	var model := _find_model(side, slug, sex)
+	var model := GameState.model_scene(race.get("id", ""), sex, cls_id)
 	if model != null:
 		_show_3d(model.instantiate())
 		_source_label.text = "3D model"
@@ -207,14 +205,6 @@ func show_character(race: Dictionary, sex: String, cls_id: String, side_name: St
 		return
 	_show_3d(PlaceholderHumanoid.build(race, cls_id))
 	_source_label.text = "Stand-in model · real model coming"
-
-
-func _find_model(side: String, slug: String, sex: String) -> PackedScene:
-	for v in range(9, 0, -1):
-		var path := MODEL_PATH % [side, slug, slug, sex, v]
-		if ResourceLoader.exists(path):
-			return load(path)
-	return null
 
 
 func _show_3d(node: Node3D) -> void:

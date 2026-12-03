@@ -7,7 +7,7 @@ extends Node
 ##                                             `stop` metres of the target (default 0.6)
 ##   ["face", Vector3 target, seconds]         turn the hero and camera toward a spot
 ##   ["look", yaw, seconds, pitch, distance]   swing the camera
-##   ["call", Callable]                       run something (open a door...)
+##   ["call", Callable]                       run something (open a door, jump, cast...)
 ##   ["end"]                                   quit (ends the recording)
 
 var player: Player
@@ -36,7 +36,9 @@ func _process(delta: float) -> void:
 				return
 			var dir := to.normalized()
 			player.autopilot = dir * float(step[2])
-			player.cam_yaw = lerp_angle(player.cam_yaw, atan2(-dir.x, -dir.z), 0.05)
+			# walking backward, the camera keeps looking the way the hero faces
+			var yaw := atan2(dir.x, dir.z) if player.auto_mode == "back" else atan2(-dir.x, -dir.z)
+			player.cam_yaw = lerp_angle(player.cam_yaw, yaw, 0.05)
 		"wait":
 			player.autopilot = Vector3.ZERO
 			_tick(delta, float(step[1]))

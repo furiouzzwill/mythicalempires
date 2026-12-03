@@ -10,6 +10,8 @@ extends Node3D
 ##   --view=street|square|gate|fields|castle   start at a viewpoint
 ##   --shot=/tmp/valoria.png                   save a screenshot and quit
 ##   --demo                                    walk a set route (for recording with --write-movie)
+##   --demo=moves --class=mage                 show off a class's moves: walk, run, walk backward,
+##                                             crouch, jumps, its four abilities, a hit and a death
 
 const KIT := "res://assets/world/valoria/%s.glb"
 const HOUSES := ["house_a", "house_b", "house_c", "house_a", "house_b", "house_c", "house_shop"]
@@ -94,6 +96,8 @@ func _ready() -> void:
 	_build_fields()
 	_build_grass()
 	_build_bounds()
+	if _arg("class") != "":  # play as another class without making a character
+		GameState.current()["class"] = _arg("class")
 	_spawn_player()
 	hud = WorldHud.new()
 	add_child(hud)
@@ -715,6 +719,8 @@ func _start_demo(kind: String) -> void:
 			steps = [["wait", 1.2], ["go", Vector3(0, 0, -178.6), 1.0], ["wait", 30.0]]
 		"castle_back":
 			steps = [["wait", 1.0], ["look", PI, 3.5, -0.12, 7.5], ["end"]]
+		"moves":
+			steps = _moves_demo()
 		"street":  # up the main street from the south gate, past the well, toward the castle
 			player.global_position = Vector3(0, 0.2, 14.0)
 			player.face(0.0)
@@ -731,6 +737,41 @@ func _start_demo(kind: String) -> void:
 				["go", Vector3(ValoriaTerrain.road_x(98), 0, 98), 0.35], ["look", 0.0, 6.5, -0.04, 8.5], ["end"],
 			]
 	add_child(DemoPilot.new(player, steps))
+
+
+## A class's moves on the main street inside the south gate: standing, the combat stance,
+## walking, running, walking backward, crouching, a standing and a running jump, then the
+## class's four abilities, a hit, a death and back up.
+func _moves_demo() -> Array:
+	player.global_position = Vector3(0, 0.2, 16.0)
+	player.face(0.0)
+	player.cam_distance = 4.6
+	player.cam_pitch = -0.16
+	player.ability_keys = false
+	var mode := func(m: String) -> Array: return ["call", func() -> void: player.auto_mode = m]
+	var stance := func(on: bool) -> Array: return ["call", func() -> void: player.set_combat_ready(on)]
+	var steps: Array = [
+		["wait", 1.6], stance.call(true), ["wait", 1.8], stance.call(false),
+		mode.call("walk"), ["go", Vector3(0, 0, 12.5), 0.35], mode.call(""),
+		["go", Vector3(0, 0, 5.0), 1.0],
+		mode.call("back"), ["go", Vector3(0, 0, 9.5), 1.0], mode.call(""),
+		mode.call("crouch"), ["go", Vector3(0, 0, 6.5), 1.0], ["wait", 0.8], mode.call(""),
+		["call", player.jump], ["wait", 1.9],
+		["go", Vector3(0, 0, 10.0), 1.0, 0.8], ["call", player.jump], ["go", Vector3(0, 0, 15.5), 1.0], ["wait", 0.6],
+		["look", 0.55, 1.4, -0.1, 4.4],
+	]
+	var cls: Dictionary = GameData.classes.get(GameState.current().get("class", ""), {})
+	for id in cls.get("abilities", []):
+		var cast := float(GameData.abilities.get(id, {}).get("cast", 0.0))
+		if cast > 0.0:
+			steps.append(["call", player.start_cast.bind(id, cast)])
+			steps.append(["wait", cast + 1.3])
+		else:
+			steps.append(["call", player.play_ability.bind(id)])
+			steps.append(["wait", 2.0])
+	steps.append_array([["call", player.play_hit], ["wait", 1.5],
+		["call", player.play_death], ["wait", 3.0], ["call", player.revive], ["wait", 1.5], ["end"]])
+	return steps
 
 
 ## In through the smithy's open front, across to the general store, then over the square

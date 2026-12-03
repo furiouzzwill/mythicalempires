@@ -13,6 +13,7 @@ func check(ok: bool, what: String) -> void:
 
 func _initialize() -> void:
 	_models()
+	_class_models()
 	await _creator()
 	await _world()
 	print("RESULT: %s" % ("PASS" if fails == 0 else "%d FAILED" % fails))
@@ -25,6 +26,27 @@ func _models() -> void:
 		for f in DirAccess.get_files_at(dir):
 			if f.ends_with(".glb"):
 				check(load(dir + f) != null, "model loads: " + dir + f)
+
+
+## Each class gets its own Valorian model, and the mage's and ranger's have every moving clip
+## and their four abilities' moves.
+func _class_models() -> void:
+	var gs := root.get_node("GameState")
+	for cls in ["warrior", "mage", "ranger"]:
+		var scene: PackedScene = gs.model_scene("valoria", "male", cls)
+		check(scene != null, "a Valorian %s model" % cls)
+		if scene == null or cls == "warrior":
+			continue
+		check(scene.resource_path.contains("_%s_" % cls), "the %s wears their own outfit" % cls)
+		var body := scene.instantiate()
+		root.add_child(body)
+		var a := HeroAnimator.new()
+		check(a.setup(body.find_child("AnimationPlayer", true, false)), "%s animator builds" % cls)
+		for role in HeroAnimator.ROLES:
+			check(a.has_clip(role), "%s has a %s clip" % [cls, role])
+		for id in root.get_node("GameData").classes[cls].abilities:
+			check(a.play_move(id, false), "%s plays %s" % [cls, id])
+		body.free()
 
 
 func _creator() -> void:
@@ -86,6 +108,14 @@ func _world() -> void:
 	Input.action_release("move_right")
 	moved = player.global_position - start
 	check(moved.x > 3.0, "D strafes right (moved %s)" % moved)
+	start = player.global_position
+	Input.action_press("move_back")
+	for i in 60:
+		await physics_frame
+	Input.action_release("move_back")
+	moved = player.global_position - start
+	check(moved.z > 1.8 and moved.z < 3.0, "S walks backward, slower than running (moved %s)" % moved)
+	check(absf(angle_difference(player.model.rotation.y, PI)) < 0.3, "walking backward still faces ahead")
 	# standing on the field road and the royal road, feet should be on the road surface
 	for spot in [Vector2(ValoriaTerrain.road_x(98), 98), Vector2(0, -140)]:
 		player.global_position = Vector3(spot.x, world.terrain.height(spot.x, spot.y) + 1.5, spot.y)

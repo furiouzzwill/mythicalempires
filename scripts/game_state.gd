@@ -3,6 +3,8 @@ extends Node
 ## Available everywhere as the GameState autoload.
 
 const MODEL_PATH := "res://assets/characters/%s/%s/%s_%s_v%02d.glb"
+## A class's own outfit for a race: valorian_male_mage_v01.glb next to valorian_male_v01.glb.
+const CLASS_MODEL_PATH := "res://assets/characters/%s/%s/%s_%s_%s_v%02d.glb"
 
 ## {"name", "side", "race", "sex", "class", "level", "city"}
 var character: Dictionary = {}
@@ -58,11 +60,17 @@ func current() -> Dictionary:
 	return character
 
 
-## The newest rigged model for a race and sex, or null if it doesn't have one yet.
-func model_scene(race_id: String, sex: String) -> PackedScene:
+## The newest rigged model for a race, sex and class: the class's own outfit if the race has
+## one, otherwise the race's model (null if it doesn't have one yet).
+func model_scene(race_id: String, sex: String, cls_id: String = "") -> PackedScene:
 	var race: Dictionary = GameData.races.get(race_id, {})
 	var slug: String = race.get("slug", "")
 	var side: String = race.get("side", "good")
+	if cls_id != "":
+		for v in range(9, 0, -1):
+			var path := CLASS_MODEL_PATH % [side, slug, slug, sex, cls_id, v]
+			if ResourceLoader.exists(path):
+				return load(path)
 	for v in range(9, 0, -1):
 		var path := MODEL_PATH % [side, slug, slug, sex, v]
 		if ResourceLoader.exists(path):
@@ -72,7 +80,7 @@ func model_scene(race_id: String, sex: String) -> PackedScene:
 
 ## A body for the character: the real model when there is one, otherwise the stand-in.
 func build_body(c: Dictionary) -> Node3D:
-	var scene := model_scene(c.get("race", ""), c.get("sex", "male"))
+	var scene := model_scene(c.get("race", ""), c.get("sex", "male"), c.get("class", ""))
 	if scene:
 		return scene.instantiate()
 	return PlaceholderHumanoid.build(GameData.races.get(c.get("race", ""), {}), c.get("class", "warrior"))

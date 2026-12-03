@@ -1,0 +1,77 @@
+extends SceneTree
+## Renders a character's animation clips as a contact sheet: one row per clip, a few frames
+## across each, seen from the side, to check what a clip does before wiring it in.
+##   godot --path . -s res://tools/pose_sheet.gd -- res://path/model.glb out.png [Clip,Clip,...] [frames] [from] [to]
+## With no clip list every clip is drawn. Clip names are the AnimationPlayer's. from/to (seconds)
+## draw only that stretch of each clip.
+
+const CELL := 220
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	var model: Node3D = load(args[0]).instantiate()
+	var anim := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var clips: Array = Array(anim.get_animation_list())
+	if args.size() > 2 and args[2] != "":
+		clips = args[2].split(",")
+	var frames := int(args[3]) if args.size() > 3 else 6
+	var from := float(args[4]) if args.size() > 4 else 0.0
+	var to := float(args[5]) if args.size() > 5 else -1.0
+
+	var vp := SubViewport.new()
+	vp.size = Vector2i(CELL, CELL)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.own_world_3d = true
+	vp.transparent_bg = false
+	root.add_child(vp)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.82, 0.85, 0.88)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color.WHITE
+	env.environment.ambient_light_energy = 0.7
+	vp.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-45, 35, 0)
+	vp.add_child(sun)
+	var floor_mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(8, 8)
+	floor_mesh.mesh = plane
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.55, 0.58, 0.6)
+	floor_mesh.material_override = fm
+	vp.add_child(floor_mesh)
+	vp.add_child(model)
+	var cam := Camera3D.new()
+	vp.add_child(cam)
+	await process_frame
+	# three-quarter view from the model's right-front: the model faces +Z
+	cam.fov = 40.0
+	cam.look_at_from_position(Vector3(2.5, 1.35, 2.1), Vector3(0, 0.9, 0), Vector3.UP)
+	await process_frame
+
+	var sheet := Image.create(CELL * frames, CELL * clips.size(), false, Image.FORMAT_RGBA8)
+	for row in clips.size():
+		var clip := String(clips[row])
+		if not anim.has_animation(clip):
+			push_error("no clip " + clip)
+			continue
+		var length := anim.get_animation(clip).length
+		anim.play(clip)
+		for col in frames:
+			var end := length if to < 0.0 else minf(to, length)
+			var t := from + (end - from) * col / maxf(frames - 1, 1)
+			anim.seek(t, true)
+			await process_frame
+			await process_frame
+			await RenderingServer.frame_post_draw
+			var img := vp.get_texture().get_image()
+			img.convert(Image.FORMAT_RGBA8)
+			sheet.blit_rect(img, Rect2i(0, 0, CELL, CELL), Vector2i(col * CELL, row * CELL))
+		print("%-30s %.2fs" % [clip, length])
+	sheet.save_png(args[1])
+	print("wrote ", args[1])
+	quit()

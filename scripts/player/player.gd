@@ -1,22 +1,28 @@
 class_name Player
 extends CharacterBody3D
-## Third-person hero: WASD to move (relative to the camera), Shift to walk, Space to jump,
-## hold the right (or left) mouse button and drag to turn the camera, scroll to zoom.
+## Third-person hero: WASD to move (relative to the camera), S on its own walks backward,
+## Shift to walk, Ctrl or C to crouch, Space to jump, hold the right (or left) mouse button and
+## drag to turn the camera, scroll to zoom.
 ##
-## The body is the race's rigged model when there is one (its Idle/Alert, Walking and
-## Running clips play), otherwise the stand-in body with a simple swing of arms and legs.
+## The body is the class's rigged model when there is one, animated by a HeroAnimator (every
+## class moves with the same clips; spells and shots are the class's own), otherwise the
+## stand-in body with a simple swing of arms and legs. Until combat is wired in, 1-4 play the
+## class's four ability animations and Z draws or puts away your weapon (the combat stance).
 
 const RUN_SPEED := 5.6
 const WALK_SPEED := 1.7
+const BACK_SPEED := 2.4
+const CROUCH_SPEED := 1.7
 const JUMP_SPEED := 5.0
 const TURN_SPEED := 12.0
-## How fast each Meshy clip moves when played at normal speed, to keep feet from sliding.
-const CLIP_SPEED := {"run": 4.3, "walk": 1.45}
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 var model: Node3D
 var anim: AnimationPlayer
-var clips := {"idle": "", "walk": "", "run": ""}
+## Plays the rigged model's clips (null for the stand-in body).
+var animator: HeroAnimator
+## 1-4 and Z preview the class's moves. Turn off where real combat owns those keys.
+var ability_keys := true
 var cam_yaw := 0.0
 var cam_pitch := -0.32
 var cam_distance := 6.5
@@ -26,13 +32,15 @@ var max_distance := 16.0
 ## (length 0..1, 1 = run) on the ground plane.
 var autopilot := Vector3.ZERO
 var use_autopilot := false
+## How the autopilot moves: "" (run, or walk below 0.6), "walk", "back" or "crouch".
+var auto_mode := ""
 
 var _pivot: Node3D
 var _arm: SpringArm3D
 var _camera: Camera3D
 var _dragging := false
 var _swing := 0.0
-var _current := ""
+var _want_jump := false
 
 
 func _ready() -> void:
@@ -69,22 +77,11 @@ func set_model(node: Node3D) -> void:
 	model = node
 	add_child(model)
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	clips = {"idle": "", "walk": "", "run": ""}
+	animator = null
 	if anim:
-		for n in anim.get_animation_list():
-			var low := String(n).to_lower()
-			if clips.run == "" and "run" in low:
-				clips.run = n
-			elif clips.walk == "" and "walk" in low:
-				clips.walk = n
-			elif clips.idle == "" and ("idle" in low or "alert" in low or "breath" in low or "stand" in low):
-				clips.idle = n
-		for key in clips:
-			if clips[key] != "":
-				anim.get_animation(clips[key]).loop_mode = Animation.LOOP_LINEAR
-		if clips.walk == "":
-			clips.walk = clips.run
-		_play("idle", 1.0)
+		animator = HeroAnimator.new()
+		if not animator.setup(anim):
+			animator = null
 
 
 func camera() -> Camera3D:
@@ -98,6 +95,8 @@ func face(yaw: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if ability_keys and animator and event is InputEventKey and event.pressed and not event.echo:
+		_preview_key(event.physical_keycode)
 	if event is InputEventMouseButton:
 		if event.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_LEFT]:
 			_dragging = event.pressed
@@ -112,10 +111,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	var wish := Vector3.ZERO
-	var walking := false
+	var mode := "run"
 	if use_autopilot:
 		wish = autopilot
-		walking = autopilot.length() < 0.6
+		mode = auto_mode if auto_mode != "" else ("walk" if autopilot.length() < 0.6 else "run")
 	else:
 		var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 		var forward := Vector3(-sin(cam_yaw), 0, -cos(cam_yaw))
@@ -123,27 +122,46 @@ func _physics_process(delta: float) -> void:
 		wish = (right * input.x - forward * input.y)
 		if wish.length() > 1.0:
 			wish = wish.normalized()
-		walking = Input.is_action_pressed("walk")
+		if input.y > 0.3:
+			mode = "back"
+		elif Input.is_action_pressed("crouch"):
+			mode = "crouch"
+		elif Input.is_action_pressed("walk"):
+			mode = "walk"
 		if Input.is_action_pressed("turn_left"):
 			cam_yaw += 2.0 * delta
 		if Input.is_action_pressed("turn_right"):
 			cam_yaw -= 2.0 * delta
+		if Input.is_action_just_pressed("jump"):
+			_want_jump = true
 
-	var speed := WALK_SPEED if walking else RUN_SPEED
+	var speed: float = {"walk": WALK_SPEED, "back": BACK_SPEED, "crouch": CROUCH_SPEED}.get(mode, RUN_SPEED)
 	var flat := wish.normalized() * speed if wish.length() > 0.05 else Vector3.ZERO
 	velocity.x = flat.x
 	velocity.z = flat.z
+	var jumped := false
 	if is_on_floor():
-		if not use_autopilot and Input.is_action_just_pressed("jump"):
+		if _want_jump and not (animator and animator.is_dead()):
 			velocity.y = JUMP_SPEED
+			jumped = true
 	else:
 		velocity.y -= gravity * delta
+	_want_jump = false
 	move_and_slide()
 
 	if model and flat.length() > 0.1:
-		var target := atan2(flat.x, flat.z)
+		# walking backward keeps facing ahead, with the back to the way it's going
+		var target := atan2(-flat.x, -flat.z) if mode == "back" else atan2(flat.x, flat.z)
 		model.rotation.y = lerp_angle(model.rotation.y, target, clampf(TURN_SPEED * delta, 0.0, 1.0))
-	_animate(flat.length(), walking, delta)
+	if animator:
+		animator.tick(delta, is_on_floor() and not jumped, flat.length(), mode, jumped)
+	else:
+		_swing_limbs(flat.length(), delta)
+
+
+## Jump on the next physics frame (for the autopilot; the keyboard uses Space).
+func jump() -> void:
+	_want_jump = true
 
 
 func _process(_delta: float) -> void:
@@ -151,16 +169,8 @@ func _process(_delta: float) -> void:
 	_arm.spring_length = lerpf(_arm.spring_length, minf(cam_distance, max_distance), 0.15)
 
 
-func _animate(speed: float, walking: bool, delta: float) -> void:
-	if anim:
-		if speed < 0.1:
-			_play("idle", 1.0)
-		elif walking:
-			_play("walk", speed / CLIP_SPEED.walk)
-		else:
-			_play("run", speed / CLIP_SPEED.run)
-		return
-	# stand-in body: swing arms and legs
+## The stand-in body: swing arms and legs.
+func _swing_limbs(speed: float, delta: float) -> void:
 	if model == null:
 		return
 	_swing += delta * speed * 1.8
@@ -172,14 +182,69 @@ func _animate(speed: float, walking: bool, delta: float) -> void:
 			limb.rotation.x = pair[1]
 
 
-func _play(which: String, speed_scale: float) -> void:
-	var clip: String = clips.get(which, "")
-	if clip == "":
-		return
-	anim.speed_scale = clampf(speed_scale, 0.5, 1.8)
-	if _current != clip:
-		anim.play(clip, 0.2)
-		_current = clip
+# ---------------------------------------------------------------- moves, for combat to call
+
+## In a fight: standing still shows the combat stance instead of the relaxed idle.
+func set_combat_ready(on: bool) -> void:
+	if animator:
+		animator.combat = on
+
+
+## An ability's animation (an instant one, or the release of one with a cast bar).
+func play_ability(id: String) -> void:
+	if animator:
+		animator.play_move(id, _is_moving())
+
+
+## The auto attack's animation: "bolt" for a mage, "arrow" for a ranger.
+func play_attack(kind: String) -> void:
+	if animator:
+		animator.play_move(kind, _is_moving())
+
+
+## Start a spell with a cast bar: the wind-up lasts cast_time and lets go as the bar fills.
+func start_cast(id: String, cast_time: float) -> void:
+	if animator:
+		animator.start_cast(id, cast_time)
+
+
+func stop_cast() -> void:
+	if animator:
+		animator.stop_cast()
+
+
+func play_hit() -> void:
+	if animator:
+		animator.play_hit(_is_moving())
+
+
+func play_death() -> void:
+	if animator:
+		animator.die()
+
+
+func revive() -> void:
+	if animator:
+		animator.revive()
+
+
+func _is_moving() -> bool:
+	return Vector2(velocity.x, velocity.z).length() > 0.3 or not is_on_floor()
+
+
+## 1-4: the class's abilities (casting ones wind up for their cast time); Z: weapon out.
+func _preview_key(key: Key) -> void:
+	var cls: Dictionary = GameData.classes.get(GameState.current().get("class", ""), {})
+	var ids: Array = cls.get("abilities", [])
+	var i := int(key) - KEY_1
+	if i >= 0 and i < ids.size():
+		var cast := float(GameData.abilities.get(ids[i], {}).get("cast", 0.0))
+		if cast > 0.0 and not _is_moving():
+			start_cast(ids[i], cast)
+		else:
+			play_ability(ids[i])
+	elif key == KEY_Z and animator:
+		animator.combat = not animator.combat
 
 
 static func _register_keys() -> void:
@@ -187,7 +252,7 @@ static func _register_keys() -> void:
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A], "move_right": [KEY_D],
 		"turn_left": [KEY_Q, KEY_LEFT], "turn_right": [KEY_E, KEY_RIGHT],
-		"walk": [KEY_SHIFT], "jump": [KEY_SPACE], "interact": [KEY_F],
+		"walk": [KEY_SHIFT], "crouch": [KEY_CTRL, KEY_C], "jump": [KEY_SPACE], "interact": [KEY_F],
 	}
 	for action in keys:
 		if InputMap.has_action(action):

@@ -1,0 +1,467 @@
+class_name HeroAnimator
+extends RefCounted
+## Plays a rigged hero's Meshy clips through an AnimationTree, in two layers:
+##   moving: idle (or the combat stance), walk, run, walk backward, crouch, jump, in the air,
+##           falling and death, cross-fading from one to the next;
+##   moves:  spells, shots and hit reactions on top. Standing still they use the whole body;
+##           while moving or in the air only the upper body, so the legs keep going under a cast.
+## All the classes share the moving clips, so they move the same; each class has its own moves.
+## A model that's missing a clip falls back (the first warrior only has Walking, Running and
+## Alert: it walks backward by playing Walking in reverse and skips the moves it doesn't have).
+
+## Which clip plays each part, best first (names as Meshy exports them).
+const ROLES := {
+	"idle": ["Idle", "Alert"],
+	"combat": ["Combat_Stance", "Idle", "Alert"],
+	"walk": ["Walking"],
+	"run": ["Running"],
+	"back": ["Walk_Backward"],
+	"crouch": ["Cautious_Crouch_Walk_Forward"],
+	"jump": ["Regular_Jump"],
+	"fall": ["Fall1"],
+	"hit": ["Hit_Reaction"],
+	"die": ["dying_backwards"],
+}
+
+## How fast each moving clip travels at normal speed (m/s), to keep the feet from sliding.
+const CLIP_SPEED := {"walk": 1.45, "run": 4.3, "back": 1.33, "crouch": 1.65}
+
+## One-shot moves: the stretch of a clip to play (seconds) and how fast. Spells with a cast bar
+## give `release`, the moment the spell leaves the hand: the wind-up up to it is stretched to
+## the cast time, so the spell flies when the bar fills. Auto attacks are "bolt" and "arrow".
+const MOVES := {
+	# mage
+	"fireball": {"clip": "Charged_Spell_Cast", "from": 0.0, "to": 2.6, "release": 1.95},
+	"ice_lance": {"clip": "mage_soell_cast", "from": 0.35, "to": 1.6, "speed": 1.25},
+	"frost_nova": {"clip": "Charged_Ground_Slam", "from": 0.4, "to": 2.9, "speed": 1.6},
+	"blink": {"clip": "mage_soell_cast_1", "from": 0.9, "to": 2.5, "speed": 1.6},
+	"bolt": {"clip": "mage_soell_cast", "from": 0.5, "to": 1.6, "speed": 1.4},
+	# ranger
+	"aimed_shot": {"clip": "Archery_Shot", "from": 1.7, "to": 4.7, "release": 3.8},
+	"quick_shot": {"clip": "Archery_Shot_1", "from": 0.25, "to": 1.0, "speed": 1.1},
+	"disengage": {"clip": "Back_Jump", "from": 0.0, "to": 0.93, "speed": 1.15},
+	"volley": {"clip": "Draw_and_Shoot_from_Back", "from": 0.5, "to": 4.0, "speed": 2.0},
+	"arrow": {"clip": "Archery_Shot_1", "from": 0.25, "to": 1.0, "speed": 1.2},
+}
+
+## Standing jump: Regular_Jump leaves the ground at 0.45 s and lands at 1.1 s.
+const JUMP_TAKEOFF := 0.45
+const JUMP_LAND := 1.1
+## How long a jump from standing is in the air (Player.JUMP_SPEED and gravity).
+const AIR_TIME := 1.02
+## In the air this long without jumping (walked off a ledge) shows the airborne pose; this
+## long shows the falling clip.
+const DROP_AFTER := 0.25
+const FALL_AFTER := 1.6
+
+## Bones a move drives while the legs keep moving.
+const UPPER := ["Spine1", "Spine2", "Neck", "Head", "Shoulder", "Arm", "Hand"]
+
+const STATES := ["idle", "combat", "walk", "run", "back", "crouch", "crouch_idle", "jump", "air", "fall", "dead"]
+
+## Idle shows the combat stance instead.
+var combat := false
+var tree: AnimationTree
+
+var _player: AnimationPlayer
+var _clips := {}
+var _state := ""
+var _dead := false
+var _air_t := 0.0
+var _jump_t := -1.0
+var _was_floor := true
+var _casting := ""
+var _move := ""
+
+
+## Build the tree for a model's AnimationPlayer. Returns false if the model has no clips.
+func setup(player: AnimationPlayer) -> bool:
+	_player = player
+	var have := player.get_animation_list()
+	if have.is_empty():
+		return false
+	for role in ROLES:
+		for name in ROLES[role]:
+			if name in have:
+				_clips[role] = name
+				break
+	if not _clips.has("idle"):
+		_clips.idle = have[0]
+	_fix_clips()
+	_make_poses()
+	tree = AnimationTree.new()
+	tree.name = "HeroAnimator"
+	tree.tree_root = _build()
+	player.get_parent().add_child(tree)
+	tree.anim_player = tree.get_path_to(player)
+	player.stop()
+	tree.active = true
+	_go("idle")
+	return true
+
+
+## Moving layer, every physics frame. mode is "walk", "run", "back" or "crouch" and speed the
+## hero's ground speed; jumped is true on the frame the hero leaves the ground by jumping.
+func tick(delta: float, on_floor: bool, speed: float, mode: String, jumped: bool) -> void:
+	if tree == null or _dead:
+		return
+	if jumped:
+		_air_t = 0.0
+		if speed > 2.5 or not _clips.has("jump"):
+			_jump_t = -1.0
+			_go("air")
+		else:
+			_jump_t = 0.0
+			_scale("jump", (JUMP_LAND - JUMP_TAKEOFF) / AIR_TIME)
+			_go("jump")
+		_was_floor = false
+		return
+	if not on_floor:
+		_air_t += delta
+		_was_floor = false
+		if _jump_t >= 0.0:
+			_jump_t += delta
+			if _jump_t > AIR_TIME * 1.1:  # still going down: off something high
+				_jump_t = -1.0
+				_go("air")
+		elif _air_t > FALL_AFTER and _clips.has("fall"):
+			_go("fall")
+		elif _air_t > DROP_AFTER and _state != "fall":
+			_go("air")
+		return
+	if not _was_floor:  # just landed
+		_was_floor = true
+		_air_t = 0.0
+		if _state == "jump" and speed < 0.1:
+			_scale("jump", 1.0)  # play out the landing
+			_jump_t = 0.0
+			return
+		_jump_t = -1.0
+	if _state == "jump" and _jump_t >= 0.0 and speed < 0.1:
+		_jump_t += delta
+		if _jump_t < _length("jump") - JUMP_LAND - 0.15:
+			return
+	_jump_t = -1.0
+	if speed < 0.1:
+		_go("crouch_idle" if mode == "crouch" else ("combat" if combat else "idle"))
+		return
+	match mode:
+		"back":
+			_go("back")
+			_scale("back", speed / CLIP_SPEED.back * (1.0 if _clips.has("back") else 0.85))
+		"crouch":
+			_go("crouch")
+			_scale("crouch", speed / (CLIP_SPEED.crouch if _clips.has("crouch") else CLIP_SPEED.walk))
+		"walk":
+			_go("walk")
+			_scale("walk", speed / CLIP_SPEED.walk)
+		_:
+			_go("run")
+			_scale("run", speed / CLIP_SPEED.run)
+
+
+## A one-shot move by ability id (or "bolt"/"arrow" for an auto attack). Returns false if
+## this model hasn't got the clip. moving: true keeps the legs on the moving layer.
+func play_move(id: String, moving: bool) -> bool:
+	if id == _casting:  # the cast finished: let the release play out
+		_casting = ""
+		return true
+	var m: Dictionary = MOVES.get(id, {})
+	if m.is_empty() or not _player.has_animation(m.clip) or _dead:
+		return false
+	_casting = ""
+	_fire_move(m, float(m.get("speed", 1.0)), moving)
+	return true
+
+
+## Start a spell with a cast bar: the wind-up is stretched so it lets go as the bar fills.
+func start_cast(id: String, cast_time: float) -> bool:
+	var m: Dictionary = MOVES.get(id, {})
+	if m.is_empty() or not _player.has_animation(m.clip) or _dead:
+		return false
+	var release := float(m.get("release", m.to))
+	_fire_move(m, (release - float(m.from)) / maxf(cast_time, 0.1), false)
+	_casting = id
+	return true
+
+
+## The cast was interrupted: drop the arms back.
+func stop_cast() -> void:
+	if _casting != "" and tree:
+		_casting = ""
+		tree.set("parameters/move/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+
+
+func play_hit(moving: bool) -> void:
+	if tree == null or _dead or not _clips.has("hit"):
+		return
+	var busy := moving or bool(tree.get("parameters/move/active"))
+	(tree.tree_root as AnimationNodeBlendTree).get_node("hit").filter_enabled = busy
+	tree.set("parameters/hit/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+
+
+func die() -> void:
+	if tree == null:
+		return
+	_casting = ""
+	tree.set("parameters/move/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
+	tree.set("parameters/hit/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
+	_go("dead")
+	_dead = true
+
+
+func revive() -> void:
+	_dead = false
+	_go("idle")
+
+
+func is_dead() -> bool:
+	return _dead
+
+
+func state() -> String:
+	return _state
+
+
+func has_clip(role: String) -> bool:
+	return _clips.has(role)
+
+
+# ---------------------------------------------------------------- building
+
+func _build() -> AnimationNodeBlendTree:
+	var bt := AnimationNodeBlendTree.new()
+	var loco := AnimationNodeTransition.new()
+	loco.xfade_time = 0.2
+	loco.input_count = STATES.size()
+	bt.add_node("loco", loco)
+	for i in STATES.size():
+		var s: String = STATES[i]
+		loco.set_input_name(i, s)
+		var node := AnimationNodeAnimation.new()
+		node.animation = _clip_for(s)
+		match s:
+			"jump":
+				node.use_custom_timeline = true
+				node.start_offset = JUMP_TAKEOFF
+				node.timeline_length = _length("jump") - JUMP_TAKEOFF
+				node.stretch_time_scale = false
+				node.loop_mode = Animation.LOOP_NONE
+			"dead":
+				loco.set_input_reset(i, true)
+			"back":
+				if not _clips.has("back"):  # walk backward by playing the walk in reverse
+					node.play_mode = AnimationNodeAnimation.PLAY_MODE_BACKWARD
+		var scale := AnimationNodeTimeScale.new()
+		bt.add_node("a_" + s, node)
+		bt.add_node("ts_" + s, scale)
+		bt.connect_node("ts_" + s, 0, "a_" + s)
+		bt.connect_node("loco", i, "ts_" + s)
+
+	var act := AnimationNodeAnimation.new()
+	act.animation = _clips.idle
+	act.use_custom_timeline = true
+	act.stretch_time_scale = false
+	act.loop_mode = Animation.LOOP_NONE
+	bt.add_node("act", act)
+	bt.add_node("act_speed", AnimationNodeTimeScale.new())
+	bt.connect_node("act_speed", 0, "act")
+	var move := AnimationNodeOneShot.new()
+	move.fadein_time = 0.15
+	move.fadeout_time = 0.3
+	bt.add_node("move", move)
+	bt.connect_node("move", 0, "loco")
+	bt.connect_node("move", 1, "act_speed")
+
+	var hit_anim := AnimationNodeAnimation.new()
+	hit_anim.animation = _clips.get("hit", _clips.idle)
+	hit_anim.use_custom_timeline = true
+	hit_anim.start_offset = 0.0
+	hit_anim.timeline_length = minf(1.0, _length("hit"))
+	hit_anim.stretch_time_scale = false
+	hit_anim.loop_mode = Animation.LOOP_NONE
+	bt.add_node("hit_anim", hit_anim)
+	var hit_speed := AnimationNodeTimeScale.new()
+	bt.add_node("hit_speed", hit_speed)
+	bt.connect_node("hit_speed", 0, "hit_anim")
+	var hit := AnimationNodeOneShot.new()
+	hit.fadein_time = 0.1
+	hit.fadeout_time = 0.3
+	bt.add_node("hit", hit)
+	bt.connect_node("hit", 0, "move")
+	bt.connect_node("hit", 1, "hit_speed")
+	bt.connect_node("output", 0, "hit")
+
+	for path in _upper_paths():
+		move.set_filter_path(path, true)
+		hit.set_filter_path(path, true)
+	return bt
+
+
+func _clip_for(s: String) -> String:
+	match s:
+		"crouch_idle":
+			return "hero_crouch_idle" if _player.has_animation("hero_crouch_idle") else _clips.idle
+		"air":
+			return "hero_air" if _player.has_animation("hero_air") else _clips.idle
+		"dead":
+			return _clips.get("die", _clips.idle)
+		"crouch":
+			return _clips.get("crouch", _clips.get("walk", _clips.idle))
+		"back":
+			return _clips.get("back", _clips.get("walk", _clips.idle))
+		"walk":
+			return _clips.get("walk", _clips.get("run", _clips.idle))
+		"run":
+			return _clips.get("run", _clips.get("walk", _clips.idle))
+		"jump", "fall", "combat":
+			return _clips.get(s, _clips.idle)
+	return _clips.idle
+
+
+## Tracks of the upper body's bones, for the moves' filters.
+func _upper_paths() -> Array:
+	var out := []
+	var a := _player.get_animation(_clips.idle)
+	for t in a.get_track_count():
+		var path := a.track_get_path(t)
+		if path.get_subname_count() == 0:
+			continue
+		var bone := String(path.get_subname(0))
+		for part in UPPER:
+			if part in bone:
+				out.append(path)
+				break
+	return out
+
+
+# ---------------------------------------------------------------- driving
+
+func _go(s: String) -> void:
+	if s == _state:
+		return
+	_state = s
+	tree.set("parameters/loco/transition_request", s)
+
+
+func _scale(s: String, value: float) -> void:
+	tree.set("parameters/ts_%s/scale" % s, clampf(value, 0.3, 2.2))
+
+
+func _length(role: String) -> float:
+	var clip: String = _clips.get(role, "")
+	return _player.get_animation(clip).length if clip != "" else 1.0
+
+
+func _fire_move(m: Dictionary, speed: float, moving: bool) -> void:
+	var bt := tree.tree_root as AnimationNodeBlendTree
+	var act := bt.get_node("act") as AnimationNodeAnimation
+	act.animation = m.clip
+	act.start_offset = float(m.from)
+	act.timeline_length = float(m.to) - float(m.from)
+	tree.set("parameters/act_speed/scale", speed)
+	(bt.get_node("move") as AnimationNodeOneShot).filter_enabled = moving
+	tree.set("parameters/move/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	_move = m.clip
+
+
+# ---------------------------------------------------------------- tidying Meshy's clips
+
+## Meshy's clips carry some travel in the hips that would fight the game's own movement:
+## walking backward and the crouch walk drift a metre a loop, the combat stance stands 40 cm to
+## one side, the back jump leaps 2 m and the hit reaction staggers a metre. The game moves the
+## hero itself, so those are taken out (the standing jump's leap too: the physics does the
+## jumping). Only done once per imported clip.
+func _fix_clips() -> void:
+	var lib := _player.get_animation_library("")
+	if lib == null:
+		return
+	for clip in lib.get_animation_list():
+		var a := lib.get_animation(clip)
+		if a.has_meta("hero_fixed"):
+			continue
+		a.set_meta("hero_fixed", true)
+		var role := ""
+		for r in ROLES:
+			if ROLES[r].has(String(clip)):
+				role = r
+		if role in ["idle", "combat", "walk", "run", "back", "crouch", "fall"]:
+			a.loop_mode = Animation.LOOP_LINEAR
+		var hips := _hips_track(a)
+		if hips < 0:
+			continue
+		var n := a.track_get_key_count(hips)
+		if n < 2:
+			continue
+		var first: Vector3 = a.track_get_key_value(hips, 0)
+		var last: Vector3 = a.track_get_key_value(hips, n - 1)
+		var length := maxf(a.length, 0.001)
+		var mean := Vector3.ZERO
+		for k in n:
+			mean += a.track_get_key_value(hips, k)
+		mean /= n
+		for k in n:
+			var p: Vector3 = a.track_get_key_value(hips, k)
+			var f := a.track_get_key_time(hips, k) / length
+			match role:
+				"back", "crouch":  # in place, looping cleanly
+					p.x -= (last.x - first.x) * f
+					p.z -= (last.z - first.z) * f
+				"combat":  # stand over the feet's spot, like the idle
+					p.x -= mean.x
+					p.z -= mean.z
+				"hit":
+					p.x = first.x
+					p.z = first.z
+				"jump":
+					p.y = minf(p.y, first.y)
+				_:
+					if String(clip) == "Back_Jump":
+						p.x = first.x
+						p.z = first.z
+			a.track_set_key_value(hips, k, p)
+
+
+func _hips_track(a: Animation) -> int:
+	for t in a.get_track_count():
+		if a.track_get_type(t) == Animation.TYPE_POSITION_3D and String(a.track_get_path(t)).ends_with("Hips"):
+			return t
+	return -1
+
+
+## Held poses the clips don't have: crouched still (the crouch walk's first frame) and in the
+## air: the run's long stride, legs apart like a leap (Meshy's running jump starts with the
+## arms flung straight out, which looks like a T-pose held in the air).
+const AIR_STRIDE := 0.67
+
+
+func _make_poses() -> void:
+	var lib := _player.get_animation_library("")
+	if lib == null:
+		return
+	if _clips.has("crouch") and not lib.has_animation("hero_crouch_idle"):
+		lib.add_animation("hero_crouch_idle", _pose(_player.get_animation(_clips.crouch), 0.0))
+	if _clips.has("run") and not lib.has_animation("hero_air"):
+		var run := _player.get_animation(_clips.run)
+		lib.add_animation("hero_air", _pose(run, run.length * AIR_STRIDE))
+
+
+## A one-frame looping clip holding a clip's pose at time t.
+func _pose(src: Animation, t: float) -> Animation:
+	var a := Animation.new()
+	a.length = 1.0
+	a.loop_mode = Animation.LOOP_LINEAR
+	for i in src.get_track_count():
+		var type := src.track_get_type(i)
+		var j := a.add_track(type)
+		a.track_set_path(j, src.track_get_path(i))
+		match type:
+			Animation.TYPE_POSITION_3D:
+				a.position_track_insert_key(j, 0.0, src.position_track_interpolate(i, t))
+			Animation.TYPE_ROTATION_3D:
+				a.rotation_track_insert_key(j, 0.0, src.rotation_track_interpolate(i, t))
+			Animation.TYPE_SCALE_3D:
+				a.scale_track_insert_key(j, 0.0, src.scale_track_interpolate(i, t))
+			_:
+				a.remove_track(j)
+	return a
