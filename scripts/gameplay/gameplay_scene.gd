@@ -11,11 +11,12 @@ extends Node3D
 ##   --tour=folder            stage a series of moments, save a screenshot of each, and quit:
 ##                            farm, dialog, fight, log, bags, den, captain, dummies, shop, tavern, smithy,
 ##                            boar (the warrior's full bar, Momentum and Battle Fury on a boar),
-##                            weapon (a close look at the sword in his hand)
+##                            weapon (a close look at the weapon in hand: a sword for a warrior,
+##                            the staff or bow for the others), carry (the staff or bow on the back)
 ##   --only=a,b               with --tour: just these moments
 
 const VALORIA := "res://scenes/valoria.tscn"
-const TOUR := ["farm", "dialog", "fight", "log", "bags", "den", "captain", "dummies", "shop", "tavern", "smithy", "boar", "weapon"]
+const TOUR := ["farm", "dialog", "fight", "log", "bags", "den", "captain", "dummies", "shop", "tavern", "smithy", "boar", "weapon", "carry"]
 const MAIN_PATH := ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8"]
 
 var world: Node3D
@@ -220,15 +221,22 @@ func _stage(step: String) -> void:
 			gp.combat.use_ability(0)
 			await _wait(0.45)
 		"weapon":
-			Hero.add_gear(Items.make_gear(Hero.cls, "weapon", 1, 0, "", "Worn Sword"))
+			var wname: String = "Worn Sword" if Hero.cls == "warrior" else "Worn " + str(GameData.items.bases[Hero.cls].weapon[0])
+			Hero.add_gear(Items.make_gear(Hero.cls, "weapon", 1, 0, "", wname))
 			for i in Hero.bag.size():
-				if Items.is_gear(Hero.bag[i]) and Hero.bag[i].name == "Worn Sword":
+				if Items.is_gear(Hero.bag[i]) and Hero.bag[i].name == wname:
 					Hero.equip_from_bag(i)
 					break
 			gp.combat.clear_target()
 			_view(Vector3(0.0, 0, 14.0), 0.0, 2.4, -0.06)
 			p.cam_yaw += 2.5  # round to his front, the sword hand towards us
 			p.set_combat_ready(true)
+			await _wait(1.5)
+		"carry":
+			gp.combat.clear_target()
+			p.set_combat_ready(false)
+			_view(Vector3(0.0, 0, 14.0), 0.0, 2.6, -0.12)
+			p.cam_yaw += 0.6  # behind and a little to the side
 			await _wait(1.5)
 		"tavern":
 			_finish(MAIN_PATH)

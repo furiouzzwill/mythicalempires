@@ -3,14 +3,20 @@ extends SceneTree
 ## across each, seen from the side, to check what a clip does before wiring it in.
 ##   godot --path . -s res://tools/pose_sheet.gd -- res://path/model.glb out.png [Clip,Clip,...] [frames] [from] [to]
 ## With no clip list every clip is drawn; "-" draws the rest pose. Clip names are the
-## AnimationPlayer's. from/to (seconds)
+## AnimationPlayer's. weapon=<class>|<item name> anywhere puts that weapon in the hand
+## (weapon=ranger|Worn Bow), or on the back with |back on the end. from/to (seconds)
 ## draw only that stretch of each clip.
 
 const CELL := 220
 
 
 func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
+	var args := Array(OS.get_cmdline_user_args())
+	var weapon := ""
+	for a in args.duplicate():
+		if String(a).begins_with("weapon="):
+			weapon = String(a).substr(7)
+			args.erase(a)
 	var model: Node3D = load(args[0]).instantiate()
 	var anim := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	var clips: Array = Array(anim.get_animation_list())
@@ -51,6 +57,13 @@ func _initialize() -> void:
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		low_y = minf(low_y, (mi as MeshInstance3D).get_aabb().position.y)
 	model.position.y = -low_y
+	if weapon != "":
+		await process_frame
+		var wp = load("res://scripts/characters/weapons.gd")
+		if weapon.get_slice("|", 2) == "back":
+			wp.stow(model, weapon.get_slice("|", 0), {"name": weapon.get_slice("|", 1)})
+		else:
+			wp.attach(model, weapon.get_slice("|", 0), {"name": weapon.get_slice("|", 1)})
 	var cam := Camera3D.new()
 	vp.add_child(cam)
 	await process_frame

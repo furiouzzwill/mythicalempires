@@ -1,7 +1,9 @@
 class_name GripFist
 extends SkeletonModifier3D
-## Closes the right hand around a held weapon's handle, whatever the animation does with the
-## fingers (Meshy's clips leave them half open, so a haft would sit on the knuckles or float).
+## Closes a hand (the right, or the left for a bow) around a held weapon's handle, whatever
+## the animation does with the fingers (Meshy's clips leave them half open, so a haft would sit
+## on the knuckles or float). Both hands curl their fingers about the joints' own +X; the left
+## thumb's axes are the right's mirrored (y and z flipped).
 ##
 ## The handle lies across the palm at the base of the fingers, HANDLE_RADIUS thick (Meshy
 ## handles are thinned to that by tools/thin_grip.py); each finger bends just enough to wrap
@@ -26,33 +28,38 @@ const THUMB := [[Vector3(0.33, 0.3, -0.89), 52.0], [Vector3(-0.17, 0.3, 0.94), 4
 var _pose: Array = []
 
 
-## A grip for this skeleton's right hand, or null when it has no finger bones.
-static func make(sk: Skeleton3D) -> GripFist:
-	var fit := solve(sk)
+## A grip for this skeleton's hand ("Right" or "Left"), or null when it has no finger bones.
+static func make(sk: Skeleton3D, side: String = "Right") -> GripFist:
+	var fit := solve(sk, side)
 	if fit.is_empty():
 		return null
 	var f := GripFist.new()
-	f.name = "GripFist"
+	f.name = node_name(side)
 	for b in fit.pose:
 		f._pose.append([b, fit.pose[b]])
 	return f
 
 
+## The grip's node name on the skeleton for a hand.
+static func node_name(side: String) -> String:
+	return "GripFist" if side == "Right" else "GripFist" + side
+
+
 ## Where the handle goes, in the hand bone's own space: origin on its middle line, y along it
 ## from the little finger to the index (so the head comes out on the thumb side).
 ## Transform3D.IDENTITY when the hand has no fingers.
-static func grip(sk: Skeleton3D) -> Transform3D:
-	var fit := solve(sk)
+static func grip(sk: Skeleton3D, side: String = "Right") -> Transform3D:
+	var fit := solve(sk, side)
 	return fit.frame if not fit.is_empty() else Transform3D.IDENTITY
 
 
 ## {"pose": bone -> local rotation, "frame": the handle's place} or {} without finger bones.
-static func solve(sk: Skeleton3D) -> Dictionary:
+static func solve(sk: Skeleton3D, side: String = "Right") -> Dictionary:
 	var chains := {}
 	for f in FINGERS:
 		var chain: Array[int] = []
 		for k in 4:
-			var b := sk.find_bone("mixamorig_RightHand%s%d" % [f, k + 1])
+			var b := sk.find_bone("mixamorig_%sHand%s%d" % [side, f, k + 1])
 			if b < 0:
 				return {}
 			chain.append(b)
@@ -92,9 +99,12 @@ static func solve(sk: Skeleton3D) -> Dictionary:
 		for k in 3:
 			pose[chains[f][k]] = _rest_rot(sk, chains[f][k]) * Quaternion(Vector3.RIGHT, deg_to_rad(CURL[k] * best))
 	for k in 3:
-		var b := sk.find_bone("mixamorig_RightHandThumb%d" % (k + 1))
+		var b := sk.find_bone("mixamorig_%sHandThumb%d" % [side, k + 1])
 		if b >= 0:
-			pose[b] = _rest_rot(sk, b) * Quaternion((THUMB[k][0] as Vector3).normalized(), deg_to_rad(THUMB[k][1]))
+			var axis: Vector3 = THUMB[k][0]
+			if side == "Left":
+				axis = Vector3(axis.x, -axis.y, -axis.z)
+			pose[b] = _rest_rot(sk, b) * Quaternion(axis.normalized(), deg_to_rad(THUMB[k][1]))
 	return {"pose": pose, "frame": Transform3D(Basis(Quaternion(Vector3.UP, y)), centre)}
 
 

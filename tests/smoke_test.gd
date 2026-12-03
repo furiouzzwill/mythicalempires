@@ -58,6 +58,22 @@ func _class_models() -> void:
 		hero.set_weapon({"name": want[0]})
 		check(hero.weapon != null and String(hero.weapon.name) == want[1], "equipping a %s shows %s" % want)
 	hero.free()
+	# the mage's staff and the ranger's bow ride on the back until a fight, then come to hand
+	# (the bow to the left hand)
+	for cw in [["mage", "Worn Staff", "mage_staff_worn_v01", "RightHandWeapon"], ["mage", "Worn Wand", "mage_wand_worn_v01", "RightHandWeapon"],
+			["ranger", "Worn Bow", "ranger_bow_worn_v01", "LeftHandWeapon"], ["ranger", "Worn Longbow", "ranger_bow_worn_v01", "LeftHandWeapon"]]:
+		gs2.character = {"name": "Grip", "race": "valoria", "sex": "male", "class": cw[0]}
+		var h = load("res://scripts/player/player.gd").new()
+		root.add_child(h)
+		h.set_model(gs2.model_scene("valoria", "male", cw[0]).instantiate())
+		h.set_weapon({"name": cw[1]})
+		var sk: Skeleton3D = h.model.find_children("*", "Skeleton3D", true, false)[0]
+		var where := "back" if sk.get_node_or_null("BackWeapon") else ("hand" if sk.get_node_or_null(cw[3]) else "nowhere")
+		var want := "hand" if cw[1] == "Worn Wand" else "back"
+		check(h.weapon != null and String(h.weapon.name) == cw[2] and where == want, "a %s's %s shows %s on the %s (got %s on the %s)" % [cw[0], cw[1], cw[2], want, h.weapon.name if h.weapon else "none", where])
+		h.set_combat_ready(true)
+		check(sk.get_node_or_null(cw[3]) != null and sk.get_node_or_null("BackWeapon") == null, "in a fight the %s's %s is in the %s" % [cw[0], cw[1], cw[3]])
+		h.free()
 	gs2.character = keep
 
 

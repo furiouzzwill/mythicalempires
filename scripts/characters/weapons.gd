@@ -1,6 +1,7 @@
 class_name Weapons
 extends RefCounted
-## Puts the hero's weapon in a rigged model's right hand: the model of the item equipped (a
+## Puts the hero's weapon in a rigged model's hand (the right, or the left for a bow, the way
+## the archery clips hold it): the model of the item equipped (a
 ## Worn Mace shows a worn mace), from assets/gear/weapons/<class>_<type>_<material>_v01.glb
 ## (highest version wins). When that exact one isn't made yet: the same type in the nearest
 ## material below it, then above it, then the class's usual weapon, then a stand-in axe made of
@@ -12,9 +13,104 @@ extends RefCounted
 
 const MODEL_PATH := "res://assets/gear/weapons/%s_%s_%s_v%02d.glb"
 ## How long each type of weapon is, from the bottom of the grip to the top (metres).
-const LENGTH := {"axe": 0.9, "sword": 0.95, "mace": 0.75}
+const LENGTH := {"axe": 0.9, "sword": 0.95, "mace": 0.75, "staff": 1.7, "wand": 0.35, "bow": 1.3}
 ## Where the hand closes on it, as a share of the length from the bottom.
-const GRIP := {"axe": 0.16, "sword": 0.175, "mace": 0.2}
+const GRIP := {"axe": 0.16, "sword": 0.175, "mace": 0.2, "staff": 0.52, "wand": 0.13, "bow": 0.5}
+## Which hand holds each type (the right unless listed).
+const HAND := {"bow": "Left"}
+## Long weapons ride on the back out of a fight (a staff or bow held by a hanging arm would
+## stick out level): where on the upper back, in the spine bone's own space (y up the spine,
+## z out of the chest), and how far it leans across (radians).
+const STOW := {
+	"bow": {"at": Vector3(0.0, -0.1, -0.2), "lean": -0.55},
+	"staff": {"at": Vector3(0.0, -0.1, -0.19), "lean": 0.4},
+}
+
+
+## The weapon type an item shows for a class ("bow", "staff"...).
+static func type_for(cls: String, item: Dictionary = {}) -> String:
+	var path := model_path(cls, item)
+	return path.get_file().get_slice("_", 1) if path != "" else kind_for(cls)
+
+
+## True if this type goes on the back when not fighting.
+static func stows(type: String) -> bool:
+	return STOW.has(type)
+
+
+## Put the weapon on the hero's back (bows and staffs out of a fight). Empties the hands.
+static func stow(model: Node3D, cls: String, item: Dictionary = {}) -> Node3D:
+	var type := type_for(cls, item)
+	if not stows(type):
+		return attach(model, cls, item)
+	var sk: Skeleton3D = null
+	for s in model.find_children("*", "Skeleton3D", true, false):
+		sk = s
+		break
+	if sk == null:
+		return null
+	var chest := sk.find_bone("mixamorig_Spine2")
+	var low := sk.find_bone("mixamorig_Spine")
+	var neck := sk.find_bone("mixamorig_Neck")
+	if chest < 0 or low < 0 or neck < 0:
+		return attach(model, cls, item)
+	_clear_hands(sk, "")
+	# follows the chest's place and the spine's lean, not the chest bone's own turn (Meshy's
+	# clips roll that bone a quarter turn in some, with the bones above turned back)
+	var mount := BackCarry.new()
+	mount.name = "BackWeapon"
+	mount.chest = chest
+	mount.low = low
+	mount.neck = neck
+	sk.add_child(mount)
+	var spot: Dictionary = STOW[type]
+	var holder := Node3D.new()
+	holder.name = "Back"
+	# flat against the back (the bow's curve across it), leaning over one shoulder
+	holder.transform = Transform3D(Basis(Vector3(0, 0, 1), float(spot.lean)) * Basis(Vector3.UP, PI / 2.0), spot.at)
+	mount.add_child(holder)
+	var weapon := build(cls, item)
+	holder.add_child(weapon)
+	return weapon
+
+
+## Carries a weapon on the upper back: at the chest bone, up along the spine (low back to
+## neck), facing the way the skeleton faces. Its space is the spine's: y up it, z out of the
+## chest, in metres (the skeleton's own scale taken out).
+class BackCarry:
+	extends Node3D
+	var chest := -1
+	var low := -1
+	var neck := -1
+
+	func _process(_delta: float) -> void:
+		var sk := get_parent() as Skeleton3D
+		if sk == null:
+			return
+		var c := sk.get_bone_global_pose(chest).origin
+		var up := (sk.get_bone_global_pose(neck).origin - sk.get_bone_global_pose(low).origin).normalized()
+		var fwd := Vector3(0, 0, 1)
+		fwd = (fwd - up * fwd.dot(up)).normalized()
+		var right := up.cross(fwd)
+		var k := sk.get_bone_global_rest(chest).basis.get_scale().x
+		var b := Basis(right, up, fwd)
+		if k > 0.0001:
+			b = b.scaled(Vector3.ONE / k)
+		transform = Transform3D(b, c)
+
+
+## Take off whatever is held or carried, and let every hand but keep_side open again.
+static func _clear_hands(sk: Skeleton3D, keep_side: String) -> void:
+	for n in ["RightHandWeapon", "LeftHandWeapon", "BackWeapon"]:
+		var old := sk.get_node_or_null(n)
+		if old:
+			sk.remove_child(old)
+			old.queue_free()
+	for s in ["Right", "Left"]:
+		var fist := sk.get_node_or_null(GripFist.node_name(s))
+		if fist and s != keep_side:
+			sk.remove_child(fist)
+			fist.queue_free()
 ## For a hand without finger bones (no fist to close), in the right hand's own space (Mixamo
 ## bones): the haft runs along the knuckles, from the little finger towards the index finger,
 ## about 8 cm out from the wrist. With fingers, GripFist closes them and says where the haft goes.
@@ -23,9 +119,8 @@ const FINGERS := Vector3(0, 1, 0)
 const GRIP_OFFSET := Vector3(0.0, 0.085, 0.025)
 
 
-## The weapon each class carries when nothing better is equipped. The mage and ranger have no
-## models yet (a staff and a bow to come), so they stay empty-handed.
-const CLASS_WEAPON := {"warrior": "axe"}
+## The weapon each class carries when nothing better is equipped.
+const CLASS_WEAPON := {"warrior": "axe", "mage": "staff", "ranger": "bow"}
 
 
 ## The weapon a class carries in the hand, or "" for none (yet).
@@ -56,31 +151,32 @@ static func attach(model: Node3D, cls: String, item: Dictionary = {}) -> Node3D:
 		break
 	if sk == null:
 		return null
+	# which hand: the bow goes in the left, everything else in the right
+	var type := type_for(cls, item)
+	var side: String = HAND.get(type, "Right")
 	var bone := -1
 	for i in sk.get_bone_count():
-		if sk.get_bone_name(i).ends_with("RightHand"):
+		if sk.get_bone_name(i).ends_with(side + "Hand"):
 			bone = i
 			break
 	if bone < 0:
 		return null
-	var old := sk.get_node_or_null("RightHandWeapon")
-	if old:
-		sk.remove_child(old)
-		old.queue_free()
+	# take off what was held before, and let a hand that's now empty open again
+	_clear_hands(sk, side)
 	var mount := BoneAttachment3D.new()
-	mount.name = "RightHandWeapon"
+	mount.name = side + "HandWeapon"
 	mount.bone_name = sk.get_bone_name(bone)
 	sk.add_child(mount)
 	var weapon := build(cls, item)
 	# close the hand into a fist and put the haft through it: +Y along the hole the fingers make
 	# (from the little finger to the index), the blade (+Z) the way the knuckles face
 	var at := Transform3D(Basis(Quaternion(Vector3.UP, HAFT_DIR.normalized())), GRIP_OFFSET)
-	if sk.get_node_or_null("GripFist") == null:
-		var fist := GripFist.make(sk)
+	if sk.get_node_or_null(GripFist.node_name(side)) == null:
+		var fist := GripFist.make(sk, side)
 		if fist:
 			sk.add_child(fist)
-	if sk.get_node_or_null("GripFist"):
-		at = GripFist.grip(sk)
+	if sk.get_node_or_null(GripFist.node_name(side)):
+		at = GripFist.grip(sk, side)
 	var y := at.basis.y.normalized()
 	var z := (FINGERS - y * FINGERS.dot(y)).normalized()
 	var x := y.cross(z)

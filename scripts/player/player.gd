@@ -21,9 +21,12 @@ var model: Node3D
 var anim: AnimationPlayer
 ## Plays the rigged model's clips (null for the stand-in body).
 var animator: HeroAnimator
-## The weapon in the right hand (null for none), and the item it shows.
+## The weapon in hand or on the back (null for none), and the item it shows.
 var weapon: Node3D
 var _weapon_key := ""
+var _weapon_item := {}
+## Weapon out (in a fight): a bow or staff comes off the back into the hand.
+var _drawn := false
 ## 1-4 and Z preview the class's moves. Turn off where real combat owns those keys.
 var ability_keys := true
 var cam_yaw := 0.0
@@ -90,17 +93,21 @@ func set_model(node: Node3D) -> void:
 		set_weapon({})
 
 
-## Show an item in the right hand: its own model (a Worn Mace shows a worn mace), or the class's
-## usual weapon for none. Does nothing when that item is already there.
+## Show an item as the hero's weapon: its own model (a Worn Mace shows a worn mace), or the
+## class's usual weapon for none. In hand, except a bow or staff out of a fight, which rides on
+## the back. Does nothing when that item is already where it should be.
 func set_weapon(item) -> void:
 	if model == null or anim == null:
 		return
 	var it: Dictionary = item if item is Dictionary else {}
-	var key := str(it.get("id", it.get("name", "none")))
+	var cls := str(GameState.current().get("class", ""))
+	var on_back := not _drawn and Weapons.stows(Weapons.type_for(cls, it))
+	var key := str(it.get("id", it.get("name", "none"))) + ("/back" if on_back else "/hand")
 	if weapon and is_instance_valid(weapon) and key == _weapon_key:
 		return
 	_weapon_key = key
-	weapon = Weapons.attach(model, str(GameState.current().get("class", "")), it)
+	_weapon_item = it
+	weapon = Weapons.stow(model, cls, it) if on_back else Weapons.attach(model, cls, it)
 
 
 func camera() -> Camera3D:
@@ -203,26 +210,32 @@ func _swing_limbs(speed: float, delta: float) -> void:
 
 # ---------------------------------------------------------------- moves, for combat to call
 
-## In a fight: standing still shows the combat stance instead of the relaxed idle.
+## In a fight: standing still shows the combat stance instead of the relaxed idle, and a bow
+## or staff comes off the back into the hand.
 func set_combat_ready(on: bool) -> void:
 	if animator:
 		animator.combat = on
+	_drawn = on
+	set_weapon(_weapon_item)
 
 
 ## An ability's animation (an instant one, or the release of one with a cast bar).
 func play_ability(id: String) -> void:
+	_draw_weapon()
 	if animator:
 		animator.play_move(id, _is_moving())
 
 
 ## The auto attack's animation: "bolt" for a mage, "arrow" for a ranger.
 func play_attack(kind: String) -> void:
+	_draw_weapon()
 	if animator:
 		animator.play_move(kind, _is_moving())
 
 
 ## Start a spell with a cast bar: the wind-up lasts cast_time and lets go as the bar fills.
 func start_cast(id: String, cast_time: float) -> void:
+	_draw_weapon()
 	if animator:
 		animator.start_cast(id, cast_time)
 
@@ -247,6 +260,14 @@ func revive() -> void:
 		animator.revive()
 
 
+## A move out of a fight (no target yet) still takes the weapon off the back; it goes back
+## when the fight's over.
+func _draw_weapon() -> void:
+	if not _drawn:
+		_drawn = true
+		set_weapon(_weapon_item)
+
+
 func _is_moving() -> bool:
 	return Vector2(velocity.x, velocity.z).length() > 0.3 or not is_on_floor()
 
@@ -263,7 +284,7 @@ func _preview_key(key: Key) -> void:
 		else:
 			play_ability(ids[i])
 	elif key == KEY_Z and animator:
-		animator.combat = not animator.combat
+		set_combat_ready(not animator.combat)
 
 
 static func _register_keys() -> void:

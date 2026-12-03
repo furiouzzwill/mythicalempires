@@ -22,11 +22,15 @@ sys.path.insert(0, os.path.dirname(__file__))
 from shrink_glb import read_glb, write_glb  # noqa: E402
 
 # length in game (m), grip as a share of the length, handle squeezed fully up to `full`,
-# easing back to its own size by `end` (shares of the length from the bottom)
+# easing back to its own size by `end` (shares of the length from the bottom). A grip in the
+# middle (a staff, a bow) is squeezed only from `start`, eased in from `begin`.
 TYPES = {
     "sword": {"length": 0.95, "grip": 0.175, "full": 0.235, "end": 0.255},
     "axe": {"length": 0.9, "grip": 0.16, "full": 0.66, "end": 0.74},
     "mace": {"length": 0.75, "grip": 0.2, "full": 0.6, "end": 0.68},
+    "staff": {"length": 1.7, "grip": 0.52, "begin": 0.45, "start": 0.48, "full": 0.565, "end": 0.595},
+    "wand": {"length": 0.35, "grip": 0.13, "full": 0.24, "end": 0.3},
+    "bow": {"length": 1.3, "grip": 0.5, "begin": 0.43, "start": 0.46, "full": 0.545, "end": 0.575},
 }
 
 
@@ -82,11 +86,17 @@ def main():
 
     full_y = lo + h * t["full"]
     end_y = lo + h * t["end"]
+    start_y = lo + h * t.get("start", 0.0)
+    begin_y = lo + h * t.get("begin", 0.0)
     for p, off in zip(all_pts, places):
-        if p[1] >= end_y:
+        if p[1] >= end_y or ("begin" in t and p[1] <= begin_y):
             continue
-        if p[1] <= full_y:
+        if start_y <= p[1] <= full_y or ("start" not in t and p[1] <= full_y):
             s = squeeze
+        elif p[1] < start_y:
+            u = (start_y - p[1]) / (start_y - begin_y)
+            u = u * u * (3 - 2 * u)
+            s = squeeze + (1.0 - squeeze) * u
         else:
             u = (p[1] - full_y) / (end_y - full_y)
             u = u * u * (3 - 2 * u)
