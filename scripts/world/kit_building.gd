@@ -20,7 +20,8 @@ static var meshy_only := {}
 
 ## Kit pieces that share a Meshy model until their own variant exists (oak_b looks like oak_a...).
 const SHARES := {"oak_b": "oak_a", "oak_c": "oak_a", "pine_b": "pine_a",
-	"house_b": "house_a", "house_c": "house_a", "house_shop": "house_a"}
+	"house_b": "house_a", "house_c": "house_a", "house_shop": "house_a",
+	"rock_b": "rock_a", "rock_c": "rock_a"}
 
 
 ## The model for a kit piece: the Meshy one when meshy/ has it, otherwise Blender's stand-in.
