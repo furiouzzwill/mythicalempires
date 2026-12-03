@@ -18,7 +18,7 @@ import json
 import math
 import struct
 
-from PIL import Image
+from PIL import Image, ImageEnhance
 
 
 def read_glb(path):
@@ -57,6 +57,8 @@ def main():
     ap.add_argument("--quality", type=int, default=90)
     ap.add_argument("--yaw", type=float, default=0.0)
     ap.add_argument("--scale", default="")
+    ap.add_argument("--brightness", type=float, default=1.0, help="scale the colour texture's brightness")
+    ap.add_argument("--saturation", type=float, default=1.0, help="scale the colour texture's saturation")
     a = ap.parse_args()
 
     doc, binary = read_glb(a.src)
@@ -72,7 +74,13 @@ def main():
         scene["nodes"] = [len(doc["nodes"]) - 1]
     views = doc.get("bufferViews", [])
     replaced = {}
-    for img in doc.get("images", []):
+    # the colour (base colour) textures, the only ones --brightness and --saturation touch
+    colour = set()
+    for m in doc.get("materials", []):
+        t = m.get("pbrMetallicRoughness", {}).get("baseColorTexture")
+        if t is not None:
+            colour.add(doc["textures"][t["index"]]["source"])
+    for n, img in enumerate(doc.get("images", [])):
         if "bufferView" not in img:
             continue
         v = views[img["bufferView"]]
@@ -82,6 +90,9 @@ def main():
         im = im.convert("RGB")  # Meshy maps carry no useful alpha
         if max(im.size) > a.size:
             im.thumbnail((a.size, a.size), Image.LANCZOS)
+        if n in colour and (a.brightness != 1.0 or a.saturation != 1.0):
+            im = ImageEnhance.Color(im).enhance(a.saturation)
+            im = ImageEnhance.Brightness(im).enhance(a.brightness)
         out = io.BytesIO()
         im.save(out, "JPEG", quality=a.quality, optimize=True)
         replaced[img["bufferView"]] = out.getvalue()
