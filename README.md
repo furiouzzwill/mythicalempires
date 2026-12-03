@@ -55,7 +55,8 @@ scripts/               game_data.gd (loads the JSON), game_state.gd (the charact
 shaders/               menu backdrop blur, terrain blend, swaying grass
 assets/                concept art, models, textures, icons, fonts (see assets/README.md)
 tools/                 Python helpers: portraits and icons from concept art, Valoria textures,
-                       shrink_glb.py for Meshy downloads, blender/ (the Valoria building kit)
+                       shrink_glb.py for Meshy downloads, decimate_glb.gd (cuts a model's
+                       triangles with Godot's own simplifier), blender/ (the Valoria kit)
 web/                   the earlier browser version (Three.js + Supabase), kept for reference
 ```
 

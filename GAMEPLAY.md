@@ -112,9 +112,31 @@ bodies until they have Meshy models (drop them in by id, as below).
 
 To grow a zone, edit its file the same way as `valorian_fields.json` (more quests, people and
 camps), and put hand-made art in its scene. Open a zone on its own with F6: you play a new
-hero of that race. `-- --view=over|outpost|gate|camp:<id> --shot=/tmp/zone.png` saves a
-screenshot. A zone file only needs its own content: the tuning, experience table and common
-items come from `valorian_fields.json`.
+hero of that race. `-- --view=over|outpost|gate|bridge|camp:<id> --shot=/tmp/zone.png` saves a
+screenshot (or `--at=x,z --yaw=degrees` for anywhere). A zone file only needs its own content:
+the tuning, experience table and common items come from `valorian_fields.json`.
+
+### Real buildings: Frostpeak Pass
+
+A zone swaps its stand-in huts and gate for Meshy models by listing them as a `kit`
+(`StartZone._build_kit_outpost` and `_build_kit_gate`). Frostpeak Pass is the first, with
+the dwarves' pieces in `assets/world/thalindor/`:
+
+- **Stonegate Watch** is a fort: the Mountainwatch Keep at the back facing the fire (the hero
+  starts at the foot of its steps), a ring of Mountainhold Bastion wall sections with a gap
+  wherever a road leaves, an Azure Peaks banner on the tower beside each gap and Dwarven
+  Stone Braziers burning inside each gap and at the keep's door. `kit.props` adds Valoria's
+  crates, barrels, cart, anvil and the quartermaster's stall, placed from the fire.
+- **The Gates of Thalindor**: two runs of bastion wall either side of shut double doors, with
+  banners and braziers. When the dwarven gate arch is made, it goes between them.
+- **A frozen stream** crosses the pass (`land.streams`: the ground cuts an icy bed that
+  follows the lie of the land) and the road crosses it on the Fantasy Stone Bridge
+  (`land.bridges`). Its steps are too steep to climb, so the hero walks on a hidden walkway
+  (`walk`, in the model's own metres) with rails and ramps down to the ground.
+
+The wall ring fits itself to the outpost: sections go end to end round a circle `out` metres
+past its edge, stretched a little so each run between two roads fills exactly, and
+`tests/start_zones_test.gd` checks every road still leaves through a gap.
 
 ## Meshy models drop in by name
 

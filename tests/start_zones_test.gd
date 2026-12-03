@@ -79,6 +79,8 @@ func _zone(race_id: String) -> void:
 	check(z.has("tuning") and z.get("items", {}).has("minor_healing_potion"), "%s: shared tuning and items come along" % race_id)
 	check(scene.get_node_or_null("Outpost") != null and scene.get_node("Outpost").get_child_count() > 20, "%s: the outpost is built" % race_id)
 	check(scene.get_node_or_null("CapitalGate") != null, "%s: the capital's gate stands at the end of the road" % race_id)
+	if z.land.outpost.has("kit"):
+		await _kit_checks(race_id, scene, z)
 	var sp: Dictionary = z.spawn
 	var p: Vector3 = gp.player.global_position
 	check(Vector2(p.x, p.z).distance_to(Vector2(float(sp.x), float(sp.z))) < 2.0, "%s: the hero starts at %s: %s" % [race_id, sp.zone, p])
@@ -122,6 +124,48 @@ func _zone(race_id: String) -> void:
 	scene.queue_free()
 	await frames(3)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://progress/%s.json" % who.to_lower()))
+
+
+## A zone built from Meshy pieces: the keep and walls stand, every road leaves through a gap
+## in the walls, the gate's doors are shut, and the bridge carries the road over the ice.
+func _kit_checks(race_id: String, scene: Node3D, z: Dictionary) -> void:
+	var outpost: Node = scene.get_node("Outpost")
+	var kit: Dictionary = z.land.outpost.kit
+	if kit.has("keep"):
+		check(outpost.get_node_or_null("Keep") != null, "%s: the keep stands in the outpost" % race_id)
+	var walls := outpost.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Wall"))
+	if kit.has("wall"):
+		check(walls.size() >= 6, "%s: a ring of wall sections: %d" % [race_id, walls.size()])
+	await physics_frame
+	await physics_frame
+	var space := scene.get_world_3d().direct_space_state
+	var c := Vector3(float(z.land.outpost.x), 0, float(z.land.outpost.z))
+	var r := float(z.land.outpost.r)
+	for line in scene.terrain.paths:
+		var pts: PackedVector2Array = line
+		if pts.size() < 2 or pts[0].distance_to(Vector2(c.x, c.z)) > r:
+			continue
+		var d := Vector3(pts[1].x - c.x, 0, pts[1].y - c.z).normalized()
+		var from := c + d * (r - 4.0)
+		var to := c + d * (r + 8.0)
+		from.y = scene.terrain.height(from.x, from.z) + 1.2
+		to.y = scene.terrain.height(to.x, to.z) + 1.2
+		var q := PhysicsRayQueryParameters3D.create(from, to)
+		var hit := space.intersect_ray(q)
+		check(hit.is_empty(), "%s: the road toward (%.0f, %.0f) leaves through a gap in the walls%s" % [race_id, pts[1].x, pts[1].y, "" if hit.is_empty() else " (blocked by %s)" % hit.collider.get_parent().name])
+	var gate := scene.get_node("CapitalGate")
+	if z.land.gate.has("kit"):
+		var g: Vector3 = gate.global_position
+		var q := PhysicsRayQueryParameters3D.create(g + Vector3(0, 2, 6), g + Vector3(0, 2, -6))
+		check(not space.intersect_ray(q).is_empty(), "%s: the gate's doors are shut" % race_id)
+	for br in z.land.get("bridges", []):
+		var at := Vector3(float(br.at[0]), 0, float(br.at[1]))
+		var bed: float = scene.terrain.height(at.x, at.z)
+		var q := PhysicsRayQueryParameters3D.create(Vector3(at.x, bed + 10.0, at.z), Vector3(at.x, bed - 1.0, at.z))
+		var hit := space.intersect_ray(q)
+		check(not hit.is_empty() and hit.position.y > bed + 1.5, "%s: the bridge carries the road over the stream (%s)" % [race_id, "nothing" if hit.is_empty() else "%.1f m up" % (hit.position.y - bed)])
+	if not z.land.get("streams", []).is_empty():
+		check(scene.get_node_or_null("Ice") != null, "%s: the stream is frozen over" % race_id)
 
 
 ## A dwarf saved while every race still started in Valoria comes back at Stonegate Watch,

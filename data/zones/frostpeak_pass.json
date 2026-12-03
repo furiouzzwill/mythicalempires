@@ -91,25 +91,150 @@
     ],
     "outpost": {
       "style": "house",
-      "huts": 5,
+      "huts": 0,
       "wall": "stone_grey/#9a9a9a",
       "roof": "slate_blue/#a8b4cc",
-      "fence": "wall",
+      "fence": "none",
       "fence_mat": "stone_grey/#a8a8a8",
-      "banner": "cloth_red",
       "x": 0,
       "z": 30,
-      "r": 18,
-      "name": "Stonegate Watch"
+      "r": 24,
+      "name": "Stonegate Watch",
+      "kit": {
+        "keep": {
+          "model": "res://assets/world/thalindor/thalindor_keep_v01.glb",
+          "scale": 0.85,
+          "angle": 90,
+          "dist": 15
+        },
+        "wall": {
+          "model": "res://assets/world/thalindor/thalindor_wall_v01.glb",
+          "scale": 0.75,
+          "out": 2.0,
+          "gap": 7.0
+        },
+        "banner": {
+          "model": "res://assets/world/thalindor/thalindor_banner_v01.glb",
+          "scale": 0.7
+        },
+        "brazier": {
+          "model": "res://assets/world/thalindor/thalindor_brazier_v01.glb",
+          "scale": 0.8
+        },
+        "props": [
+          [
+            "market_stall",
+            11.8,
+            -5.8,
+            -70
+          ],
+          [
+            "crate",
+            14.2,
+            -2.2,
+            15
+          ],
+          [
+            "barrel",
+            13.6,
+            -9.4,
+            0
+          ],
+          [
+            "sacks",
+            12.2,
+            -10.6,
+            40
+          ],
+          [
+            "anvil",
+            -12.5,
+            6.5,
+            60
+          ],
+          [
+            "weapon_rack",
+            -16.0,
+            8.0,
+            70
+          ],
+          [
+            "barrel",
+            -15.2,
+            11.8,
+            0
+          ],
+          [
+            "cart",
+            -8.5,
+            -15.0,
+            30
+          ],
+          [
+            "crate",
+            6.5,
+            -16.5,
+            0
+          ],
+          [
+            "crate",
+            7.6,
+            -15.2,
+            25
+          ],
+          [
+            "barrel",
+            8.8,
+            -16.8,
+            0
+          ],
+          [
+            "sacks",
+            -10.0,
+            15.5,
+            120
+          ],
+          [
+            "barrel",
+            -8.6,
+            16.6,
+            0
+          ],
+          [
+            "crate",
+            16.5,
+            11.0,
+            60
+          ]
+        ]
+      }
     },
     "gate": {
       "mat": "stone_grey/#b0aca4",
-      "doors": "iron/#8a8a90",
-      "width": 12,
+      "doors": "iron/#5a5a62",
+      "width": 8,
       "height": 16,
       "x": 0,
       "z": -128,
-      "name": "The Gates of Thalindor"
+      "name": "The Gates of Thalindor",
+      "flat": 30,
+      "clear": 42,
+      "kit": {
+        "wall": {
+          "model": "res://assets/world/thalindor/thalindor_wall_v01.glb",
+          "scale": 0.9,
+          "sections": 2
+        },
+        "banner": {
+          "model": "res://assets/world/thalindor/thalindor_banner_v01.glb",
+          "scale": 0.8
+        },
+        "brazier": {
+          "model": "res://assets/world/thalindor/thalindor_brazier_v01.glb",
+          "scale": 0.9
+        },
+        "door": "res://assets/world/valoria/meshy/door_barn.glb"
+      }
     },
     "paths": [
       [
@@ -177,7 +302,50 @@
         ]
       ]
     ],
-    "size": 170
+    "size": 170,
+    "streams": [
+      {
+        "from": [
+          -108,
+          -60.3
+        ],
+        "to": [
+          108,
+          -84.8
+        ],
+        "width": 8,
+        "bank": 5,
+        "depth": 2.3
+      }
+    ],
+    "bridges": [
+      {
+        "model": "res://assets/world/thalindor/thalindor_bridge_v01.glb",
+        "at": [
+          -0.46,
+          -72.45
+        ],
+        "toward": [
+          8,
+          -40
+        ],
+        "walk": [
+          [
+            -7.7,
+            2.58
+          ],
+          [
+            3.0,
+            2.58
+          ],
+          [
+            8.3,
+            0.6
+          ]
+        ],
+        "width": 3.4
+      }
+    ]
   },
   "spawn": {
     "x": 0,
@@ -329,8 +497,8 @@
     "fp_brunna": {
       "name": "Brunna Alehearth",
       "title": "Quartermaster",
-      "x": 7.5,
-      "z": 31.5,
+      "x": 8.0,
+      "z": 26.0,
       "face": [
         0,
         30

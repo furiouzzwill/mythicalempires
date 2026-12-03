@@ -6,11 +6,14 @@ extends Node3D
 ##
 ## Everything here is a stand-in to build on: the ground, sky and scatter (trees, rocks,
 ## spires...) give each zone its own feel, and the outpost huts, fence and the capital's gate
-## are simple shapes until the real buildings are made. Each zone has its own scene in
+## are simple shapes until the real buildings are made. A zone with real buildings lists them
+## as a "kit" (Meshy models) on its outpost and gate; see _build_kit_outpost and _build_kit_gate.
+## "streams" cut frozen streams across the land, and "bridges" carry the road over them. Each zone has its own scene in
 ## scenes/zones/ that only says which zone file to use, so hand-placed art can go in there.
 ##
 ## Test hooks, after "--" on the command line:
-##   --view=outpost|gate|over|camp:<camp id>   start at a viewpoint
+##   --view=outpost|gate|over|bridge|camp:<camp id>   start at a viewpoint
+##   --at=x,z --yaw=degrees [--dist=metres]     or anywhere (yaw 0 looks north, 90 west)
 ##   --shot=/tmp/zone.png                       save a screenshot and quit
 ##   --class=mage                               play as another class
 ##   --nogameplay / --nohud                     just the place
@@ -44,6 +47,7 @@ func _ready() -> void:
 	_ensure_character()
 	_build_environment()
 	_build_terrain()
+	_build_streams()
 	_build_outpost()
 	_build_gate()
 	_scatter()
@@ -132,7 +136,7 @@ func _build_terrain() -> void:
 		if camp.has("x"):
 			terrain.flats.append([float(camp.x), float(camp.z), float(camp.get("r", 8)) * 0.6])
 	if not gate.is_empty():
-		terrain.flats.append([float(gate.x), float(gate.z), 12.0])
+		terrain.flats.append([float(gate.x), float(gate.z), float(gate.get("flat", 12.0))])
 	for line in land.get("paths", []):
 		var pts := PackedVector2Array()
 		for p in line:
@@ -198,6 +202,8 @@ func _build_outpost() -> void:
 	var fire := Npc.cookfire()
 	root.add_child(fire)
 	fire.position = c
+	if outpost.has("kit"):
+		_build_kit_outpost(root, c, r, exits)
 	# huts
 	var want := int(outpost.get("huts", 5))
 	var slots := 10
@@ -225,7 +231,7 @@ func _build_outpost() -> void:
 				_fence_piece(root, c, fr, a, a + step, fence)
 			a += step
 	# banners either side of each exit
-	if outpost.has("banner"):
+	if outpost.has("banner") and not outpost.has("kit"):
 		for ea in exits:
 			for s in [-1, 1]:
 				var ba: float = ea + s * 3.4 / (r + 1.6)
@@ -335,6 +341,9 @@ func _build_gate() -> void:
 	g.rotation.y = deg_to_rad(float(gate.get("yaw", 0)))
 	var w := float(gate.get("width", 12))
 	var hgt := float(gate.get("height", 14))
+	if gate.has("kit"):
+		_build_kit_gate(g, w)
+		return
 	var stone := _mat(gate.get("mat", "stone_grey"))
 	for s in [-1, 1]:
 		_box(g, Vector3(3.4, hgt, 3.4), Vector3(s * (w * 0.5 + 1.7), hgt * 0.5, 0), stone, true)
@@ -345,6 +354,303 @@ func _build_gate() -> void:
 		var fire := Npc.cookfire()
 		g.add_child(fire)
 		fire.position = Vector3(s * (w * 0.5 + 1.7), 0.2, 3.0)
+
+
+# ---------------------------------------------------------------- Meshy buildings
+
+## The outpost built from Meshy pieces (land.outpost.kit): a keep facing the fire, a ring of
+## wall sections with gaps where the paths leave, a banner on each tower beside a gap and
+## braziers by the keep's door and inside each gap. Every piece is optional:
+##   keep:    {model, scale, angle (degrees round the fire, 90 = south), dist}
+##   wall:    {model, scale, out (metres past the outpost's edge), gap (metres)}
+##   banner:  {model, scale}       brazier: {model, scale}
+##   props:   [[kit piece, x, z, yaw, size], ...] from Valoria's set, x and z from the fire
+func _build_kit_outpost(root: Node3D, c: Vector3, r: float, exits: Array) -> void:
+	var kit: Dictionary = outpost.kit
+	var brazier: Dictionary = kit.get("brazier", {})
+	if kit.has("keep"):
+		var k: Dictionary = kit.keep
+		var a := deg_to_rad(float(k.get("angle", 90)))
+		var at := c + Vector3(cos(a), 0, sin(a)) * float(k.get("dist", r * 0.6))
+		at.y = terrain.height(at.x, at.z) - 0.15
+		var ks := float(k.get("scale", 1.0))
+		var keep := _meshy(root, k.model, Transform3D(Basis(Vector3.UP, atan2(c.x - at.x, c.z - at.z)) * Basis.from_scale(Vector3.ONE * ks), at), "mesh")
+		keep.name = "Keep"
+		if not brazier.is_empty():
+			var front: float = _model_box(k.model).end.z * ks
+			for side in [-1, 1]:
+				_brazier(root, keep.transform * (Vector3(side * 3.6, 0, front / ks + 0.9)), brazier)
+	if kit.has("wall"):
+		_wall_ring(root, c, r, exits, kit)
+	# Valoria's crates, barrels, stalls and the like: [asset, x, z, yaw, size], x and z from the fire
+	for pr in kit.get("props", []):
+		var n := place_on_ground(pr[0], c.x + float(pr[1]), c.z + float(pr[2]), float(pr[3]) if pr.size() > 3 else 0.0, float(pr[4]) if pr.size() > 4 else 1.0)
+		n.reparent(root)
+
+
+## Wall sections round the outpost on a circle, chords end to end, stretched a little so
+## each stretch between two exits fills exactly.
+func _wall_ring(root: Node3D, c: Vector3, r: float, exits: Array, kit: Dictionary) -> void:
+	var w: Dictionary = kit.wall
+	var ws := float(w.get("scale", 1.0))
+	var box := _model_box(w.model)
+	var length := box.size.x * ws
+	var depth := box.size.z * ws
+	var big_r := r + float(w.get("out", 2.0))
+	var half_gap := asin(minf(1.0, float(w.get("gap", 7.0)) * 0.5 / big_r))
+	var ends: Array = []
+	for e in exits:
+		ends.append(fposmod(float(e), TAU))
+	ends.sort()
+	var runs: Array = []  # [from, to] angles of each stretch of wall
+	if ends.is_empty():
+		runs.append([0.0, TAU])
+	for i in ends.size():
+		var from: float = ends[i] + half_gap
+		var to: float = (ends[(i + 1) % ends.size()] + (TAU if i == ends.size() - 1 else 0.0)) - half_gap
+		if to > from:
+			runs.append([from, to])
+	var seg_angle := 2.0 * asin(minf(1.0, length * 0.5 / big_r))
+	for run in runs:
+		var arc: float = run[1] - run[0]
+		var n := maxi(1, roundi(arc / seg_angle))
+		var each: float = arc / n
+		var stretch := 2.0 * big_r * sin(each * 0.5) / length
+		for k in n:
+			var m: float = run[0] + each * (k + 0.5)
+			var out := Vector3(cos(m), 0, sin(m))
+			var at := c + out * big_r * cos(each * 0.5)
+			var tangent := Vector3(-out.z, 0, out.x) * length * stretch * 0.5
+			at.y = minf(terrain.height(at.x, at.z), minf(_ground_at(at + tangent), _ground_at(at - tangent))) - 0.3
+			var basis := Basis(Vector3.UP, atan2(out.x, out.z))  # its front (+Z) faces out
+			var seg := _meshy(root, w.model, Transform3D(basis * Basis.from_scale(Vector3(ws * stretch, ws, ws)), at), "box")
+			seg.name = "Wall%d" % root.get_child_count()
+			# a banner on the tower beside a gap, facing the way in
+			if kit.has("banner"):
+				var tower := length * stretch * 0.5 - 1.1 * ws
+				if k == 0 and not ends.is_empty():
+					_hang_banner(root, Transform3D(basis, at), Vector3(-tower, 0, depth * 0.5 + 0.15), kit.banner, box.size.y * ws)
+				if k == n - 1 and not ends.is_empty():
+					_hang_banner(root, Transform3D(basis, at), Vector3(tower, 0, depth * 0.5 + 0.15), kit.banner, box.size.y * ws)
+	# braziers just inside each gap, either side of the path
+	if kit.has("brazier"):
+		for e in ends:
+			var out := Vector3(cos(e), 0, sin(e))
+			var side := Vector3(-out.z, 0, out.x)
+			for sgn in [-1, 1]:
+				var p: Vector3 = c + out * (big_r - depth - 1.2) + side * sgn * 3.0
+				p.y = terrain.height(p.x, p.z)
+				_brazier(root, p, kit.brazier)
+
+
+## The capital's gate from Meshy wall sections (gate.kit): runs of wall either side of the
+## shut doors, banners on the towers beside the doors and braziers in front.
+##   wall: {model, scale, sections (each side)}   banner / brazier: {model, scale}
+##   door: a door model, fitted twice side by side
+func _build_kit_gate(g: Node3D, w: float) -> void:
+	var kit: Dictionary = gate.kit
+	var wd: Dictionary = kit.wall
+	var ws := float(wd.get("scale", 1.0))
+	var box := _model_box(wd.model)
+	var length := box.size.x * ws
+	var depth := box.size.z * ws
+	var hgt := box.size.y * ws
+	for side in [-1, 1]:
+		for k in int(wd.get("sections", 2)):
+			var x: float = side * (w * 0.5 + length * (k + 0.5) - 0.9 * ws)
+			var local := Vector3(x, 0, 0)
+			var world := g.transform * local
+			var low := minf(_ground_at(world), minf(_ground_at(g.transform * (local + Vector3(length * 0.5, 0, 0))), _ground_at(g.transform * (local - Vector3(length * 0.5, 0, 0)))))
+			local.y = low - g.position.y - 0.3
+			var seg := _meshy(g, wd.model, Transform3D(Basis.from_scale(Vector3.ONE * ws), local), "box")
+			seg.name = "GateWall%d" % g.get_child_count()
+			if k == 0 and kit.has("banner"):
+				_hang_banner(g, Transform3D(Basis.IDENTITY, local), Vector3(-side * (length * 0.5 - 1.1 * ws), 0, depth * 0.5 + 0.15), kit.banner, hgt)
+	# the doors, shut, between the two towers: two leaves of a door model when the kit names
+	# one, a plain slab otherwise; the slab always blocks the way
+	var door_h := hgt * 0.8
+	var doors := _box(g, Vector3(w + 0.6, door_h, 0.7), Vector3(0, door_h * 0.5 - 0.3, 0), _mat(gate.get("doors", "planks/#6a4a30")), true)
+	doors.name = "Doors"
+	if kit.has("door"):
+		doors.visible = false
+		var db := _model_box(kit.door)
+		for side in [-1, 1]:
+			var k := Vector3((w * 0.5 + 0.3) / db.size.x, door_h / db.size.y, 0.5 / db.size.z)
+			var centre := Vector3(side * (w * 0.25 + 0.15), -0.3, 0)
+			var leaf := _meshy(g, kit.door, Transform3D(Basis.from_scale(k), centre - Vector3(db.get_center().x, db.position.y, db.get_center().z) * k))
+			leaf.name = "DoorLeaf"
+	if kit.has("brazier"):
+		for side in [-1, 1]:
+			var p := Vector3(side * (w * 0.5 + 1.6), 0, depth * 0.5 + 2.2)
+			p.y = _ground_at(g.transform * p) - g.position.y
+			_brazier(g, p, kit.brazier)
+
+
+## A Meshy model under parent. collide: "mesh" (its own triangles), "box" (its bounds) or "none".
+func _meshy(parent: Node3D, path: String, xform: Transform3D, collide: String = "none") -> Node3D:
+	var inst: Node3D = load(path).instantiate()
+	inst.transform = xform
+	parent.add_child(inst)
+	if collide == "mesh":
+		for mi in inst.find_children("*", "MeshInstance3D", true, false):
+			var key := "%s/%s" % [path, mi.name]
+			if not _shapes.has(key):
+				_shapes[key] = (mi as MeshInstance3D).mesh.create_trimesh_shape()
+			var body := StaticBody3D.new()
+			var cs := CollisionShape3D.new()
+			cs.shape = _shapes[key]
+			body.add_child(cs)
+			mi.add_child(body)
+	elif collide == "box":
+		# its bounds (a little thinner front to back), on an unscaled body beside it
+		var b := _model_box(path)
+		var k := xform.basis.get_scale()
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = b.size * k * Vector3(1.0, 1.0, 0.8)
+		cs.shape = bs
+		cs.position = b.get_center() * k
+		body.add_child(cs)
+		body.transform = Transform3D(xform.basis.orthonormalized(), xform.origin)
+		parent.add_child(body)
+	return inst
+
+
+## A model's bounds in its own space (cached).
+func _model_box(path: String) -> AABB:
+	var key := "box:" + path
+	if not _shapes.has(key):
+		var inst: Node3D = load(path).instantiate()
+		_shapes[key] = KitBuilding.model_aabb(inst)
+		inst.free()
+	return _shapes[key]
+
+
+func _ground_at(p: Vector3) -> float:
+	return terrain.height(p.x, p.z)
+
+
+## A banner hung flat on a wall: at is the wall's place and facing, local where on it (its
+## outer face), wall_h how tall the wall is.
+func _hang_banner(parent: Node3D, at: Transform3D, local: Vector3, spec: Dictionary, wall_h: float) -> void:
+	var bs := float(spec.get("scale", 1.0))
+	var size := _model_box(spec.model).size * bs
+	local.y = wall_h * 0.82 - size.y
+	_meshy(parent, spec.model, Transform3D(at.basis * Basis.from_scale(Vector3.ONE * bs), at * local))
+
+
+## A stone brazier with a fire in its bowl.
+func _brazier(parent: Node3D, at: Vector3, spec: Dictionary) -> void:
+	var bs := float(spec.get("scale", 1.0))
+	var b := _meshy(parent, spec.model, Transform3D(Basis.from_scale(Vector3.ONE * bs), at), "none")
+	b.name = "Brazier"
+	var top := _model_box(spec.model).end.y
+	var flame := CombatFx.glow_mat(Color("#ffa040"), 3.0, 0.9)
+	for k in 3:
+		var f := _cyl(b, 0.0, 0.2 - k * 0.04, 0.48 - k * 0.1, Vector3((k - 1) * 0.1, top - 0.15 + (0.24 - k * 0.05), 0), flame, 6)
+		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var light := FlickerLight.new()
+	light.light_color = Color("#ff9a40")
+	light.base_energy = 2.0
+	light.omni_range = 7.0
+	light.flicker = 0.6
+	light.position.y = top + 0.5
+	b.add_child(light)
+	_solid(b, 0.6, top)
+
+
+# ---------------------------------------------------------------- streams and bridges
+
+## Ice along each stream's bed, then the bridges over them.
+func _build_streams() -> void:
+	var ice := StandardMaterial3D.new()
+	ice.albedo_color = Color("#9dbfd6")
+	ice.roughness = 0.18
+	ice.metallic_specular = 0.9
+	ice.rim_enabled = true
+	ice.rim = 0.3
+	for st in terrain.streams:
+		var a: Vector2 = st.a
+		var b: Vector2 = st.b
+		var dir := (b - a).normalized()
+		var side: Vector2 = Vector2(-dir.y, dir.x) * (float(st.width) * 0.5 + 0.3)
+		var steps := maxi(2, int(a.distance_to(b) / 1.5))
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in steps:
+			var p0 := a.lerp(b, float(i) / steps)
+			var p1 := a.lerp(b, float(i + 1) / steps)
+			var q := [p0 - side, p0 + side, p1 + side, p1 - side]
+			var v: Array[Vector3] = []
+			for pt in q:
+				v.append(Vector3(pt.x, maxf(terrain.height(pt.x, pt.y), terrain.height((p0.x + p1.x) * 0.5, (p0.y + p1.y) * 0.5)) + 0.1, pt.y))
+			for t in [[0, 2, 1], [0, 3, 2]]:
+				for j in t:
+					tool.set_normal(Vector3.UP)
+					tool.set_uv(Vector2(v[j].x, v[j].z) * 0.2)
+					tool.add_vertex(v[j])
+		var mi := MeshInstance3D.new()
+		mi.name = "Ice"
+		mi.mesh = tool.commit()
+		mi.material_override = ice
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+	for br in land.get("bridges", []):
+		_bridge(br)
+
+
+## A bridge over a stream: at is its middle (on the stream), toward the point its +X end (the
+## stairs on Meshy's bridge) faces. walk is the walkway along its length, [x, y] in the
+## model's own metres; the hero walks on that (and on ramps down to the ground at each end),
+## not on the model's steps, which a body can't climb.
+func _bridge(br: Dictionary) -> void:
+	var at := Vector3(float(br.at[0]), 0, float(br.at[1]))
+	at.y = terrain.height(at.x, at.z) + float(br.get("lift", -0.15))
+	var dir := (Vector2(float(br.toward[0]), float(br.toward[1])) - Vector2(at.x, at.z)).normalized()
+	var bs := float(br.get("scale", 1.0))
+	var basis := Basis(Vector3.UP, atan2(-dir.y, dir.x))
+	var node := _meshy(self, br.model, Transform3D(basis * Basis.from_scale(Vector3.ONE * bs), at), "none")
+	node.name = "Bridge"
+	var pts: Array[Vector3] = []
+	for p in br.get("walk", []):
+		pts.append(Vector3(float(p[0]) * bs, float(p[1]) * bs, 0))
+	if pts.size() < 2:
+		return
+	var xf := Transform3D(basis, at)
+	var width := float(br.get("width", 3.4)) * bs
+	# down to the ground past each end
+	var ramps := [false, false]
+	for end in [1, 0]:
+		var p: Vector3 = pts[0] if end == 0 else pts[pts.size() - 1]
+		var reach := p + Vector3(signf(p.x) * 3.0, 0, 0)
+		reach.y = _ground_at(xf * reach) - at.y
+		if p.y - reach.y > 0.15:
+			ramps[end] = true
+			if end == 0:
+				pts.insert(0, reach)
+			else:
+				pts.append(reach)
+	var body := StaticBody3D.new()
+	body.name = "Walkway"
+	node.add_child(body)
+	body.transform = node.transform.affine_inverse() * xf
+	for i in pts.size() - 1:
+		var p0: Vector3 = pts[i]
+		var p1: Vector3 = pts[i + 1]
+		var mid := (p0 + p1) * 0.5
+		var run := p0.distance_to(p1)
+		var tilt := atan2(p1.y - p0.y, p1.x - p0.x)
+		for part in [[0.0, width, 0.3, -0.15], [width * 0.5 + 0.15, 0.3, 1.2, 0.6], [-width * 0.5 - 0.15, 0.3, 1.2, 0.6]]:
+			var cs := CollisionShape3D.new()
+			var shape := BoxShape3D.new()
+			shape.size = Vector3(run + 0.05, part[2], part[1])
+			cs.shape = shape
+			var b := Basis(Vector3.BACK, tilt)
+			cs.transform = Transform3D(b, mid + b * Vector3(0, part[3], 0) + Vector3(0, 0, part[0]))
+			if part[0] != 0.0 and ((i == 0 and ramps[0]) or (i == pts.size() - 2 and ramps[1])):
+				continue  # no rails on the ramps down to the ground
+			body.add_child(cs)
 
 
 # ---------------------------------------------------------------- trees, rocks and the like
@@ -383,8 +689,10 @@ func _clear_spot(x: float, z: float, keep_off: float) -> bool:
 		return false  # an open clearing round the outpost
 	if terrain.path_distance(x, z) < terrain.path_width + keep_off:
 		return false
-	if not gate.is_empty() and Vector2(x - float(gate.x), z - float(gate.z)).length() < 22.0:
+	if not gate.is_empty() and Vector2(x - float(gate.x), z - float(gate.z)).length() < float(gate.get("clear", 22.0)):
 		return false
+	if terrain.stream_distance(x, z) < 12.0 + keep_off:
+		return false  # the stream banks and the ice stay clear
 	return true
 
 
@@ -695,10 +1003,20 @@ func _apply_test_args() -> void:
 		at = Vector3(float(sp.get("x", 0)), 0, float(sp.get("z", 10)))
 		look = float(sp.get("yaw", 0))
 		dist = 9.0
-	elif view == "over":  # high over the outpost
-		at = Vector3(float(outpost.get("x", 0)), 0, float(outpost.get("z", 0)) + 26.0)
+	elif view == "over":  # high over the outpost, looking in over its walls
+		at = Vector3(float(outpost.get("x", 0)), 0, float(outpost.get("z", 0)) + (8.0 if outpost.has("kit") else 26.0))
 		pitch = -0.7
 		dist = 32.0
+	elif view == "bridge" and not land.get("bridges", []).is_empty() and not terrain.streams.is_empty():
+		# out on the ice downstream, looking back at the bridge
+		var br: Dictionary = land.bridges[0]
+		var st: Dictionary = terrain.streams[0]
+		var along: Vector2 = (st.b - st.a).normalized()
+		var p := Vector2(float(br.at[0]), float(br.at[1])) + along * 20.0
+		at = Vector3(p.x, 0, p.y)
+		look = atan2(along.x, along.y)
+		dist = 9.0
+		pitch = -0.1
 	elif view == "gate" and not gate.is_empty():
 		at = Vector3(float(gate.x), 0, float(gate.z) + 30.0)
 		dist = 8.0
@@ -708,6 +1026,11 @@ func _apply_test_args() -> void:
 			if camp.id == view.substr(5) and camp.has("x"):
 				at = Vector3(float(camp.x) + 4.0, 0, float(camp.z) + float(camp.get("r", 8)) + 10.0)
 				dist = 8.0
+	if _arg("at") != "":  # --at=x,z --yaw=degrees: anywhere, facing any way
+		var xz := _arg("at").split(",")
+		at = Vector3(float(xz[0]), 0, float(xz[1]))
+		look = deg_to_rad(float(_arg("yaw")))
+		dist = float(_arg("dist")) if _arg("dist") != "" else 9.0
 	if at != Vector3.INF:
 		player.global_position = Vector3(at.x, terrain.height(at.x, at.z) + 0.2, at.z)
 		player.face(look)

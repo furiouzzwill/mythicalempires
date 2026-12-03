@@ -15,6 +15,9 @@ var edge := 45.0           # how tall the mountains round the edge are
 var flats: Array = []      # [x, z, r]: kept level (the outpost, camps)
 var paths: Array = []      # each a PackedVector2Array: dirt tracks, kept fairly level
 var path_width := 3.2
+## Frozen streams cut across the land: {a, b (Vector2 ends), width (the flat icy bed),
+## bank (how far the sides slope up) and depth (below the ground along its middle)}.
+var streams: Array = []
 
 var _rolling := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
@@ -43,6 +46,9 @@ func _init(land: Dictionary) -> void:
 	_patches.seed = seed + 3
 	_patches.frequency = 0.025
 	_patches.fractal_octaves = 2
+	for st in land.get("streams", []):
+		streams.append({"a": Vector2(float(st.from[0]), float(st.from[1])), "b": Vector2(float(st.to[0]), float(st.to[1])),
+			"width": float(st.get("width", 8.0)), "bank": float(st.get("bank", 5.0)), "depth": float(st.get("depth", 2.0))})
 
 
 ## Fill in the heights once the flats and paths are known.
@@ -75,10 +81,32 @@ func flatness(x: float, z: float) -> float:
 
 
 func shape(x: float, z: float) -> float:
+	var h := _land(x, z)
+	for st in streams:
+		var q := Geometry2D.get_closest_point_to_segment(Vector2(x, z), st.a, st.b)
+		var d := q.distance_to(Vector2(x, z))
+		var half: float = st.width * 0.5
+		if d < half + st.bank:
+			# the bed follows the lie of the land (not its ridges) along the stream's middle
+			var bed: float = _land(q.x, q.y, false) - st.depth
+			h = lerpf(h, bed, 1.0 - smoothstep(half, half + st.bank, d))
+	return h
+
+
+## How far a point is from the nearest stream's middle (INF with none).
+func stream_distance(x: float, z: float) -> float:
+	var best := INF
+	for st in streams:
+		best = minf(best, Geometry2D.get_closest_point_to_segment(Vector2(x, z), st.a, st.b).distance_to(Vector2(x, z)))
+	return best
+
+
+## The ground before any stream cuts it; rough = false leaves out the bumps and ridges.
+func _land(x: float, z: float, rough := true) -> float:
 	var keep := 1.0 - flatness(x, z)
 	var on_path := 1.0 - smoothstep(path_width, path_width + 10.0, path_distance(x, z))
-	var h := _rolling.get_noise_2d(x, z) * hills + _detail.get_noise_2d(x, z) * 0.5
-	if crags > 0.0:
+	var h := _rolling.get_noise_2d(x, z) * hills + (_detail.get_noise_2d(x, z) * 0.5 if rough else 0.0)
+	if crags > 0.0 and rough:
 		h += maxf(0.0, _ridge.get_noise_2d(x, z) + 0.15) * crags * (1.0 - on_path)
 	h *= keep * lerpf(1.0, 0.3, on_path)
 	var e := maxf(absf(x), absf(z))
