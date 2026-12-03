@@ -1133,6 +1133,189 @@ def tavern_inside(name="tavern_inside"):
     return p
 
 
+def general_store_inside(name="general_store_inside"):
+    """Valoria Provisions' shop floor, fitted inside Will's Meshy store (the Blue Roof Bakery,
+    scaled 1.2x) after tools/blender/cut_shell.py opened its doorway, shop window and side window.
+    Sizes come from measuring that model: walls at x -3.66 / 3.6, front 2.64 and back -2.76 (game z),
+    an arched doorway 1.28 m wide right of centre, a wide shop window on the left of the front and
+    one window in the left wall. The counter is laid out so the shopkeeper's spot behind it is at
+    (-1.0, 2.15), where the gameplay branch stands Willa Pratt."""
+    p = Part(name)
+    p.meta.update({"title": "Valoria Provisions", "sub": "General Goods", "shell": True})
+    x0, x1, yf, yb, g, t = -3.53, 3.47, -2.51, 2.63, 3.5, 0.12
+    w, d = x1 - x0, yb - yf
+    cx, cy = (x0 + x1) / 2, (yf + yb) / 2
+    xi0, xi1, yi0, yi1 = x0 + t, x1 - t, yf + t, yb - t
+    door_x, door_w, door_h = 1.82, 1.28, 2.62
+    shop_x, shop_w, shop_b, shop_t = -1.35, 3.1, 1.3, 2.68
+    side_y, side_w, side_b, side_t = 0.065, 1.2, 1.88, 2.86
+    front_glass, side_glass = -2.64, 3.54
+    # plank floor, stone walls lining the shell
+    p.box((w, d, FLOOR), (cx, cy, FLOOR / 2), "planks")
+    with p.at((cx, yf + t / 2, 0)):
+        wall_run(p, w, g, t, "stone_in", [(door_x - cx, door_w, 0.0, door_h), (shop_x - cx, shop_w + 0.04, shop_b, shop_t)])
+    with p.at((cx, yb - t / 2, 0)):
+        wall_run(p, w, g, t, "stone_in")
+    for side, x in ((-1, x0), (1, x1)):
+        with p.at((x - side * t / 2, cy, 0), (0, 0, PI / 2)):
+            wall_run(p, d - 2 * t, g, t, "stone_in", [(side_y - cy, side_w + 0.04, side_b, side_t)] if side < 0 else [])
+    # the shop window on the street and the window in the left wall: frames, stone reveals, clear glass
+    with p.at((shop_x, yi0 + 0.005, (shop_b + shop_t) / 2)):
+        inner_window(p, shop_w - 0.16, shop_t - shop_b - 0.16, pane=False)
+    with p.at((shop_x, yf, (shop_b + shop_t) / 2)):
+        window_tunnel(p, shop_w, shop_t - shop_b, yf - front_glass + 0.02)
+    with p.at((shop_x, front_glass + 0.03, (shop_b + shop_t) / 2)):
+        leaded_pane(p, shop_w, shop_t - shop_b)
+    with p.at((xi0 + 0.005, side_y, (side_b + side_t) / 2), (0, 0, PI / 2)):
+        inner_window(p, side_w - 0.16, side_t - side_b - 0.16, pane=False)
+    with p.at((x0, side_y, (side_b + side_t) / 2), (0, 0, -PI / 2)):
+        window_tunnel(p, side_w, side_t - side_b, side_glass - abs(x0) + 0.02)
+    with p.at((-(side_glass - 0.03), side_y, (side_b + side_t) / 2), (0, 0, PI / 2)):
+        leaded_pane(p, side_w, side_t - side_b)
+    # board ceiling, beams front to back with carved supports where they meet a wall
+    beam0, gap = x0 + 0.6, (w - 1.2) / 4
+    p.box((w, d, 0.14), (cx, cy, g + 0.07), "ceiling", grain="x", uv_offset=(cx - beam0, 0.0),
+          uv_scale=(2.0 / gap, 1.4))
+    for i in range(5):
+        bx = beam0 + i * gap
+        beam_run(p, (bx, yi0), (bx, yi1), g, flip=i)
+        corbel(p, (bx, yi1), (0, -1), g - BEAM_H)
+        if abs(bx - door_x) > door_w / 2 + 0.25 and abs(bx - shop_x) > shop_w / 2 + 0.2:
+            corbel(p, (bx, yi0), (0, 1), g - BEAM_H)
+    # the doorway: a step up from the street and the door, which opens inward with F
+    door_sill(p, door_x, door_w, yf, t + 0.04, mat="cobblestone", run=0.8)
+    door(p, "door_store", (door_x + door_w / 2 - 0.01, yi0 + 0.06, FLOOR + 0.01), -1, door_w - 0.02, door_h - FLOOR - 0.03)
+    # the counter across the back left with the scale on it, shelves of goods behind on the back wall
+    p.prop("shop_counter", (-1.1, 1.35, FLOOR), fit=(2.4, 1.05, 0.7))
+    p.prop("merchant_scale", (-1.75, 1.3, FLOOR + 1.05), height=0.5, solid=False)
+    p.prop("goods_shelf", (-2.7, yi1 - 0.24, FLOOR), height=2.2)
+    p.prop("goods_shelf", (0.6, yi1 - 0.24, FLOOR), height=2.2)
+    # the right wall: potions and travel bags; sacks and a crate in the back corner
+    p.prop("potion_cabinet", (xi1 - 0.25, 1.05, FLOOR), yaw=-PI / 2, height=1.8)
+    p.prop("bag_rack", (xi1 - 0.3, -0.55, FLOOR), yaw=-PI / 2, height=1.6)
+    p.prop("sacks", (xi1 - 0.45, yi1 - 0.4, FLOOR), yaw=0.4, height=0.75)
+    p.prop("crate", (1.75, yi1 - 0.35, FLOOR), yaw=0.15, height=0.7)
+    # bread under the shop window where the street can see it, apples by the door
+    p.prop("bread_table", (shop_x, yi0 + 0.75, FLOOR), height=0.9)
+    p.prop("apple_barrel", (0.65, yi0 + 0.42, FLOOR), height=1.0)
+    # herbs hanging from the beams, a lantern over the counter and one by the door
+    for hx, hy2 in ((beam0 + gap, 0.2), (beam0 + 3 * gap, 0.55)):
+        p.prop("herb_rack", (hx, hy2, g - BEAM_H - 0.8), height=0.8, solid=False)
+    lantern(p, (-1.1, 0.85, g - 0.45), hang=0.3, energy=1.1, rng=5.5)
+    lantern(p, (2.2, -0.9, g - 0.45), hang=0.3, energy=0.9, rng=5.0)
+    # where the game walks and what counts as inside
+    p.point("door_out", (door_x, yf - 3.2, 0))
+    p.point("door_in", (door_x, yi0 + 1.3, FLOOR))
+    p.point("counter", (-1.0, 0.4, FLOOR))
+    p.point("counter_look", (-1.0, yi1, FLOOR))
+    p.point("shopkeeper", (-1.0, 2.15, FLOOR))
+    p.point("window_look", (shop_x, yf, FLOOR))
+    p.indoor((xi0, yi0 + 0.3, -0.5), (xi1, yi1, g))
+    return p
+
+
+# Stand-ins for the general store furniture Will is making in Meshy (each faces -Y, like the kit).
+
+def shop_counter(name="shop_counter"):
+    p = Part(name)
+    p.box((2.4, 0.62, 1.0), (0, 0.04, 0.5), "planks")
+    p.box((2.5, 0.76, 0.08), (0, 0, 1.04), "timber", bevel=0.02)
+    for i in range(4):
+        p.box((0.08, 0.05, 0.96), (-1.1 + i * 0.733, -0.28, 0.48), "timber")
+    return p
+
+
+def goods_shelf(name="goods_shelf"):
+    p = Part(name)
+    rnd = random.Random(21)
+    shelf_unit(p, -0.6, 0.6, 0.0, 0.0, [0.5, 0.95, 1.4, 1.85], depth=0.42)
+    for zz in (0.53, 0.98, 1.43, 1.88):
+        x = -0.48
+        while x < 0.48:
+            r = rnd.random()
+            if r < 0.3:
+                p.blob(0.09, (x, 0.0, zz + 0.07), "bread", scale=(1.4, 0.9, 0.75), lumps=0.2, subdiv=1, seed=int(x * 100))
+            elif r < 0.6:
+                bottle(p, (x, 0.0, zz), "pewter", h=0.22)
+            elif r < 0.8:
+                p.box((0.2, 0.26, 0.08), (x, 0.0, zz + 0.04), "cloth_cream")
+            else:
+                candle(p, (x, 0.0, zz), h=0.18)
+            x += rnd.uniform(0.18, 0.26)
+    return p
+
+
+def potion_cabinet(name="potion_cabinet"):
+    p = Part(name)
+    rnd = random.Random(23)
+    shelf_unit(p, -0.5, 0.5, 0.0, 0.0, [0.45, 0.9, 1.35], depth=0.32)
+    p.box((1.08, 0.36, 0.08), (0, 0, 1.76), "timber")
+    for zz in (0.48, 0.93, 1.38):
+        x = -0.4
+        while x < 0.4:
+            bottle(p, (x, 0.0, zz), rnd.choice(["glass_lit", "bottle", "paint_blue"]), h=rnd.uniform(0.16, 0.26))
+            x += rnd.uniform(0.12, 0.17)
+    return p
+
+
+def bread_table(name="bread_table"):
+    p = Part(name)
+    p.box((1.2, 0.6, 0.06), (0, 0, 0.72), "planks")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p.box((0.06, 0.06, 0.7), (sx * 0.52, sy * 0.24, 0.35), "timber")
+    rnd = random.Random(25)
+    for i in range(7):
+        p.blob(0.1, (-0.45 + i * 0.15, rnd.uniform(-0.12, 0.12), 0.82), "bread", scale=(1.4, 1.0, 0.75), lumps=0.2,
+               subdiv=1, seed=40 + i)
+    return p
+
+
+def merchant_scale(name="merchant_scale"):
+    p = Part(name)
+    p.box((0.3, 0.16, 0.03), (0, 0, 0.015), "timber")
+    p.cyl(0.015, 0.42, (0, 0, 0.24), "gold", seg=8)
+    p.box((0.42, 0.02, 0.02), (0, 0, 0.44), "gold")
+    for sx in (-1, 1):
+        p.cyl(0.08, 0.015, (sx * 0.19, 0, 0.2), "gold", seg=12)
+    return p
+
+
+def apple_barrel(name="apple_barrel"):
+    p = Part(name)
+    p.cyl(0.32, 0.9, (0, 0, 0.45), "planks", seg=14)
+    for zz in (0.15, 0.75):
+        p.cyl(0.335, 0.05, (0, 0, zz), "iron", seg=14)
+    rnd = random.Random(27)
+    for i in range(9):
+        a = 2 * PI * i / 9
+        p.sphere(0.06, (math.cos(a) * 0.18 * rnd.uniform(0.3, 1), math.sin(a) * 0.18 * rnd.uniform(0.3, 1), 0.93 + rnd.uniform(0, 0.05)),
+                 "apple", seg=8, rings=5)
+    return p
+
+
+def herb_rack(name="herb_rack"):
+    p = Part(name)
+    p.cyl(0.03, 1.1, (0, 0, 0.75), "timber", rot=(0, PI / 2, 0), seg=6)
+    rnd = random.Random(29)
+    for i in range(6):
+        x = -0.45 + i * 0.18
+        p.cyl(0.004, 0.25, (x, 0, 0.62), "rope", seg=4)
+        p.blob(0.06, (x, 0, 0.42), "leaves" if i % 2 else "bread", scale=(0.7, 0.7, 1.8), lumps=0.3, subdiv=1, seed=60 + i)
+    return p
+
+
+def bag_rack(name="bag_rack"):
+    p = Part(name)
+    for sx in (-1, 1):
+        p.box((0.06, 0.3, 1.5), (sx * 0.55, 0, 0.75), "timber")
+        p.box((0.3, 0.4, 0.06), (sx * 0.55, 0, 0.03), "timber")
+    p.box((1.2, 0.06, 0.08), (0, 0, 1.45), "timber")
+    for i, x in enumerate((-0.35, 0.0, 0.35)):
+        p.blob(0.16, (x, -0.06, 1.12), "leather" if i != 1 else "cloth_cream", scale=(1.0, 0.5, 1.2), lumps=0.15, subdiv=1, seed=70 + i)
+    return p
+
+
 # Stand-ins for the tavern furniture Will is making in Meshy (each faces -Y, like the kit).
 
 def bar_counter(name="bar_counter"):
@@ -1413,13 +1596,17 @@ def throne_room(name="throne_room"):
 ASSETS = {
     "tavern": tavern, "blacksmith": blacksmith, "general_store": general_store, "throne_room": throne_room,
     "door_tavern": lambda: door_leaf("door_tavern", 1.08, 2.75),
-    "door_store": lambda: door_leaf("door_store", 1.58, 2.55),
+    "door_store": lambda: door_leaf("door_store", 1.58, 2.55),  # the Blender store's; the Meshy store uses Will's oak door
     "door_smithy": lambda: door_leaf("door_smithy", 2.18, 3.15, "barn"),
     "door_throne": lambda: door_leaf("door_throne", 2.14, 6.16, "great"),
     "door_smithy_bay": lambda: door_leaf("door_smithy_bay", 2.02, BAY_DOOR_H, "barn"),
     "blacksmith_inside": blacksmith_inside,
     "beam": beam, "corbel": corbel_piece,
     "tavern_inside": tavern_inside,
+    "general_store_inside": general_store_inside,
+    "shop_counter": shop_counter, "goods_shelf": goods_shelf, "potion_cabinet": potion_cabinet,
+    "bread_table": bread_table, "merchant_scale": merchant_scale, "apple_barrel": apple_barrel,
+    "herb_rack": herb_rack, "bag_rack": bag_rack,
     "door_tavern_in": lambda: door_leaf("door_tavern_in", 1.16, 2.35),
     "bar_counter": bar_counter, "bar_shelf": bar_shelf, "keg_rack": keg_rack, "fireplace": fireplace,
     "chandelier": chandelier_piece, "round_table": round_table_piece, "long_table": long_table,
