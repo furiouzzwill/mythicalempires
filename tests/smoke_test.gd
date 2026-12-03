@@ -28,21 +28,20 @@ func _models() -> void:
 				check(load(dir + f) != null, "model loads: " + dir + f)
 
 
-## Each class gets its own Valorian model, and the mage's and ranger's have every moving clip
-## and their four abilities' moves.
+## Each class gets its own Valorian model, with the moving clips every class shares and its
+## four abilities' moves.
 func _class_models() -> void:
 	var gs := root.get_node("GameState")
 	for cls in ["warrior", "mage", "ranger"]:
 		var scene: PackedScene = gs.model_scene("valoria", "male", cls)
-		check(scene != null, "a Valorian %s model" % cls)
-		if scene == null or cls == "warrior":
+		check(scene != null and scene.resource_path.contains("_%s_" % cls), "the Valorian %s has their own model" % cls)
+		if scene == null:
 			continue
-		check(scene.resource_path.contains("_%s_" % cls), "the %s wears their own outfit" % cls)
 		var body := scene.instantiate()
 		root.add_child(body)
 		var a := HeroAnimator.new()
 		check(a.setup(body.find_child("AnimationPlayer", true, false)), "%s animator builds" % cls)
-		for role in HeroAnimator.ROLES:
+		for role in ["idle", "combat", "walk", "run", "jump", "hit", "die"]:
 			check(a.has_clip(role), "%s has a %s clip" % [cls, role])
 		for id in root.get_node("GameData").classes[cls].abilities:
 			check(a.play_move(id, false), "%s plays %s" % [cls, id])

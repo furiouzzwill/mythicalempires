@@ -3,7 +3,7 @@ extends Node
 ## Available everywhere as the GameState autoload.
 
 const MODEL_PATH := "res://assets/characters/%s/%s/%s_%s_v%02d.glb"
-## A class's own outfit for a race: valorian_male_mage_v01.glb next to valorian_male_v01.glb.
+## A class's own model for a race: valorian_male_mage_v01.glb next to valorian_male_v01.glb.
 const CLASS_MODEL_PATH := "res://assets/characters/%s/%s/%s_%s_%s_v%02d.glb"
 
 ## {"name", "side", "race", "sex", "class", "level", "city"}

@@ -6,19 +6,19 @@ extends RefCounted
 ##   moves:  spells, shots and hit reactions on top. Standing still they use the whole body;
 ##           while moving or in the air only the upper body, so the legs keep going under a cast.
 ## All the classes share the moving clips, so they move the same; each class has its own moves.
-## A model that's missing a clip falls back (the first warrior only has Walking, Running and
-## Alert, so it skips the moves it doesn't have).
+## A model that's missing a clip falls back (the warrior has no crouch or falling clip, so he
+## crouches with his walk and falls in the air pose).
 
 ## Which clip plays each part, best first (names as Meshy exports them). Walking backward is
 ## the walk played in reverse, so it moves in the same style as walking forward (Meshy's own
 ## Walk Backward clip comes from a different mover and looks like someone else).
 const ROLES := {
-	"idle": ["Idle", "Alert"],
-	"combat": ["Combat_Stance", "Idle", "Alert"],
+	"idle": ["Idle_02", "Idle", "Alert"],
+	"combat": ["Combat_Stance", "Idle_02", "Idle", "Alert"],
 	"walk": ["Walking"],
 	"run": ["Running"],
 	"crouch": ["Cautious_Crouch_Walk_Forward"],
-	"jump": ["Regular_Jump"],
+	"jump": ["Basic_Jump", "Regular_Jump"],
 	"fall": ["Fall1"],
 	"hit": ["Hit_Reaction"],
 	"die": ["dying_backwards"],
@@ -29,8 +29,15 @@ const CLIP_SPEED := {"walk": 1.45, "run": 4.3, "crouch": 1.65}
 
 ## One-shot moves: the stretch of a clip to play (seconds) and how fast. Spells with a cast bar
 ## give `release`, the moment the spell leaves the hand: the wind-up up to it is stretched to
-## the cast time, so the spell flies when the bar fills. Auto attacks are "bolt" and "arrow".
+## the cast time, so the spell flies when the bar fills. Auto attacks are "melee", "bolt" and
+## "arrow".
 const MOVES := {
+	# warrior
+	"heroic_strike": {"clip": "Attack", "from": 0.3, "to": 2.2, "speed": 1.4},
+	"charge": {"clip": "Charged_Slash", "from": 0.2, "to": 1.6, "speed": 1.2},
+	"whirlwind": {"clip": "Axe_Spin_Attack", "from": 0.0, "to": 2.5, "speed": 1.3},
+	"last_stand": {"clip": "Sword_Shout", "from": 0.4, "to": 3.0, "speed": 1.3},
+	"melee": {"clip": "Double_Combo_Attack", "from": 0.0, "to": 1.4, "speed": 1.2},
 	# mage
 	"fireball": {"clip": "Charged_Spell_Cast", "from": 0.0, "to": 2.6, "release": 1.95},
 	"ice_lance": {"clip": "mage_soell_cast", "from": 0.35, "to": 1.6, "speed": 1.25},
@@ -45,9 +52,9 @@ const MOVES := {
 	"arrow": {"clip": "Archery_Shot_1", "from": 0.25, "to": 1.0, "speed": 1.2},
 }
 
-## Standing jump: Regular_Jump leaves the ground at 0.45 s and lands at 1.1 s.
-const JUMP_TAKEOFF := 0.45
-const JUMP_LAND := 1.1
+## Each jump clip's take-off, landing and back-on-its-feet times (seconds), and how fast to
+## play the landing (Basic_Jump lands in a deep crouch that's slow at its own pace).
+const JUMPS := {"Regular_Jump": [0.45, 1.1, 1.75, 1.0], "Basic_Jump": [1.62, 2.36, 3.6, 1.7]}
 ## How long a jump from standing is in the air (Player.JUMP_SPEED and gravity).
 const AIR_TIME := 1.02
 ## In the air this long without jumping (walked off a ledge) shows the airborne pose; this
@@ -110,7 +117,7 @@ func tick(delta: float, on_floor: bool, speed: float, mode: String, jumped: bool
 		_air_t = 0.0
 		if _clips.has("jump"):
 			_jump_t = 0.0
-			_scale("jump", (JUMP_LAND - JUMP_TAKEOFF) / AIR_TIME)
+			_scale("jump", (_jump_at(1) - _jump_at(0)) / AIR_TIME)
 			_go("jump")
 		else:
 			_jump_t = -1.0
@@ -134,13 +141,13 @@ func tick(delta: float, on_floor: bool, speed: float, mode: String, jumped: bool
 		_was_floor = true
 		_air_t = 0.0
 		if _state == "jump" and speed < 0.1:
-			_scale("jump", 1.0)  # play out the landing
+			_scale("jump", _jump_at(3))  # play out the landing
 			_jump_t = 0.0
 			return
 		_jump_t = -1.0
 	if _state == "jump" and _jump_t >= 0.0 and speed < 0.1:
-		_jump_t += delta
-		if _jump_t < _length("jump") - JUMP_LAND - 0.15:
+		_jump_t += delta * _jump_at(3)
+		if _jump_t < _jump_at(2) - _jump_at(1):
 			return
 	_jump_t = -1.0
 	if speed < 0.1:
@@ -244,8 +251,8 @@ func _build() -> AnimationNodeBlendTree:
 		match s:
 			"jump":
 				node.use_custom_timeline = true
-				node.start_offset = JUMP_TAKEOFF
-				node.timeline_length = _length("jump") - JUMP_TAKEOFF
+				node.start_offset = _jump_at(0)
+				node.timeline_length = _length("jump") - _jump_at(0)
 				node.stretch_time_scale = false
 				node.loop_mode = Animation.LOOP_NONE
 			"dead":
@@ -348,6 +355,13 @@ func _scale(s: String, value: float) -> void:
 	tree.set("parameters/ts_%s/scale" % s, clampf(value, 0.3, 2.2))
 
 
+## The jump clip's take-off (0), landing (1) or back-on-its-feet (2) time, or its landing
+## speed (3).
+func _jump_at(i: int) -> float:
+	var times: Array = JUMPS.get(_clips.get("jump", ""), [0.0, 0.6, 1.0, 1.0])
+	return float(times[i])
+
+
 func _length(role: String) -> float:
 	var clip: String = _clips.get(role, "")
 	return _player.get_animation(clip).length if clip != "" else 1.0
@@ -368,8 +382,9 @@ func _fire_move(m: Dictionary, speed: float, moving: bool) -> void:
 # ---------------------------------------------------------------- tidying Meshy's clips
 
 ## Meshy's clips carry some travel in the hips that would fight the game's own movement:
-## the crouch walk drifts a metre a loop, the combat stance stands 40 cm to
-## one side, the back jump leaps 2 m and the hit reaction staggers a metre. The game moves the
+## the crouch walk drifts a metre a loop, the combat stance stands 40 cm to one side, the
+## jumps leap forward, the back jump leaps 2 m, combos step a metre on and the hit reaction
+## staggers a metre. The game moves the
 ## hero itself, so those are taken out (the standing jump's leap too: the physics does the
 ## jumping). Only done once per imported clip.
 func _fix_clips() -> void:
@@ -385,6 +400,10 @@ func _fix_clips() -> void:
 		for r in ROLES:
 			if ROLES[r].has(String(clip)):
 				role = r
+		if role == "":
+			for id in MOVES:
+				if MOVES[id].clip == String(clip):
+					role = "move"
 		if role in ["idle", "combat", "walk", "run", "crouch", "fall"]:
 			a.loop_mode = Animation.LOOP_LINEAR
 		var hips := _hips_track(a)
@@ -413,12 +432,17 @@ func _fix_clips() -> void:
 				"hit":
 					p.x = first.x
 					p.z = first.z
-				"jump":
+				"jump":  # the physics does the leaping
+					p.x = first.x
+					p.z = first.z
 					p.y = minf(p.y, first.y)
-				_:
+				"move":
 					if String(clip) == "Back_Jump":
 						p.x = first.x
 						p.z = first.z
+					else:  # steps within a swing stay; ending somewhere else doesn't
+						p.x -= (last.x - first.x) * f
+						p.z -= (last.z - first.z) * f
 			a.track_set_key_value(hips, k, p)
 
 
