@@ -150,7 +150,10 @@ the dwarves' pieces in `assets/world/thalindor/`:
   (`STAIR_SCALE`) climbs to a gold-edged landing, his Gilded Stone Dais (`DAIS_SCALE`) stands on
   it with its own carpeted steps, and his Dwarven Throne (`THRONE_SCALE`) on the dais, with a
   guardian statue each side and the Thalindor crest in gold on the wall behind (hidden ramps
-  and boxes make them walkable; without the models it falls back to built steps). King Durin Stoneheart
+  and boxes make them walkable; without the models it falls back to built steps). Will's
+  Dwarven Wall Sconce burns between the tunnel's ribs, on every pilaster down the hall and in
+  the side halls, either side of their doorways and on the landing's front wall, each with a
+  flame in its dish and a flickering light (`_sconce`). King Durin Stoneheart
   (`ThroneKing`, press F) and two royal guards stand there. The hall is the dwarves' home
   once the gates open, and a side walkway leads through doorways in the walls into two
   halls cut back into the rock: **the Deep Forges** (east: forges glowing along the back

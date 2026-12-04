@@ -228,6 +228,9 @@ func _hall() -> void:
 	if ResourceLoader.exists("res://assets/world/thalindor/thalindor_dais_v01.glb"):
 		for n in ["RoyalStair", "Dais", "Throne"]:
 			check(scene.get_node_or_null(n) != null, "hall: Will's %s stands at the end of the hall" % n)
+	if ResourceLoader.exists("res://assets/world/thalindor/thalindor_sconce_v01.glb"):
+		var sconces := scene.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Sconce"))
+		check(sconces.size() >= 30, "hall: sconces burn along the walls: %d" % sconces.size())
 	# the chasm is walled off by the low walls on the causeway's edge
 	var q2 := PhysicsRayQueryParameters3D.create(Vector3(0, 0.5, -60), Vector3(12, 0.5, -60))
 	check(not space.intersect_ray(q2).is_empty(), "hall: a low wall keeps you out of the chasm")

@@ -166,6 +166,9 @@ func _build_tunnel() -> void:
 			_box(Vector3(0.7, 14.0, 1.0), Vector3(side * 4.7, 7.0, z), _mat("t:brick/2"))
 			_box(Vector3(0.12, 14.0, 1.04), Vector3(side * 4.34, 7.0, z), _gold())
 		_box(Vector3(10.0, 0.9, 1.0), Vector3(0, 13.6, z), _mat("t:brick/2"))
+		if z + 3.0 < DOORS - 2.0:
+			for side in [-1, 1]:
+				_sconce(Vector3(side * 5.0, 2.6, z + 3.0), Vector3(-side, 0, 0), 1.5)
 		z += 6.0
 	# the great doors, shut on this side: walk into them to go out
 	for side in [-1, 1]:
@@ -253,6 +256,7 @@ func _build_hall() -> void:
 				_box(Vector3(3.0, height, 3.0), Vector3(side * (HALL - 1.4), (TOP + DEEP) * 0.5, z + BAY * 0.5), dark)
 				_box(Vector3(3.1, 0.6, 3.1), Vector3(side * (HALL - 1.4), 2.0, z + BAY * 0.5), _gold())
 				_box(Vector3(3.1, 0.6, 3.1), Vector3(side * (HALL - 1.4), 26.0, z + BAY * 0.5), _gold())
+				_sconce(Vector3(side * (HALL - 2.9), 4.2, z + BAY * 0.5), Vector3(-side, 0, 0), 2.2)
 			if absf(z - WALKWAY_Z) > 8.0:
 				_stepped_frame(Vector3(side * (HALL - 0.3), 2.0, z), 7.0, 18.0, -side * PI / 2.0)
 			z -= BAY
@@ -341,6 +345,9 @@ func _side_hall(side: int) -> float:
 		for zs in [-1, 1]:
 			_box(Vector3(2.0, SIDE_TALL, 1.2), Vector3(side * (x0 + u), SIDE_TALL * 0.5, z + zs * (SIDE_WIDE * 0.5 - 0.6)), _mat("t:brick/3"))
 			_box(Vector3(2.1, 0.4, 1.3), Vector3(side * (x0 + u), SIDE_TALL - 2.0, z + zs * (SIDE_WIDE * 0.5 - 0.6)), _gold())
+			_sconce(Vector3(side * (x0 + u), 3.6, z + zs * (SIDE_WIDE * 0.5 - 1.2)), Vector3(0, 0, -zs), 1.6)
+	for zs in [-1, 1]:  # either side of the doorway, on the hall's side
+		_sconce(Vector3(side * HALL, 4.0, z + zs * (DOOR_W * 0.5 + 2.2)), Vector3(-side, 0, 0), 1.8)
 	for u in [8.0, 22.0]:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.72, 0.42)
@@ -543,6 +550,8 @@ func _build_royal_stair() -> void:
 	_box(Vector3(3.0 * THRONE_SCALE, 3.5 * THRONE_SCALE, 1.6 * THRONE_SCALE), Vector3(0, throne_floor + 1.75 * THRONE_SCALE, throne_z), _gold(), true).visible = false
 	king_spot = Vector3(0, throne_floor, throne_z + 0.9 * THRONE_SCALE + 1.4)
 	for side in [-1, 1]:
+		for x in [5.0, 9.0]:
+			_sconce(Vector3(side * x, 0.9, land_front), Vector3(0, 0, 1), 1.6)
 		_brazier(Vector3(side * 5.0, 0, foot + 1.2))
 		_brazier(Vector3(side * 7.2, land_y, land_front - 1.6))
 
@@ -704,6 +713,41 @@ func _stepped_frame(at: Vector3, w: float, h: float, yaw: float) -> void:
 		var sw := w + 2.0 - k * 2.4
 		_box(Vector3(sw, 1.0, 0.6), Vector3(0, h + 0.5 + k, 0), stone, false, root)
 		_box(Vector3(sw, 0.12, 0.66), Vector3(0, h + 0.06 + k, 0), _gold(), false, root)
+
+
+## Will's Dwarven Wall Sconce, its back plate against the wall at `at` (its bottom), its
+## dish facing `facing`, k times its 0.8 m, burning, with a flickering light.
+func _sconce(at: Vector3, facing: Vector3, k: float) -> Node3D:
+	if not ResourceLoader.exists(KIT % "sconce"):
+		return null
+	var m: Node3D = load(KIT % "sconce").instantiate()
+	m.name = "Sconce"
+	m.rotation.y = atan2(facing.x, facing.z)
+	m.scale = Vector3.ONE * k
+	m.position = at + facing * 0.37 * k
+	add_child(m, true)
+	if not _mats.has("sconce_flame"):
+		_mats["sconce_flame"] = CombatFx.glow_mat(Color("#ffa040"), 3.0, 0.9)
+	for i in 3:  # in the model's own metres: the dish is 0.61 up, centred 0.11 out
+		var f := MeshInstance3D.new()
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = 0.13 - i * 0.025
+		cone.height = 0.34 - i * 0.07
+		cone.radial_segments = 6
+		f.mesh = cone
+		f.material_override = _mats["sconce_flame"]
+		f.position = Vector3((i - 1) * 0.06, 0.57 + cone.height * 0.5, 0.11 + (i % 2) * 0.04)
+		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.add_child(f)
+	var light := FlickerLight.new()
+	light.light_color = Color("#ff9a40")
+	light.base_energy = 1.6
+	light.omni_range = 4.0 + 2.5 * k
+	light.flicker = 0.5
+	light.position = at + facing * (0.5 * k) + Vector3(0, 0.95 * k, 0)
+	add_child(light)
+	return m
 
 
 func _brazier(at: Vector3) -> void:
