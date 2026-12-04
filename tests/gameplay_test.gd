@@ -70,6 +70,31 @@ func _minimap() -> void:
 	check(gp.player.camera().cull_mask & mm.LABEL_LAYER != 0, "the main camera still sees them")
 	check(gp.hud._tracker.offset_top > mm.offset_bottom, "the quest tracker sits under the minimap")
 	check(mm._vp.get_texture() != null and mm._vp.size == Vector2i(256, 256), "the overhead view renders")
+	# the big map on M
+	var wm = gp.hud.world_map
+	check(wm != null and not wm.visible, "the big map starts closed")
+	gp.hud.toggle_map()
+	await frames(2)
+	check(wm.visible and wm._picture.texture != null, "M opens the big map with its overhead picture")
+	check(wm.bounds.size.x >= 800.0, "it covers all of Valoria's land: %s" % wm.bounds)
+	var kinds := {}
+	for m in wm.markers():
+		kinds[m.kind] = kinds.get(m.kind, 0) + 1
+		if m.kind == "player":
+			check(Rect2(Vector2.ZERO, Vector2(wm.MAP_PX, wm.MAP_PX)).has_point(m.at), "you're on the map at %s" % m.at)
+	check(kinds.get("camp", 0) >= 3 and kinds.get("place", 0) >= 3 and kinds.get("npc", 0) >= 5, "camps, places and people are on it: %s" % kinds)
+	var names: Array = wm.markers().filter(func(m) -> bool: return m.kind == "camp").map(func(m) -> String: return m.label)
+	check(names.has("Grey Wolf"), "camps say what lives there: %s" % [names])
+	check(not names.any(func(n: String) -> bool: return n.begins_with("Old Greymane")), "Old Greymane's den isn't on it before his quest")
+	var before: float = wm.zoom_level()
+	wm.zoom(1)
+	check(wm.zoom_level() > before and wm.pan.x <= 0.0 and wm.pan.y <= 0.0, "it zooms in, staying over the map")
+	wm.zoom(-1)
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	gp.hud._input(esc)
+	check(not wm.visible, "Esc closes it")
 
 
 ## The warrior's eight abilities on the bar with their icons, Momentum, Battle Fury, the

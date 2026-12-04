@@ -12,6 +12,7 @@ const ARROWS_PER_SECOND := 4.0
 var gp: Gameplay
 var root: Control
 var minimap: Minimap  # top right; the quest tracker sits under it
+var world_map: WorldMap  # M
 
 var _pf_level: Label
 var _pf_hp: Bar
@@ -88,6 +89,7 @@ func setup(gameplay: Gameplay) -> void:
 	_build_dialog()
 	_build_log()
 	_build_bags()
+	_build_world_map()
 	_build_death()
 	Hero.quests_changed.connect(_rebuild_tracker)
 	Hero.quests_changed.connect(func() -> void:
@@ -309,6 +311,20 @@ func _build_minimap() -> void:
 	minimap.name = "Minimap"
 	root.add_child(minimap)
 	minimap.setup(gp)
+
+
+func _build_world_map() -> void:
+	world_map = WorldMap.new()
+	world_map.name = "WorldMap"
+	root.add_child(world_map)
+	world_map.setup(gp)
+	if OS.get_cmdline_user_args().has("--map"):  # screenshots: open it straight away
+		get_tree().create_timer(0.8).timeout.connect(world_map.open)
+
+
+## Open or close the big map (M).
+func toggle_map() -> void:
+	world_map.toggle()
 
 
 # ---------------------------------------------------------------- quest tracker
@@ -1118,10 +1134,11 @@ func _update_slots() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		# windows close first, then the target clears, and only then does the menu open
-		if _dialog.visible or _log.visible or _bags.visible:
+		if _dialog.visible or _log.visible or _bags.visible or world_map.visible:
 			close_dialog()
 			_log.visible = false
 			_bags.visible = false
+			world_map.visible = false
 			get_viewport().set_input_as_handled()
 		elif gp.combat.target:
 			gp.combat.clear_target()
@@ -1144,6 +1161,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				toggle_quest_log()
 			KEY_B, KEY_I:
 				toggle_bags()
+			KEY_M:
+				toggle_map()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_press_pos = event.position

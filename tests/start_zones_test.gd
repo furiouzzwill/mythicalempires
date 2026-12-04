@@ -335,6 +335,15 @@ func _minimap_after(gp, q: Dictionary, race_id: String) -> void:
 		if m.id == q.id:
 			kinds.append(m.kind)
 	check(kinds.has("quest") or kinds.has("quest_edge"), "%s: the minimap shows where %s is" % [race_id, q.title])
+	# and on the big map, a gold ring where the quest is
+	gp.hud.toggle_map()
+	var ring := false
+	for m in gp.hud.world_map.markers():
+		if m.kind == "quest" and m.id == q.id:
+			ring = Rect2(Vector2.ZERO, Vector2(gp.hud.world_map.MAP_PX, gp.hud.world_map.MAP_PX)).has_point(m.at)
+	check(gp.hud.world_map.visible and ring, "%s: the big map rings where %s is" % [race_id, q.title])
+	gp.hud.toggle_map()
+	check(not gp.hud.world_map.visible, "%s: M again closes the big map" % race_id)
 	var before: float = mm.view_range()
 	mm.zoom(1)
 	check(mm.view_range() > before and is_equal_approx(mm._cam.size, mm.view_range() * 2.0), "%s: the minimap zooms out" % race_id)

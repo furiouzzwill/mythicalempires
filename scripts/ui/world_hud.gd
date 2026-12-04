@@ -159,7 +159,7 @@ func use_gameplay_hud(abilities: int = 4) -> void:
 			"[color=#e2bd6b]Right-drag[/color]  turn the camera     [color=#e2bd6b]Wheel[/color]  zoom\n" + \
 			"[color=#e2bd6b]Tab[/color] or [color=#e2bd6b]click[/color]  target     [color=#e2bd6b]1-%d[/color]  abilities     [color=#e2bd6b]%d[/color]  eat\n" % [n, n + 1] + \
 			"[color=#e2bd6b]F[/color]  talk, open doors, use things     [color=#e2bd6b]Ctrl[/color]  crouch\n" + \
-			"[color=#e2bd6b]L[/color]  quest log     [color=#e2bd6b]B[/color]  bags     [color=#e2bd6b]H[/color]  hide this     [color=#e2bd6b]Esc[/color]  menu"
+			"[color=#e2bd6b]L[/color]  quest log     [color=#e2bd6b]B[/color]  bags     [color=#e2bd6b]M[/color]  map     [color=#e2bd6b]H[/color]  hide this     [color=#e2bd6b]Esc[/color]  menu"
 
 
 func hide_help() -> void:
