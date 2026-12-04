@@ -4,6 +4,7 @@ extends CanvasLayer
 ## card, and the Esc menu.
 
 var _zone_title: Label
+var zone_title := ""  # the last place named by show_zone()
 var _zone_sub: Label
 var _zone_box: VBoxContainer
 var _help: PanelContainer
@@ -91,6 +92,7 @@ func _build_zone_title(root: Control) -> void:
 
 ## Big title when you enter a new area, e.g. "Valorian Fields" / "Levels 1-3".
 func show_zone(title: String, subtitle: String) -> void:
+	zone_title = title  # the minimap shows where you are
 	_zone_title.text = title
 	_zone_sub.text = subtitle
 	if _zone_tween:

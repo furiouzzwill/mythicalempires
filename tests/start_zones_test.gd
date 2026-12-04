@@ -99,7 +99,9 @@ func _zone(race_id: String) -> void:
 	var qs: Array = z.quests
 	var leader: String = qs[0].giver
 	check(hero.marker_for(leader) == "!", "%s: the leader has a quest waiting" % race_id)
+	await _minimap_before(gp, leader, race_id)
 	check(hero.accept(qs[0].id), "%s: took %s" % [race_id, qs[0].title])
+	_minimap_after(gp, qs[0], race_id)
 	for i in 6:
 		hero.notify_kill(qs[0].objectives[0].target)
 	check(hero.quest_state(qs[0].id) == "complete", "%s: six kills finish it" % race_id)
@@ -303,3 +305,37 @@ func _old_save() -> void:
 	check(hero.quests.is_empty(), "old save: Valoria's quests dropped: %s" % [hero.quests.keys()])
 	check(hero.spawn_point().pos.distance_to(Vector3(0, 0, 38)) < 1.0, "old save: starts at Stonegate Watch: %s" % hero.spawn_point())
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://progress/ztold.json"))
+
+
+## The minimap: the overhead view, the leader's "!", and once the first quest is taken, where
+## it wants you to go (on the map, or an arrow on its rim).
+func _minimap_before(gp, leader: String, race_id: String) -> void:
+	var mm = gp.hud.minimap
+	check(mm != null and mm.visible, "%s: there's a minimap" % race_id)
+	if mm == null:
+		return
+	check(not mm.indoors and mm._cam != null, "%s: the minimap looks down on the zone" % race_id)
+	await frames(2)
+	await process_frame
+	check(mm._zone.text != "", "%s: the minimap names the place: %s" % [race_id, mm._zone.text])
+	var seen := false
+	for m in mm.markers():
+		if m.kind == "npc" and m.id == leader and m.mark == "!":
+			seen = true
+	var d: float = gp.npcs[leader].global_position.distance_to(gp.player.global_position)
+	check(seen or d > mm.view_range(), "%s: the leader's ! is on the minimap (%.0f m away)" % [race_id, d])
+
+
+func _minimap_after(gp, q: Dictionary, race_id: String) -> void:
+	var mm = gp.hud.minimap
+	if mm == null:
+		return
+	var kinds: Array = []
+	for m in mm.markers():
+		if m.id == q.id:
+			kinds.append(m.kind)
+	check(kinds.has("quest") or kinds.has("quest_edge"), "%s: the minimap shows where %s is" % [race_id, q.title])
+	var before: float = mm.view_range()
+	mm.zoom(1)
+	check(mm.view_range() > before and is_equal_approx(mm._cam.size, mm.view_range() * 2.0), "%s: the minimap zooms out" % race_id)
+	mm.zoom(-1)

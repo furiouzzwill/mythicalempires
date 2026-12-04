@@ -11,6 +11,7 @@ const ARROWS_PER_SECOND := 4.0
 
 var gp: Gameplay
 var root: Control
+var minimap: Minimap  # top right; the quest tracker sits under it
 
 var _pf_level: Label
 var _pf_hp: Bar
@@ -79,6 +80,7 @@ func setup(gameplay: Gameplay) -> void:
 	_build_target_frame()
 	_build_action_bar()
 	_build_cast_bar()
+	_build_minimap()
 	_build_tracker()
 	_build_feed()
 	_build_error()
@@ -300,6 +302,15 @@ func _build_cast_bar() -> void:
 	root.add_child(_cast)
 
 
+# ---------------------------------------------------------------- minimap
+
+func _build_minimap() -> void:
+	minimap = Minimap.new()
+	minimap.name = "Minimap"
+	root.add_child(minimap)
+	minimap.setup(gp)
+
+
 # ---------------------------------------------------------------- quest tracker
 
 func _build_tracker() -> void:
@@ -307,7 +318,7 @@ func _build_tracker() -> void:
 	_tracker.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_tracker.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_tracker.offset_right = -28
-	_tracker.offset_top = 24
+	_tracker.offset_top = minimap.offset_bottom + 14 if minimap else 24  # under the minimap
 	_tracker.custom_minimum_size = Vector2(360, 0)
 	_tracker.add_theme_constant_override("separation", 10)
 	_tracker.mouse_filter = Control.MOUSE_FILTER_IGNORE

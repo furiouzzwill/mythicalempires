@@ -36,6 +36,7 @@ func _initialize() -> void:
 	await frames(3)
 	gp = scene.gameplay
 	await _people()
+	await _minimap()
 	await _first_quests()
 	await _fighting()
 	await _farm_quests()
@@ -49,6 +50,26 @@ func _initialize() -> void:
 	check(checks > 80, "the whole run happened")
 	print("RESULT: %s (%d checks)" % ["PASS" if fails == 0 else "%d FAILED" % fails, checks])
 	quit(fails)
+
+
+## The minimap over Valoria: Tobin's "!" beside the farm, names and quest marks kept off the
+## overhead view (but still seen by the main camera), and the tracker tucked under the map.
+func _minimap() -> void:
+	var mm = gp.hud.minimap
+	check(mm != null and not mm.indoors, "Valoria has a minimap looking down on it")
+	if mm == null:
+		return
+	await frames(2)
+	var tobin := false
+	for m in mm.markers():
+		if m.kind == "npc" and m.id == "tobin" and m.mark == "!":
+			tobin = true
+	check(tobin, "Tobin's ! is on the minimap")
+	var plate: Label3D = gp.npcs["tobin"].find_children("*", "Label3D", true, false)[0]
+	check(plate.layers == mm.LABEL_LAYER and mm._cam.cull_mask & mm.LABEL_LAYER == 0, "names stay off the overhead view")
+	check(gp.player.camera().cull_mask & mm.LABEL_LAYER != 0, "the main camera still sees them")
+	check(gp.hud._tracker.offset_top > mm.offset_bottom, "the quest tracker sits under the minimap")
+	check(mm._vp.get_texture() != null and mm._vp.size == Vector2i(256, 256), "the overhead view renders")
 
 
 ## The warrior's eight abilities on the bar with their icons, Momentum, Battle Fury, the

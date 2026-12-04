@@ -71,6 +71,7 @@ scripts/gameplay/
   items.gd, fields_data.gd     gear rules and loading the zone file
   combat_fx.gd                 damage numbers, bolts, arrows, rings, the level-up pillar
 scripts/ui/gameplay_hud.gd     bars, target frame, ability bar, tracker, dialogue, quest log, bags
+scripts/ui/minimap.gd          the round map top right: overhead view, people, monsters, quest spots
 tests/gameplay_test.gd         end-to-end check (119 checks): godot --headless --path . -s res://tests/gameplay_test.gd
 tests/start_zones_test.gd      each race's start zone, start to finish: same, with start_zones_test.gd
 ```
