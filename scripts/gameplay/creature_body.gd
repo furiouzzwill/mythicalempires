@@ -1,6 +1,6 @@
 class_name CreatureBody
 extends RefCounted
-## Stand-in bodies for animals until the Meshy models arrive: a wolf, a boar and a sheep,
+## Stand-in bodies until the Meshy models arrive: a wolf, a boar, a sheep and a robed caster,
 ## built from capsules, spheres and cones, facing +Z like the kit pieces.
 ##
 ## Each body has nodes the game moves: Body (the trunk), Head, LegFL, LegFR, LegBL, LegBR
@@ -17,6 +17,8 @@ static func build(kind: String, color: Color, opts: Dictionary = {}) -> Node3D:
 			return _sheep(opts)
 		"dummy":
 			return _dummy(color)
+		"caster":
+			return _caster(color, opts)
 		_:
 			return _wolf(color, opts)
 
@@ -58,6 +60,44 @@ static func _wolf(fur: Color, opts: Dictionary) -> Node3D:
 	var tail := _node(body, "Tail", Vector3(0, 0.84, -0.62))
 	var t := _cone(tail, 0.02, 0.1, 0.62, coat, Vector3(0, -0.12, -0.26))
 	t.rotation.x = -1.1
+	return root
+
+
+## A hooded caster in a long robe with a staff (the Gloomspire acolytes and Vessa until their
+## Meshy models come): opts "glow" colours the eyes and the staff's orb.
+static func _caster(robe: Color, opts: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Caster"
+	var body := _node(root, "Body", Vector3.ZERO)
+	var cloth := _mat(robe)
+	var dark := _mat(robe.darkened(0.45))
+	var trim := _mat(robe.lightened(0.25).lerp(Color("#7a4fb0"), 0.5))
+	var glow := Color(str(opts.get("glow", "#a868ff")))
+	_cone(body, 0.2, 0.46, 1.25, cloth, Vector3(0, 0.62, 0))                        # the robe
+	_capsule(body, 0.2, 0.62, cloth, Vector3(0, 1.36, 0)).scale = Vector3(1.15, 1.0, 0.85)
+	_ball(body, 0.24, trim, Vector3(0, 1.56, 0)).scale = Vector3(1.35, 0.42, 1.05)   # the mantle
+	_box(body, Vector3(0.12, 0.9, 0.03), trim, Vector3(0, 0.75, 0.33)).rotation.x = -0.18  # a sash down the front
+	var head := _node(body, "Head", Vector3(0, 1.78, 0.02))
+	_ball(head, 0.17, dark, Vector3(0, 0, 0))
+	var hood := _cone(head, 0.0, 0.22, 0.42, cloth, Vector3(0, 0.08, -0.04))
+	hood.rotation.x = -0.25
+	_ball(head, 0.13, _mat("#0b0a0e"), Vector3(0, -0.02, 0.07)).scale = Vector3(1.0, 1.1, 0.6)  # shadow under the hood
+	var eyes := _mat(glow, 0.4, 0.0, glow, 4.0)
+	for sd in [-1.0, 1.0]:
+		_box(head, Vector3(0.04, 0.022, 0.02), eyes, Vector3(sd * 0.05, 0.0, 0.14)).name = "Eye"
+	for sd in [-1.0, 1.0]:
+		var arm := _node(body, "ArmL" if sd < 0 else "ArmR", Vector3(sd * 0.3, 1.5, 0))
+		var sleeve := _capsule(arm, 0.085, 0.62, cloth, Vector3(0, -0.28, 0.05))
+		sleeve.rotation.x = -0.35
+		_ball(arm, 0.06, dark, Vector3(0, -0.58, 0.22))
+	var staff := _node(body, "Staff", Vector3(0.42, 0.0, 0.26))
+	_capsule(staff, 0.03, 1.95, _mat("#2b2320"), Vector3(0, 0.98, 0))
+	var orb := _ball(staff, 0.09, _mat(glow, 0.3, 0.0, glow, 5.0), Vector3(0, 2.0, 0))
+	orb.name = "Orb"
+	for k in 3:
+		var prong := _cone(staff, 0.0, 0.025, 0.24, _mat("#2b2320"), Vector3(cos(k * TAU / 3.0) * 0.07, 1.98, sin(k * TAU / 3.0) * 0.07))
+		prong.rotation.z = cos(k * TAU / 3.0) * -0.4
+		prong.rotation.x = sin(k * TAU / 3.0) * 0.4
 	return root
 
 
@@ -159,6 +199,9 @@ static func animate(root: Node3D, phase: float, speed01: float, t: float) -> voi
 	if head:
 		head.rotation.x = sin(phase * 2.0) * 0.06 * speed01 + sin(t * 1.3) * 0.04
 	body.position.y = absf(sin(phase)) * 0.05 * speed01
+	var staff := body.get_node_or_null("Staff") as Node3D
+	if staff:  # a caster's staff sways as they walk and breathe
+		staff.rotation.x = sin(t * 1.3) * 0.04 + sin(phase) * 0.08 * speed01
 
 
 static func _mat(c: Variant, rough: float = 0.9, metal: float = 0.0, glow: Color = Color.BLACK, glow_energy: float = 1.0) -> StandardMaterial3D:

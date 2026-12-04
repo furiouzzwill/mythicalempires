@@ -47,6 +47,7 @@ func _initialize() -> void:
 	await _dwarf_kits()
 	await _dying()
 	await _warrior_kit()
+	await _ending()
 	await _windows()
 	await _saving()
 	check(checks > 80, "the whole run happened")
@@ -809,6 +810,115 @@ func _dying() -> void:
 	check(hero.count_item("brightmeadow_loaf") == loaves - 1 and not gp.combat.hot.is_empty(), "eating a loaf")
 	await seconds(1.0)
 	check(hero.hp > before + 10.0, "the loaf heals over time: %.0f -> %.0f" % [before, hero.hp])
+
+
+## The end of the Valorian zone (Grok's quests 12 and 13): the acolytes at the Miller's Ruin
+## cast from range, Vessa calls her wolves at half health and drops the Sealed Orders, the
+## arrow points up to the castle, and King Aldric takes the orders in his throne room.
+func _ending() -> void:
+	gp.combat.clear_target()
+	hero.level = maxi(hero.level, 3)
+	var none := true
+	for m in get_nodes_in_group("monsters"):
+		if m.kind in ["gloomspire_acolyte", "vessa"]:
+			none = false
+	check(none, "no acolytes at the Ruin before quest 12")
+	check(hero.quest_state("q12") == "available" and hero.marker_for("vance") == "!", "the Captain sends you to the Miller's Ruin")
+	hero.accept("q12")
+	await frames(2)
+	var acolytes := []
+	var vessa = null
+	for m in get_nodes_in_group("monsters"):
+		if m.kind == "gloomspire_acolyte":
+			acolytes.append(m)
+		elif m.kind == "vessa":
+			vessa = m
+	check(acolytes.size() == 6 and vessa != null, "six acolytes and Vessa at the Ruin: %d" % acolytes.size())
+	var ruin := Vector3(-130.0, 0, 215.0)  # MillersRuin.AT (the test can't name game classes that need the autoloads)
+	check(vessa != null and Vector2(vessa.global_position.x - ruin.x, vessa.global_position.z - ruin.z).length() < 12.0, "Vessa by her altar")
+	# an acolyte on the open side throws bolts from where it stands
+	var a = acolytes[0]
+	for m in acolytes:
+		if m.global_position.z > a.global_position.z:
+			a = m
+	var out: Vector3 = a.global_position - ruin
+	out.y = 0.0
+	gp.move_player({"pos": a.global_position + out.normalized() * 10.0, "yaw": 0.0})
+	hero.refill()
+	await frames(3)
+	var hp0: float = hero.hp
+	var p0: Vector3 = a.global_position
+	a.engage()
+	await seconds(3.0)
+	check(Vector2(a.global_position.x - p0.x, a.global_position.z - p0.z).length() < 0.5, "an acolyte keeps its distance and casts")
+	check(hero.hp < hp0, "its shadow bolts hit: %d -> %d" % [hp0, hero.hp])
+	for m in acolytes:
+		m.take_damage(999999.0, false)
+	await frames(2)
+	check(hero.progress("q12")[0] == 6, "six acolytes down: %s" % [hero.progress("q12")])
+	# Vessa calls two bound wolves when she's down past half, once
+	hero.refill()
+	vessa.engage()
+	vessa.take_damage(vessa.max_hp * 0.55, false)
+	await frames(2)
+	var wolves := []
+	for m in get_nodes_in_group("monsters"):
+		if m.kind == "shadowbound_wolf" and m.is_alive():
+			wolves.append(m)
+	check(wolves.size() == 2 and wolves[0].in_combat(), "Vessa calls two wolves into the fight: %d" % wolves.size())
+	vessa.take_damage(5.0, false)
+	await frames(1)
+	var again := 0
+	for m in get_nodes_in_group("monsters"):
+		if m.kind == "shadowbound_wolf" and m.is_alive():
+			again += 1
+	check(again == 2, "only once a fight")
+	vessa.take_damage(999999.0, false)
+	for w in wolves:
+		w.take_damage(999999.0, false)
+	await frames(2)
+	check(hero.count_item("sealed_orders") == 1 and hero.quest_state("q12") == "complete", "Vessa drops the Sealed Orders")
+	check(wolves[0]._respawn_t == INF, "her wolves don't come back")
+	gp.combat.clear_target()
+	# the orders go to the King
+	hero.turn_in("q12")
+	check(hero.quest_state("q13") == "available", "Vance sends you to the King")
+	hero.accept("q13")
+	check(hero.count_item("sealed_orders") == 1, "carrying the orders up to the castle")
+	var aim: Vector3 = gp.hud.quest_target("q13")
+	check(Vector2(aim.x, aim.z).distance_to(Vector2(0, -175)) < 1.0, "the arrow points up to the castle gate: %s" % aim)
+	# a quest item still goes in with full bags
+	var items = load("res://scripts/gameplay/items.gd")
+	var fill := 0
+	while hero.free_slots() > 0 and fill < 40:
+		hero.add_gear(items.make_gear(hero.cls, "armor", 1, 0))
+		fill += 1
+	check(hero.add_item("sealed_orders", 1) == 1, "a quest item fits even in full bags")
+	hero.remove_item("sealed_orders", 1)
+	for i in range(hero.bag.size() - 1, -1, -1):
+		if hero.bag[i].has("slot") and hero.free_slots() < 4:
+			hero.destroy(i)
+	# King Aldric in his throne room
+	var throne: Node3D = load("res://scenes/throne_room.tscn").instantiate()
+	root.add_child(throne)
+	await frames(3)
+	var tg = throne.gameplay
+	check(tg != null and tg.npcs.has("aldric"), "King Aldric stands in the throne room with quests")
+	check(throne.get_node_or_null("KingAldric") == null, "and only one of him")
+	check(hero.marker_for("aldric") == "?", "a gold ? over the King")
+	check(tg != null and tg.hud.quest_target("q13").distance_to(tg.npcs.aldric.global_position) < 0.1, "the arrow points to him inside")
+	var gear0 := 0
+	for it in hero.bag:
+		if it.has("slot"):
+			gear0 += 1
+	check(hero.turn_in("q13", 0), "handing the King the orders")
+	var gear1 := 0
+	for it in hero.bag:
+		if it.has("slot"):
+			gear1 += 1
+	check(hero.quest_state("q13") == "done" and hero.count_item("sealed_orders") == 0 and gear1 == gear0 + 1, "he keeps the orders and gives a reward")
+	throne.queue_free()
+	await frames(3)
 
 
 func _windows() -> void:

@@ -28,8 +28,9 @@ screenshots.
 
 - **People:** Farmer Tobin, Marta Hale (with her cookfire), Watchman Brenn, Captain Vance at
   the south gate, Bram Ironhand in the smithy, Willa Pratt behind the counter at Valoria
-  Provisions, and Oswin Mallory behind the bar at the Gilded Lion. "!" means they have a quest
-  for you, a gold "?" that you can hand one in, a grey "?" that one of theirs is under way.
+  Provisions, Oswin Mallory behind the bar at the Gilded Lion, and King Aldric on the dais of
+  his throne room. "!" means they have a quest for you, a gold "?" that you can hand one in, a
+  grey "?" that one of theirs is under way.
 - **Quests 1–11, Old Greymane and the Wishing Well** from the doc: talking, killing,
   collecting drops, shooing sheep home with F, searching the den, handing in to someone else,
   taking the shard to the Captain, trying your abilities on the practice dummies in the gate
@@ -40,12 +41,28 @@ screenshots.
 - **Shops:** Bram (weapons and armor), Willa (loaves, potions, a linen bag) and Oswin (ale and
   bread). Pick "Browse goods" when you talk to them; while a shop is open, clicking things in
   your bags sells them.
-- **Not yet:** quests 12–16 need the Miller's Ruin, the Shadow Totems, Elsbeth's cage and
-  Vessa, which aren't built yet.
+- **The ending (quests 12 and 13, written by Grok):** Captain Vance sends you to the Miller's
+  Ruin in the Ashen Hollow, a burned mill in a scorched dip south-west of the Barley Fields
+  (`scripts/world/millers_ruin.gd`, simple shapes until there's a Meshy model). Six Gloomspire
+  Acolytes stand watch round it and throw shadow bolts from range, and Vessa the Shadowbinder
+  (elite, level 5) waits at her altar: at half health she calls two Shadowbound Wolves, and she
+  drops the Sealed Orders. Vance sends you up the royal road with them (the arrow points to the
+  castle gate) to King Aldric, who takes them in his throne room and gives you a choice of
+  gear. The zone ends there, at about level 5, the doc's longer quests 12–16 (the Shadow Totems,
+  Elsbeth's cage) folded into these two so every start zone stays short.
 - **Monsters:** 7 Grey Wolves in the East Pasture, 3 at the Greymane Den, 9 Thornback Boars
-  in the Barley Fields, and Old Greymane (elite, level 3) once you take quest 5. Wolves attack
-  when you come close; boars only fight back. They give up if you lead them too far or into
-  the city, and come back 25 seconds after they die (Old Greymane takes 10 minutes).
+  in the Barley Fields, Old Greymane (elite, level 3) once you take quest 5, and the
+  acolytes and Vessa at the Miller's Ruin once you take quest 12. Wolves attack when you come
+  close; boars only fight back. They give up if you lead them too far or into the city, and
+  come back 25 seconds after they die (Old Greymane and Vessa take 10 minutes).
+- **Monsters that cast:** a monster with `"ranged"` in the zone file stops at that range when
+  nothing solid stands between it and you, and throws a bolt (`"bolt"` sets its colour) for
+  the damage of a bite. A boss with `"calls": {"at": 0.5, "monster": "...", "n": 2, "say":
+  "..."}` calls adds once a fight when its health drops that low; they leave for good when
+  they die or the fight ends. Until there are Meshy models (`assets/creatures/gloomspire-acolyte/`,
+  `assets/creatures/vessa/`) the casters are hooded, robed stand-ins with a glowing staff.
+- **Full bags:** a quest item always goes in, taking a slot past the end until you make room,
+  so a boss's drop or a quest's papers are never lost.
 - **Fighting:** every class ability from `game_data.json` (casts, cooldowns, charge, blink,
   disengage, frost nova, volley...), rage, mana and focus, armor, crits, damage numbers.
 - **Dwarves play their own classes** (see below): none of their abilities are the Valorians'.

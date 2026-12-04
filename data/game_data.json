@@ -26,7 +26,7 @@
       "launch": true,
       "start": {
         "zone": "Valorian Fields",
-        "levels": "1-3",
+        "levels": "1-5",
         "scene": "res://scenes/valoria.tscn",
         "data": "res://data/valorian_fields.json"
       },

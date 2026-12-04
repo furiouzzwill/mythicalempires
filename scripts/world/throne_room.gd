@@ -1,6 +1,11 @@
 extends Node3D
 ## King Aldric's throne room, through the castle gate on the hill above Valoria.
 ## Walk back out through the great doors to return outside the gate.
+##
+## Valoria's gameplay layer runs here too, for the King: he's the "aldric" person in
+## data/valorian_fields.json (marked "in": "throne_room") and takes the last quest, An
+## Audience with the King. In the castle demo, or with --nogameplay, he stands as before
+## (KingAldric) and just greets you.
 
 const VALORIA := "res://scenes/valoria.tscn"
 ## Where you come out: on the royal road just outside the castle gate, facing the city.
@@ -11,6 +16,9 @@ var hud: WorldHud
 var points := {}
 var doors: Array = []
 var interactor: Interactor
+var gameplay: Gameplay
+var terrain = null  # a flat floor: the gameplay layer stands people at their own heights
+var place_tag := "throne_room"
 
 
 func _ready() -> void:
@@ -34,14 +42,21 @@ func _ready() -> void:
 	add_child(hud)
 	hud.setup(GameState.current())
 	hud.show_zone(m.get("title", ""), m.get("sub", ""))
-	# King Aldric stands on the dais before his throne, facing the doors
-	var king := KingAldric.new()
-	king.name = "KingAldric"
-	king.hud = hud
-	add_child(king)
-	king.position = Vector3(0, 0.9, -13.6)
 	interactor = Interactor.new(player, hud)
 	add_child(interactor)
+	if GameState.demo == "" and _arg("nogameplay") == "":
+		# King Aldric on the dais before his throne, with quests (scripts/gameplay)
+		FieldsData.use(FieldsData.PATH)
+		gameplay = Gameplay.new()
+		add_child(gameplay)
+		gameplay.attach(self)
+	else:
+		# King Aldric stands on the dais before his throne, facing the doors
+		var king := KingAldric.new()
+		king.name = "KingAldric"
+		king.hud = hud
+		add_child(king)
+		king.position = Vector3(0, 0.9, -13.6)
 	if GameState.demo == "castle":
 		_start_demo()
 	_apply_test_args()
@@ -95,6 +110,16 @@ func _spawn_player() -> void:
 	GameState.spawn = {}
 
 
+## Logging out in here, you come back just outside the gate.
+func save_spot() -> Dictionary:
+	return OUTSIDE.duplicate()
+
+
+## No monsters in the King's hall.
+func is_safe_spot(_p: Vector3) -> bool:
+	return true
+
+
 func _on_exit(body: Node3D) -> void:
 	if body == player and not GameState.is_travelling():
 		GameState.travel(VALORIA, OUTSIDE)
@@ -122,7 +147,8 @@ func _arg(key: String) -> String:
 	return ""
 
 
-## --view=<spot>:<look-at spot> (e.g. throne_view:throne_look), --hideplayer=1 and --shot=<png path>
+## --view=<spot>:<look-at spot> (e.g. throne_view:throne_look), --hideplayer=1, --nohud,
+## --nogameplay and --shot=<png path>
 func _apply_test_args() -> void:
 	var view := _arg("view").split(":")
 	if view.size() == 2 and points.has(view[0]) and points.has(view[1]):
@@ -132,6 +158,10 @@ func _apply_test_args() -> void:
 		player.face(atan2(-to.x, -to.z))
 		player.cam_pitch = -0.05
 		player.cam_distance = 6.5
+	if _arg("nohud") != "":  # for filming
+		hud.visible = false
+		if gameplay:
+			gameplay.hud.visible = false
 	if _arg("hideplayer") != "":  # for close-ups of the hall
 		player.model.visible = false
 		for n in player.get_children():

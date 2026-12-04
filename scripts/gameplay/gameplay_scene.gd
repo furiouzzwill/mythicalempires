@@ -13,7 +13,10 @@ extends Node3D
 ##                            farm, dialog, fight, log, bags, den, captain, dummies, shop, tavern, smithy,
 ##                            boar (the warrior's full bar, Momentum and Battle Fury on a boar),
 ##                            weapon (a close look at the weapon in hand: a sword for a warrior,
-##                            the staff or bow for the others), carry (the staff or bow on the back)
+##                            the staff or bow for the others), carry (the staff or bow on the back),
+##                            ruin (the Miller's Ruin with its acolytes, quest 12), vessa (the
+##                            fight with Vessa once she's called her wolves), king (quest 13
+##                            taken, the arrow pointing up to the castle)
 ##   --only=a,b               with --tour: just these moments
 ##   --film=carry|archery     play a short scene for recording with --write-movie, then quit:
 ##                            carry (a warrior's sword on his back, drawn for a fight and put
@@ -21,7 +24,7 @@ extends Node3D
 ##                            boar: auto shots, Quick Shot and Aimed Shot, side on)
 
 const VALORIA := "res://scenes/valoria.tscn"
-const TOUR := ["farm", "dialog", "fight", "log", "bags", "den", "captain", "dummies", "shop", "tavern", "smithy", "boar", "weapon", "carry"]
+const TOUR := ["farm", "dialog", "fight", "log", "bags", "den", "captain", "dummies", "shop", "tavern", "smithy", "boar", "weapon", "carry", "ruin", "vessa", "king"]
 const MAIN_PATH := ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8"]
 
 var world: Node3D
@@ -320,6 +323,33 @@ func _stage(step: String) -> void:
 			_view(Vector3(0.0, 0, 14.0), 0.0, 2.6, -0.12)
 			p.cam_yaw += 0.6  # behind and a little to the side
 			await _wait(1.5)
+		"ruin", "vessa", "king":
+			Hero.level = maxi(Hero.level, 4)
+			_finish(MAIN_PATH + ["q9", "q10", "q11"])
+			Hero.accept("q12")
+			await _wait(0.6)
+			if step == "ruin":  # from the edge of the hollow, just out of the acolytes' sight
+				var at := MillersRuin.AT
+				var from := Vector3(at.x + 15.0, 0, at.y + 17.0)
+				_view(from, atan2(from.x - at.x, from.z - at.y), 7.5, -0.26)
+				await _wait(1.5)
+			elif step == "vessa":  # from behind her altar, the mill beyond her
+				Hero.refill()
+				var v := _closest("vessa")
+				var back := -Vector3(sin(v.rotation.y), 0, cos(v.rotation.y))
+				var from := v.global_position + back * 7.0
+				_view(from, atan2(back.x, back.z), 6.5, -0.2)
+				p.cam_yaw += 0.35
+				await _wait(0.4)
+				gp.combat.select(v)
+				v.engage()
+				v.take_damage(v.max_hp * 0.55, false)  # down past half: she calls her wolves
+				await _wait(2.2)
+			else:
+				_finish(["q12"])
+				Hero.accept("q13")
+				_view(Vector3(0.0, 0, -120.0), 0.0, 6.0, -0.16)  # on the royal road below the castle
+				await _wait(1.2)
 		"tavern":
 			_finish(MAIN_PATH)
 			Hero.accept("q10")

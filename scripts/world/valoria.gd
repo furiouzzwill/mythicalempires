@@ -113,6 +113,7 @@ func _ready() -> void:
 	add_child(interactor)
 	if _arg("demo") == "" and _arg("nogameplay") == "":
 		# people, quests, monsters and fighting (scripts/gameplay, data/valorian_fields.json)
+		FieldsData.use(FieldsData.PATH)  # Valoria's own people and quests, whoever played last
 		gameplay = Gameplay.new()
 		add_child(gameplay)
 		gameplay.attach(self)
@@ -490,6 +491,8 @@ func _build_fields() -> void:
 			continue
 		if x > 25 and x < 100 and zz > 85 and zz < 205:
 			continue  # the farm and its hay field
+		if Vector2(x, zz).distance_to(MillersRuin.AT) < 30.0:
+			continue  # the Ashen Hollow
 		var roll := _rng.randf()
 		var edge := absf(x) > 170 or zz > 300
 		if roll < (0.55 if edge else 0.2):
@@ -501,6 +504,7 @@ func _build_fields() -> void:
 		else:
 			place_on_ground("rock_%s" % ["a", "b", "c"][_rng.randi() % 3], x, zz, _rng.randf_range(0, 360), _rng.randf_range(0.8, 1.6), "mesh", 0.4)
 		placed += 1
+	MillersRuin.build(self, terrain)
 	# a few trees by the walls on the west and east sides of the city too
 	for i in 40:
 		var x := _rng.randf_range(70, 200) * (1.0 if _rng.randf() < 0.5 else -1.0)
@@ -541,6 +545,8 @@ func _grass_area(area: Rect2, chunk: float, kinds: Array, card: Mesh) -> void:
 						continue
 					if absf(z - 112.0) < 2.2 and x > ValoriaTerrain.road_x(112) and x < 43.0:
 						continue  # the farm track
+					if Vector2(x, z).distance_to(MillersRuin.AT) < 13.0 + _rng.randf() * 7.0:
+						continue  # the scorched ground at the Miller's Ruin
 					if z < 0 and (absf(x) < 4.6 or z > -86 or Vector2(x, z + 207).length() < 42):
 						continue  # the royal road, the north wall and the castle grounds
 					var y := terrain.height(x, z)

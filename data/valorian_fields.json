@@ -27,7 +27,8 @@
     "gilded_lion_ale": {"name": "Gilded Lion Ale", "kind": "food", "color": "#d9a441", "heal": 0.3, "over": 8, "price": 4, "text": "Oswin's own. Restores 30% of your health over 8 seconds."},
     "watch_supplies": {"name": "Crate of Watch Supplies", "kind": "quest", "color": "#a07850", "text": "Bandages, lamp oil and the jerky Brenn pretends he doesn't like."},
     "willas_ring": {"name": "Willa's Ring", "kind": "quest", "color": "#f0cf5a", "text": "A thin gold band, still wet from the well."},
-    "linen_bag": {"name": "Linen Bag", "kind": "bag", "color": "#d8cdb8", "slots": 4, "price": 60, "text": "Use it to add 4 slots to your bags."}
+    "linen_bag": {"name": "Linen Bag", "kind": "bag", "color": "#d8cdb8", "slots": 4, "price": 60, "text": "Use it to add 4 slots to your bags."},
+    "sealed_orders": {"name": "Sealed Orders", "kind": "quest", "color": "#8d6fb0", "text": "Grey wax over black cord, pressed with a spire. Not meant for your eyes."}
   },
 
   "monsters": {
@@ -49,6 +50,22 @@
     },
     "practice_dummy": {
       "name": "Practice Dummy", "body": "dummy", "levels": [1, 1], "hp": 4.0, "dummy": true, "color": "#c9a86a", "aim": 1.4, "height": 2.3
+    },
+    "gloomspire_acolyte": {
+      "base": "lurker", "model": "gloomspire-acolyte", "model_scale": 1.0, "body": "caster", "name": "Gloomspire Acolyte", "levels": [4, 4], "color": "#3d3a4a",
+      "ranged": 14, "bolt": "#a868ff", "aggro": 13, "height": 1.95, "aim": 1.15,
+      "xp": [35, 15], "copper": [3, 6]
+    },
+    "vessa": {
+      "base": "lurker", "model": "vessa", "model_scale": 1.0, "body": "caster", "name": "Vessa the Shadowbinder", "levels": [5, 5], "color": "#2a1f45",
+      "elite": true, "hp": 3.2, "dmg": 1.1, "size": 1.25, "aggro": 9, "ranged": 12, "bolt": "#c050ff", "height": 2.0, "aim": 1.2,
+      "calls": {"at": 0.5, "monster": "shadowbound_wolf", "n": 2, "say": "Hounds of the spire, to me!"},
+      "xp_flat": 350, "copper": [30, 45], "respawn": 600,
+      "drops": [{"item": "sealed_orders", "chance": 1.0, "quest": "q12"}]
+    },
+    "shadowbound_wolf": {
+      "base": "wolf", "model": "grey-wolf", "model_scale": 0.9, "body": "wolf", "name": "Shadowbound Wolf", "levels": [4, 4], "color": "#3e3a48",
+      "bound": true, "hp": 0.6, "dmg": 0.6, "xp": [20, 5], "copper": [0, 0]
     }
   },
 
@@ -57,7 +74,9 @@
     {"id": "greymane_den", "monster": "grey_wolf", "x": 131, "z": 66, "r": 6, "n": 3},
     {"id": "old_greymane", "monster": "old_greymane", "x": 107, "z": 92, "r": 4, "n": 1, "after": "q5"},
     {"id": "barley_fields", "monster": "thornback_boar", "x": -70, "z": 120, "r": 17, "n": 9},
-    {"id": "gate_yard_dummies", "monster": "practice_dummy", "spots": [[3.3, 15.0, -90], [3.3, 18.6, -90]]}
+    {"id": "gate_yard_dummies", "monster": "practice_dummy", "spots": [[3.3, 15.0, -90], [3.3, 18.6, -90]]},
+    {"id": "miller_ruin", "monster": "gloomspire_acolyte", "after": "q12", "spots": [[-136.6, 218.6, -61], [-141.1, 212.5, -103], [-122.9, 207.8, 135], [-121.5, 213.2, 102], [-123.7, 220.3, 50], [-129.8, 223.7, 1]]},
+    {"id": "vessa", "monster": "vessa", "after": "q12", "spots": [[-133.5, 207.6, 25]]}
   ],
 
   "npcs": {
@@ -117,6 +136,12 @@
         {"item": "gilded_lion_ale", "price": 4},
         {"item": "brightmeadow_loaf", "price": 5}
       ]}
+    },
+    "aldric": {
+      "name": "King Aldric the Brave", "model_height": 1.85, "title": "King of Valoria", "in": "throne_room",
+      "x": 0.0, "y": 0.9, "z": -13.6, "face": [0.0, 0.0],
+      "look": {"skin": "#d9a27c", "hair": "#b9b2a4", "parts": ["hair", "beard", "cape"], "cape": "#2f6fd0", "cls": "warrior", "height": 1.05, "build": 1.15},
+      "greeting": "Valoria stands because her people stand for her."
     }
   },
 
@@ -137,7 +162,9 @@
     "barley_fields": {"name": "Barley Fields", "x": -70, "z": 120},
     "south_gate": {"name": "Valoria's south gate", "x": 0, "z": 31},
     "gate_yard": {"name": "the gate yard", "x": 3.3, "z": 16.8},
-    "market_square": {"name": "the market square", "x": 0, "z": -15}
+    "market_square": {"name": "the market square", "x": 0, "z": -15},
+    "miller_ruin": {"name": "the Miller's Ruin", "x": -130, "z": 215},
+    "castle_gate": {"name": "the castle gate", "x": 0, "z": -175}
   },
 
   "quests": [
@@ -259,10 +286,37 @@
       "done": "Oh, you lovely thing. Here, take these, and don't argue.",
       "objectives": [{"type": "collect", "item": "willas_ring", "count": 1, "where": "market_square"}],
       "rewards": {"xp": 100, "items": [["minor_healing_potion", 3]]}
+    },
+    {
+      "id": "q12", "title": "The Miller's Ruin", "level": 4, "giver": "vance", "ender": "vance", "requires": ["q10", "q11"], "min_level": 3, "elite": true,
+      "summary": "Kill 6 Gloomspire Acolytes at the Miller's Ruin in the Ashen Hollow, defeat Vessa the Shadowbinder, and bring her Sealed Orders to Captain Vance.",
+      "text": "Grey cloaks at the Miller's Ruin, out in the Ashen Hollow. That's Malakar's work, soldier, and I know who leads them: Vessa the Shadowbinder. Her acolytes throw shadow from a distance, so close the gap fast. Put them down, and bring me whatever orders she carries.",
+      "done": "Malakar's spire in the wax, and Vessa's own knot on the cord. Well done, soldier. That's more than my whole Watch has managed since the border wars.",
+      "objectives": [
+        {"type": "kill", "target": "gloomspire_acolyte", "count": 6, "label": "Gloomspire Acolytes killed", "where": "miller_ruin"},
+        {"type": "collect", "item": "sealed_orders", "count": 1, "where": "miller_ruin"}
+      ],
+      "rewards": {"xp": 450, "copper": 30, "items": [["minor_healing_potion", 2]]}
+    },
+    {
+      "id": "q13", "title": "An Audience with the King", "level": 5, "giver": "vance", "ender": "aldric", "requires": ["q12"],
+      "summary": "Take the Sealed Orders to King Aldric in the throne room, through the castle gate at the top of the royal road.",
+      "text": "Here. That seal isn't mine to break. Take it up the royal road to the castle and put it in King Aldric's own hands. Straight through the great doors. He doesn't bite. Much.",
+      "done": "Malakar's own hand, and a plan to cut the roads. You've done Valoria a great service, friend. Take this from my armoury, and go. The Good Realms are wide, and they have need of a blade like yours.",
+      "objectives": [],
+      "start_items": [["sealed_orders", 1]],
+      "take_items": [["sealed_orders", 1]],
+      "where": "castle_gate",
+      "rewards": {"xp": 600, "copper": 50, "choice": [
+        {"slot": "weapon", "rarity": 2, "suffix": "crit", "ilvl": 5},
+        {"slot": "armor", "rarity": 2, "suffix": "hp", "ilvl": 5},
+        {"slot": "trinket", "rarity": 2, "suffix": "regen", "ilvl": 5}
+      ]}
     }
   ],
 
   "explore": [
-    {"id": "valoria", "name": "Valoria", "xp": 50, "city": true}
+    {"id": "valoria", "name": "Valoria", "xp": 50, "city": true},
+    {"id": "millers_ruin", "name": "the Miller's Ruin", "x": -130, "z": 215, "r": 26, "xp": 80}
   ]
 }

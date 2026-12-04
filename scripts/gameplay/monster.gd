@@ -50,6 +50,12 @@ var _hit_flash := 0.0
 ## A bleed from Rending Cut: {"per": damage a tick, "t": till the next tick, "left": seconds}.
 var _bleed := {}
 const BLEED_EVERY := 2.0
+## Called up in the middle of a fight by another monster (Vessa's wolves): gone for good
+## once it dies or the fight ends, instead of coming back.
+var summoned := false
+var _called := false  # this fight's adds are out ("calls" in the zone file)
+var _clear := false   # a clear line to the hero for a ranged attack
+var _clear_t := 0.0
 
 
 func setup(id: String, at: Vector3, center: Vector3, radius: float, gp: Gameplay, ground: Callable) -> void:
@@ -155,7 +161,7 @@ func _build_body() -> void:
 				if _clips.has(key):
 					_anim.get_animation(_clips[key]).loop_mode = Animation.LOOP_LINEAR
 	else:
-		_body = CreatureBody.build(def.get("body", "wolf"), Color(str(def.get("color", "#8a8f96"))), {"bound": def.get("bound", false), "scars": def.get("scars", false)})
+		_body = CreatureBody.build(def.get("body", "wolf"), Color(str(def.get("color", "#8a8f96"))), {"bound": def.get("bound", false), "scars": def.get("scars", false), "glow": def.get("bolt", "#a868ff")})
 	_body.scale = Vector3.ONE * size()
 	add_child(_body)
 
@@ -269,22 +275,32 @@ func _physics_process(delta: float) -> void:
 				_go_home()
 			else:
 				var reach := 1.4 * size() + 0.55
-				if dist > reach:
+				# casters stop at their range, if nothing stands in the way, and throw bolts
+				var ranged := float(def.get("ranged", 0.0))
+				var cast := ranged > 0.0 and dist <= ranged and _clear_shot(player, delta)
+				if not cast and dist > reach:
 					if _stun <= 0.0 and _root <= 0.0:
 						move = to_player.normalized() * speed
 				elif _stun <= 0.0 and _attack_t <= 0.0:
 					_attack_t = float(def.get("every", 2.0))
-					_bite(player)
+					if cast:
+						_cast(player)
+					else:
+						_bite(player)
 				if dist > 0.1:
 					_face(to_player, delta, 10.0)
 		RETURN:
 			var d := home - global_position
 			d.y = 0.0
 			hp = minf(max_hp, hp + max_hp * delta * 0.5)
+			if summoned:  # the fight's over: it fades back into the shadows
+				_fade_out()
+				return
 			if d.length() < 0.8:
 				hp = max_hp
 				state = IDLE
 				_wait = 1.0
+				_called = false
 				_refresh_plate()
 			else:
 				move = d.normalized() * speed * 1.2
@@ -334,6 +350,41 @@ func _go_home() -> void:
 		gameplay.monster_left(self)
 
 
+## Whether the hero can be hit from here: nothing solid (a wall, a hill) in between.
+## Checked a few times a second.
+func _clear_shot(player: Node3D, delta: float) -> bool:
+	_clear_t -= delta
+	if _clear_t > 0.0:
+		return _clear
+	_clear_t = 0.3
+	var from := aim_point()
+	var to := player.global_position + Vector3(0, 1.1, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, from + (to - from) * 0.92)
+	if player is CollisionObject3D:
+		q.exclude = [(player as CollisionObject3D).get_rid()]
+	_clear = get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	return _clear
+
+
+## A bolt of shadow (or whatever "bolt" colour the zone file gives) thrown at the hero. It
+## hits where they are when it lands, for the same damage as a bite.
+func _cast(player: Node3D) -> void:
+	_lunge = 0.3
+	if _anim and _clips.has("attack"):
+		_anim.play(_clips.attack, 0.1)
+	var col := Color(str(def.get("bolt", "#9a5cff")))
+	var from := aim_point() + global_transform.basis.z * 0.5 * size()
+	CombatFx.burst(get_parent(), from, col, 6, 0.4)
+	var hero := player
+	var aim := func() -> Vector3:
+		return hero.global_position + Vector3(0, 1.1, 0) if is_instance_valid(hero) else from
+	var land := func() -> void:
+		if gameplay and is_instance_valid(hero) and Hero.alive:
+			CombatFx.burst(hero.get_parent(), hero.global_position + Vector3(0, 1.1, 0), col, 8, 0.6)
+			gameplay.combat.take_hit(self, damage())
+	CombatFx.projectile(get_parent(), from, aim, col, 15.0, land, "bolt", 0.16 + 0.04 * size())
+
+
 func _bite(player: Node3D) -> void:
 	_lunge = 0.3
 	if _anim and _clips.has("attack"):
@@ -372,6 +423,19 @@ func take_damage(amount: float, crit: bool, ctl: Dictionary = {}) -> void:
 		_die()
 	else:
 		engage()
+		_maybe_call()
+
+
+## A boss with "calls" ({"at": 0.5, "monster": "shadowbound_wolf", "n": 2, "say": "..."}) calls
+## its adds once a fight, when its health drops to that share.
+func _maybe_call() -> void:
+	var c: Dictionary = def.get("calls", {})
+	if c.is_empty() or _called or hp > max_hp * float(c.get("at", 0.5)) or gameplay == null:
+		return
+	_called = true
+	if c.has("say"):
+		CombatFx.float_text(get_parent(), aim_point() + Vector3(0, 1.4 * size(), 0), str(c.say), Color("#d8a8ff"), true)
+	gameplay.call_adds(self, str(c.get("monster", "")), int(c.get("n", 1)))
 
 
 ## Bleed for total damage over seconds, a tick every two seconds (a fresh cut replaces the old).
@@ -408,6 +472,9 @@ func _die() -> void:
 	state = DEAD
 	_plate.visible = false
 	_respawn_t = float(def.get("respawn", FieldsData.tune("mob_respawn")))
+	if summoned:
+		_respawn_t = INF
+		get_tree().create_timer(9.0).timeout.connect(queue_free)
 	died.emit(self)
 	if _anim and not _clips.has("die"):
 		_anim.stop()
@@ -424,7 +491,21 @@ func _die() -> void:
 	t.tween_property(_body, "position:y", -1.2 * size(), 2.0)
 
 
+## A summoned add leaving when the fight ends.
+func _fade_out() -> void:
+	state = DEAD
+	_plate.visible = false
+	_respawn_t = INF
+	if gameplay:
+		gameplay.monster_left(self)
+	CombatFx.burst(get_parent(), aim_point(), Color("#9a60ff"), 8, 0.8)
+	var t := create_tween()
+	t.tween_property(_body, "scale", Vector3.ONE * 0.01, 0.5)
+	t.tween_callback(queue_free)
+
+
 func _respawn() -> void:
+	_called = false
 	var a := _rng.randf_range(-PI, PI)
 	var r := sqrt(_rng.randf()) * camp_radius
 	home = camp_center + Vector3(cos(a) * r, 0, sin(a) * r)

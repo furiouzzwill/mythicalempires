@@ -196,7 +196,10 @@ func add_item(id: String, count: int = 1) -> int:
 			var put := mini(room, left)
 			it.count = int(it.count) + put
 			left -= put
-	while left > 0 and free_slots() > 0:
+	# a quest item always goes in, even with full bags: it takes a slot past the end until
+	# there's room again, so a boss's drop or a quest's papers are never lost
+	var quest: bool = def.get("kind", "") == "quest"
+	while left > 0 and (free_slots() > 0 or quest):
 		var put := mini(cap, left)
 		bag.append({"id": id, "count": put})
 		left -= put

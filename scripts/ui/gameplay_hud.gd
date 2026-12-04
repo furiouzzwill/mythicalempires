@@ -429,6 +429,12 @@ func quest_target(id: String) -> Vector3:
 	var npc = gp.npcs.get(q.get("ender", ""))
 	if npc:
 		return npc.global_position
+	# the one to hand it in to is somewhere else (the King in his throne room): point the way in
+	var way: String = q.get("where", "")
+	if Hero.is_complete(id) and way != "" and not gp.indoors():
+		var pl := FieldsData.place(way)
+		if pl.has("x"):
+			return Vector3(float(pl.x), 0, float(pl.z))
 	return Vector3.INF
 
 
@@ -999,7 +1005,7 @@ func _fill_bags() -> void:
 		_bag_equip.add_child(row)
 	var s := Hero.stats()
 	_bag_stats.text = "Health %d · Power %.1f · Armor %d · Critical strike %.1f%%" % [int(s.max_hp), float(s.power), int(s.armor), float(s.crit) * 100.0]
-	for i in Hero.bag_slots:
+	for i in maxi(Hero.bag_slots, Hero.bag.size()):  # quest items can sit past the end of full bags
 		var cell := Slot.new()
 		cell.custom_minimum_size = Vector2(62, 62)
 		cell.small = true

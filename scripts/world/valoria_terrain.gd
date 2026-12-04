@@ -9,6 +9,8 @@ const CITY_MIN := Vector2(-62.0, -82.0)   # x, z
 const CITY_MAX := Vector2(62.0, 32.0)
 const HILL_CENTER := Vector2(0.0, -205.0)
 const HILL_HEIGHT := 26.0
+## The middle of the Ashen Hollow, where the Miller's Ruin stands (MillersRuin builds it).
+const ASHEN_HOLLOW := Vector2(-130.0, 215.0)
 const SIZE_MIN := Vector2(-420.0, -430.0)
 const SIZE_MAX := Vector2(420.0, 460.0)
 const STEP := 4.0
@@ -67,6 +69,10 @@ func shape(x: float, z: float) -> float:
 	if absf(x) < 14.0 and z < CITY_MIN.y and z > HILL_CENTER.y:  # and the road up to the castle smooth
 		h *= lerpf(0.15, 1.0, smoothstep(4.0, 14.0, absf(x)))
 	h += HILL_HEIGHT * hill
+	# the Ashen Hollow: a shallow bowl round the Miller's Ruin, its floor flat for the mill
+	var ruin := Vector2(x, z).distance_to(ASHEN_HOLLOW)
+	h *= lerpf(0.12, 1.0, smoothstep(9.0, 26.0, ruin))
+	h -= 3.2 * (1.0 - smoothstep(14.0, 52.0, ruin))
 	var edge := maxf(absf(x), absf(z - 15.0))
 	h += smoothstep(280.0, 410.0, edge) * (38.0 + _rolling.get_noise_2d(x * 2.0, z * 2.0) * 18.0)
 	return h

@@ -89,6 +89,11 @@ func _place() -> String:
 	return str(valoria.get("place_tag")) if "place_tag" in valoria else ""
 
 
+## Indoors (the King's throne room, the dwarves' hall) rather than out in the zone.
+func indoors() -> bool:
+	return _place() != ""
+
+
 func _spawn_npcs() -> void:
 	var enterable: Dictionary = {}
 	if valoria.get_script():
@@ -177,6 +182,24 @@ func _spawn_camps() -> void:
 			var wander := float(FieldsData.monster(camp.monster).get("wander", r))
 			m.setup(camp.monster, center + Vector3(cos(a) * d, 0, sin(a) * d), center, wander, self, ground)
 			m.died.connect(_on_monster_died)
+
+
+## Adds a boss calls in mid-fight (Monster "calls"): they appear either side of it and join the
+## fight at once, and leave for good when they die or the fight ends.
+func call_adds(boss: Monster, id: String, n: int) -> void:
+	if id == "" or not FieldsData.data().get("monsters", {}).has(id):
+		return
+	for i in n:
+		var a := boss.rotation.y + PI * 0.5 + PI * i
+		var at := boss.global_position + Vector3(sin(a), 0, cos(a)) * 2.6
+		var m := Monster.new()
+		m.name = "%s_called_%d" % [id, i]
+		m.summoned = true
+		world.add_child(m, true)
+		m.setup(id, at, at, 0.0, self, ground)
+		m.died.connect(_on_monster_died)
+		CombatFx.burst(world, at + Vector3(0, 0.6, 0), Color("#9a60ff"), 12, 1.0)
+		m.engage()
 
 
 func talk_to(npc: Npc) -> void:
