@@ -146,8 +146,11 @@ the dwarves' pieces in `assets/world/thalindor/`:
   (`thalindor_arch_v01.glb`, on a landing at the tunnel's mouth), onto a causeway 130 m long
   over chasms glowing with
   the forges far below, between rows of giant square pillars that rise out of the deep into
-  the dark, with shafts of light falling from above. Steps lead up to the throne, a guardian
-  statue each side and the Thalindor crest in gold on the wall behind. King Durin Stoneheart
+  the dark, with shafts of light falling from above. At the end, Will's Stone Staircase
+  (`STAIR_SCALE`) climbs to a gold-edged landing, his Gilded Stone Dais (`DAIS_SCALE`) stands on
+  it with its own carpeted steps, and his Dwarven Throne (`THRONE_SCALE`) on the dais, with a
+  guardian statue each side and the Thalindor crest in gold on the wall behind (hidden ramps
+  and boxes make them walkable; without the models it falls back to built steps). King Durin Stoneheart
   (`ThroneKing`, press F) and two royal guards stand there. The hall is the dwarves' home
   once the gates open, and a side walkway leads through doorways in the walls into two
   halls cut back into the rock: **the Deep Forges** (east: forges glowing along the back
@@ -166,7 +169,7 @@ the dwarves' pieces in `assets/world/thalindor/`:
   walls, a chiselled ceiling, a Celtic-inlaid floor on the throne platform, iron-plated
   doors, a goldwork throne and the royal blue carpet with its gold borders. Walk back into the doors to go
   out. The same statue stands either side of the dais. Meshy models drop in by name when they
-  exist: `thalindor_throne_v01.glb`, `npcs/durin_v01.glb`, `npcs/thalindor_guard_v01.glb`.
+  exist: `npcs/durin_v01.glb`, `npcs/thalindor_guard_v01.glb`.
 - **A frozen stream** crosses the pass (`land.streams`: the ground cuts an icy bed that
   follows the lie of the land) and the road crosses it on the Fantasy Stone Bridge
   (`land.bridges`). Its steps are too steep to climb, so the hero walks on a hidden walkway

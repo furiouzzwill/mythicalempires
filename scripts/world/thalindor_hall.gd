@@ -41,6 +41,11 @@ const ARCH_SCALE := 1.1
 const PILLAR_WIDE := 1.6
 const PILLAR_STRETCH := 2.0
 const LANDING := 10.5
+## Will's throne pieces, scaled: the staircase (its top step 3.4 m up), the dais on the
+## landing (9.8 m across) and the throne on the dais (4.9 m tall).
+const STAIR_SCALE := 1.5
+const DAIS_SCALE := 1.15
+const THRONE_SCALE := 1.4
 ## The two halls off the side walkway: SIDE_DEEP metres back through each side wall, SIDE_WIDE
 ## along it, SIDE_TALL to their ceilings; the doorway into each is DOOR_W by DOOR_H.
 const SIDE_DEEP := 30.0
@@ -55,6 +60,8 @@ var interactor: Interactor
 var gameplay: Gameplay
 var terrain = null  # no ground here: the gameplay layer stands people at their own heights
 var place_tag := "thalindor_hall"
+var throne_floor := 3.0  # the height the king stands at
+var king_spot := Vector3(0, 3.0, -106.5)
 var king: ThroneKing
 var spawn := Vector3(0, 0, 37)
 var _mats := {}
@@ -86,7 +93,7 @@ func _ready() -> void:
 	]
 	king.hud = hud
 	add_child(king)
-	king.position = Vector3(0, 3.0, -106.5)
+	king.position = king_spot
 	for side in [-1, 1]:
 		var g := _guard()
 		g.position = Vector3(side * 3.6, 0, PLATFORM - 2.5)
@@ -488,7 +495,61 @@ func _build_throne() -> void:
 	for side in [-1, 1]:
 		_parapet(Vector3(side * WALK, 0, PLATFORM), Vector3(side * 18.0, 0, PLATFORM))
 		_parapet(Vector3(side * 18.0, 0, PLATFORM), Vector3(side * 18.0, 0, BACK))
-	# six steps up to the dais (and a hidden ramp to walk up them)
+	if ResourceLoader.exists(KIT % "stairs") and ResourceLoader.exists(KIT % "dais"):
+		_build_royal_stair()
+	else:
+		_build_built_steps()
+	for side in [-1, 1]:  # a guardian statue each side, facing the hall
+		_statue(Vector3(side * 14.0, 0, -105.0), 14.0)
+
+
+## Will's pieces: the Stone Staircase climbs from the platform to a landing, the Gilded
+## Stone Dais stands on the landing with its own carpeted steps, and the Dwarven Throne
+## stands on the dais. Scales are picked so the staircase's top step meets the landing.
+## (Measured in the models: the staircase's top tread is 2.27 of its 3.0 m, the dais's
+## top 1.43 of 1.5 m with its steps in the front 1.35 m, the throne's seat 1.15 m up.)
+func _build_royal_stair() -> void:
+	var foot := -94.0  # where the staircase starts
+	var land_y := 2.27 * STAIR_SCALE
+	var stair_deep := 5.54 * STAIR_SCALE
+	var land_front := foot - stair_deep + 0.7
+	var stairs := _fit(KIT % "stairs", Vector3(0, 0, foot - stair_deep * 0.5), 3.0 * STAIR_SCALE, 0.0)
+	stairs.name = "RoyalStair"
+	_ramp(Vector3(0, 0, foot), Vector3(0, land_y, land_front), 4.6)
+	for side in [-1, 1]:  # the railings, solid
+		_box(Vector3(0.4, land_y + 1.2, stair_deep), Vector3(side * 2.55, (land_y + 1.2) * 0.5, foot - stair_deep * 0.5), _gold(), true).visible = false
+	# the landing, ashlar with a gold edge, the Celtic floor on top
+	var land_deep := land_front - BACK
+	var land_mid := (land_front + BACK) * 0.5
+	_box(Vector3(22.0, land_y - 0.1, land_deep), Vector3(0, (land_y - 0.1) * 0.5, land_mid), _mat("t:ashlar/3"), true)
+	_box(Vector3(22.2, 0.1, land_deep + 0.2), Vector3(0, land_y - 0.05, land_mid), _mat("t:celtic_floor/6"), true)
+	_box(Vector3(22.3, 0.16, 0.3), Vector3(0, land_y - 0.08, land_front + 0.12), _gold())
+	for side in [-1, 1]:
+		_box(Vector3(0.3, 0.16, land_deep), Vector3(side * 11.12, land_y - 0.08, land_mid), _gold())
+	# the dais at the back of the landing, its steps toward the hall
+	var dais_w := 8.5 * DAIS_SCALE
+	var dais_z := BACK + 0.4 + dais_w * 0.5
+	var dais := _fit(KIT % "dais", Vector3(0, land_y, dais_z), 1.5 * DAIS_SCALE, 0.0)
+	dais.name = "Dais"
+	throne_floor = land_y + 1.43 * DAIS_SCALE
+	var body_front := dais_z + 2.9 * DAIS_SCALE
+	_box(Vector3(dais_w - 0.8, 1.43 * DAIS_SCALE, body_front - (dais_z - dais_w * 0.5)), Vector3(0, land_y + 1.43 * DAIS_SCALE * 0.5, (body_front + dais_z - dais_w * 0.5) * 0.5), _gold(), true).visible = false
+	_ramp(Vector3(0, land_y, dais_z + 4.25 * DAIS_SCALE + 0.6), Vector3(0, throne_floor, body_front - 0.2), 3.4)
+	_carpet(Vector3(0, land_y, (land_front + dais_z + 4.25 * DAIS_SCALE) * 0.5), 2.6, land_front - dais_z - 4.25 * DAIS_SCALE)
+	# the throne on the dais, and the king before it
+	var throne_z := dais_z - 1.6
+	var throne := _fit(KIT % "throne", Vector3(0, throne_floor, throne_z), 3.5 * THRONE_SCALE, 0.0)
+	throne.name = "Throne"
+	_box(Vector3(3.0 * THRONE_SCALE, 3.5 * THRONE_SCALE, 1.6 * THRONE_SCALE), Vector3(0, throne_floor + 1.75 * THRONE_SCALE, throne_z), _gold(), true).visible = false
+	king_spot = Vector3(0, throne_floor, throne_z + 0.9 * THRONE_SCALE + 1.4)
+	for side in [-1, 1]:
+		_brazier(Vector3(side * 5.0, 0, foot + 1.2))
+		_brazier(Vector3(side * 7.2, land_y, land_front - 1.6))
+
+
+## Without Will's pieces: six built steps up to a raised dais and a built throne.
+func _build_built_steps() -> void:
+	var stone := _mat("t:ashlar/4")
 	var dais_front := -102.0
 	for i in 6:
 		var h := 0.5 * (i + 1)
@@ -498,8 +559,9 @@ func _build_throne() -> void:
 	_box(Vector3(12.0, 3.0, dais_front - BACK), Vector3(0, 1.5, (dais_front + BACK) * 0.5), _mat("t:celtic_floor/6"), true)
 	_ramp(Vector3(0, 0, dais_front + 6.0), Vector3(0, 3.0, dais_front), 19.0)
 	_carpet(Vector3(0, 3.0, dais_front - 4.0), 3.0, 12.0)
-	# the throne
 	var throne_at := Vector3(0, 3.0, -109.5)
+	throne_floor = 3.0
+	king_spot = Vector3(0, 3.0, -106.5)
 	if ResourceLoader.exists(KIT % "throne"):
 		_fit(KIT % "throne", throne_at, 5.0, 0.0)
 	else:
@@ -510,9 +572,6 @@ func _build_throne() -> void:
 			_box(Vector3(3.1 - k * 0.6, 0.12, 0.66), throne_at + Vector3(0, 2.6 + k * 1.3, -1.0), _gold())
 		for side in [-1, 1]:
 			_box(Vector3(0.5, 0.9, 2.0), throne_at + Vector3(side * 1.35, 1.6, 0), _mat("t:goldwork/2"))
-	# a guardian statue each side of the dais, facing the hall
-	for side in [-1, 1]:
-		_statue(Vector3(side * 14.0, 0, -105.0), 14.0)
 	for side in [-1, 1]:
 		_brazier(Vector3(side * 8.0, 0, dais_front + 7.5))
 		_brazier(Vector3(side * 5.2, 3.0, -104.0))
@@ -538,7 +597,7 @@ func _build_lights() -> void:
 	spot.spot_range = 50.0
 	spot.spot_angle = 24.0
 	spot.position = Vector3(0, 32.0, -88.0)
-	spot.look_at_from_position(spot.position, Vector3(0, 3.0, -107.0))
+	spot.look_at_from_position(spot.position, king_spot + Vector3(0, 0.5, -1.0))
 	spot.shadow_enabled = true
 	add_child(spot)
 	# shafts of daylight falling from high openings onto the causeway and the throne
@@ -900,6 +959,7 @@ func _apply_test_args() -> void:
 		"arch": [Vector3(0, 0, -14), PI, 0.12, 9.0],
 		"hall": [Vector3(0, 0, 14), 0.0, 0.3, 3.0],
 		"throne": [Vector3(0, 0, -80), 0.0, 0.12, 6.0],
+		"dais": [Vector3(0, 3.4, -100), 0.0, 0.08, 9.0],
 		"chasm": [Vector3(20, 0, -30.2), PI, -0.6, 7.0],
 		"forges": [Vector3(HALL + 17.0, 0, WALKWAY_Z), PI * 0.5 + PI, -0.12, 11.0],
 		"market": [Vector3(-(HALL + 17.0), 0, WALKWAY_Z), PI * 0.5, -0.12, 11.0],

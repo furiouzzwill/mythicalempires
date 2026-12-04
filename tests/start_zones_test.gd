@@ -208,11 +208,26 @@ func _hall() -> void:
 	var space: PhysicsDirectSpaceState3D = scene.get_world_3d().direct_space_state
 	if ResourceLoader.exists("res://assets/world/thalindor/thalindor_arch_v01.glb"):
 		check(scene.get_node_or_null("Arch") != null, "hall: the gate arch stands over the tunnel's mouth")
-	for spot in [Vector3(0, 0, 36), Vector3(0, 0, 15), Vector3(0, 0, 0), Vector3(5, 0, -60), Vector3(20, 0, -28), Vector3(0, 0, -92), Vector3(0, 1.5, -99), Vector3(0, 3, -105)]:
+	for spot in [Vector3(0, 0, 36), Vector3(0, 0, 15), Vector3(0, 0, 0), Vector3(5, 0, -60), Vector3(20, 0, -28), Vector3(0, 0, -92)]:
 		var q := PhysicsRayQueryParameters3D.create(spot + Vector3(0, 4, 0), spot + Vector3(0, -6, 0))
 		q.exclude = [scene.player.get_rid()]
 		var hit := space.intersect_ray(q)
 		check(not hit.is_empty() and absf(hit.position.y - spot.y) < 0.6, "hall: floor underfoot at %s (%s)" % [spot, "none" if hit.is_empty() else "%.2f" % hit.position.y])
+	# up the steps to the king: the floor climbs steadily from the platform to where he stands
+	var last := -1.0
+	var kz: float = scene.king.position.z
+	for k in 9:
+		var z := lerpf(-93.0, kz + 1.0, k / 8.0)
+		var q := PhysicsRayQueryParameters3D.create(Vector3(0.6, 12, z), Vector3(0.6, -2, z))
+		q.exclude = [scene.player.get_rid()]
+		var hit := space.intersect_ray(q)
+		var y: float = -9.0 if hit.is_empty() else hit.position.y
+		check(y >= last - 0.05 and y - last < 2.0, "hall: a walkable way up to the throne at z=%.1f (%.2f after %.2f)" % [z, y, last])
+		last = y
+	check(absf(last - scene.king.position.y) < 0.6, "hall: the steps reach the king's floor: %.2f vs %.2f" % [last, scene.king.position.y])
+	if ResourceLoader.exists("res://assets/world/thalindor/thalindor_dais_v01.glb"):
+		for n in ["RoyalStair", "Dais", "Throne"]:
+			check(scene.get_node_or_null(n) != null, "hall: Will's %s stands at the end of the hall" % n)
 	# the chasm is walled off by the low walls on the causeway's edge
 	var q2 := PhysicsRayQueryParameters3D.create(Vector3(0, 0.5, -60), Vector3(12, 0.5, -60))
 	check(not space.intersect_ray(q2).is_empty(), "hall: a low wall keeps you out of the chasm")
