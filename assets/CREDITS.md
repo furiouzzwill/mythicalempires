@@ -55,4 +55,5 @@ One row per asset (or pack) that came from a tool, store or another person.
 | `world/thalindor/thalindor_weapon_rack_v01.glb` | Meshy (Dwarven Weapon Rack), textures shrunk with `tools/shrink_glb.py` | Will | Meshy output, owned under the Meshy plan's terms | 2026-12-04 |
 | `world/thalindor/thalindor_ingot_store_v01.glb` | Meshy (ingot storage diorama), cut from 4.27M to 16.7k triangles with `tools/decimate_glb.gd`, textures shrunk with `tools/shrink_glb.py` | Will | Meshy output, owned under the Meshy plan's terms | 2026-12-04 |
 | `world/thalindor/thalindor_coal_chest_v01.glb` | Meshy (Mining Coal Chest Set), textures shrunk with `tools/shrink_glb.py` | Will | Meshy output, owned under the Meshy plan's terms | 2026-12-04 |
+| `world/thalindor/thalindor_long_wall_v01.glb` | Meshy (Dwarven Long Wall), textures shrunk with `tools/shrink_glb.py` | Will | Meshy output, owned under the Meshy plan's terms | 2026-12-04 |
 | `concept/thalindor_deep_forges_v01.jpg` | Will's reference picture of the Grand Dwarven Forge (ChatGPT) | Will | Will's own | 2026-12-04 |

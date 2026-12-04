@@ -234,6 +234,9 @@ func _hall() -> void:
 	# the chasm is walled off by the low walls on the causeway's edge
 	var q2 := PhysicsRayQueryParameters3D.create(Vector3(0, 0.5, -60), Vector3(12, 0.5, -60))
 	check(not space.intersect_ray(q2).is_empty(), "hall: a low wall keeps you out of the chasm")
+	if ResourceLoader.exists("res://assets/world/thalindor/thalindor_long_wall_v01.glb"):
+		var low := scene.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("LowWall")).size()
+		check(low >= 60, "hall: Will's long wall lines the chasm edges: %d sections" % low)
 	var exits := scene.get_children().filter(func(n: Node) -> bool: return n is Area3D)
 	check(exits.size() >= 2, "hall: a way out and a catch for falls: %d" % exits.size())
 	# the dwarves' home: its shopkeepers stand here, the pass's people and beasts don't

@@ -54,6 +54,8 @@ const CREST_TALL := 13.0
 const FORGE_STEP := 0.35
 const FORGE_DEEP := 6.0
 const FORGE_SCALE := 1.35
+## Will's Dwarven Long Wall along the chasm edges: 1 m tall at this scale.
+const PARAPET_SCALE := 1.65
 ## The two halls off the side walkway: SIDE_DEEP metres back through each side wall, SIDE_WIDE
 ## along it, SIDE_TALL to their ceilings; the doorway into each is DOOR_W by DOOR_H.
 const SIDE_DEEP := 30.0
@@ -1000,6 +1002,24 @@ func _parapet(a: Vector3, b: Vector3) -> void:
 		return
 	var mid := (a + b) * 0.5
 	var yaw := atan2(b.x - a.x, b.z - a.z)
+	if ResourceLoader.exists(KIT % "long_wall"):
+		# Will's Dwarven Long Wall (2.82 m long, 0.6 m tall, 0.8 m deep in the model) laid end
+		# to end along the line, each a touch longer or shorter so they fill it exactly
+		var scene: PackedScene = load(KIT % "long_wall")
+		var n := maxi(1, roundi(length / (2.82 * PARAPET_SCALE)))
+		var each := length / n
+		var d := (b - a) / length
+		for i in n:
+			var w: Node3D = scene.instantiate()
+			w.name = "LowWall"
+			w.rotation.y = atan2(-d.z, d.x)  # its length runs along the model's x
+			w.scale = Vector3(each / 2.82, PARAPET_SCALE, PARAPET_SCALE)
+			w.position = a + d * each * (i + 0.5)
+			add_child(w, true)
+		var block := _box(Vector3(0.7, 1.3, length), Vector3(mid.x, 0.65, mid.z), _gold(), true)
+		block.rotation.y = yaw
+		block.visible = false
+		return
 	var wall := _box(Vector3(0.6, 1.0, length), Vector3(mid.x, 0.5, mid.z), _mat("t:brick/2"), true)
 	wall.rotation.y = yaw
 	var rail := _box(Vector3(0.72, 0.1, length), Vector3(mid.x, 1.05, mid.z), _gold())
