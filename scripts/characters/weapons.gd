@@ -18,13 +18,23 @@ const LENGTH := {"axe": 0.9, "sword": 0.95, "mace": 0.75, "staff": 1.7, "wand": 
 const GRIP := {"axe": 0.16, "sword": 0.175, "mace": 0.2, "staff": 0.52, "wand": 0.13, "bow": 0.5}
 ## Which hand holds each type (the right unless listed).
 const HAND := {"bow": "Left"}
-## Long weapons ride on the back out of a fight (a staff or bow held by a hanging arm would
-## stick out level): where on the upper back, in the spine bone's own space (y up the spine,
-## z out of the chest), and how far it leans across (radians).
+## Out of a fight weapons ride on the back: where the middle of the weapon goes on the upper
+## back, in the spine's own space (y up the spine, z out of the chest), how far it leans across
+## (radians; more tips the top over his right shoulder), and flip for hilt-up (a sword hangs
+## blade down with its hilt by his right shoulder; an axe or mace head-up over it). How far out
+## from the back is measured from the body itself (see _rest_on_back), so it lies against the
+## back, or on whatever is strapped there, on any body.
 const STOW := {
 	"bow": {"at": Vector3(0.0, -0.1, -0.2), "lean": -0.55},
 	"staff": {"at": Vector3(0.0, -0.1, -0.19), "lean": 0.4},
+	"sword": {"at": Vector3(0.0, -0.06, -0.16), "lean": 0.38, "flip": true},
+	"axe": {"at": Vector3(0.0, -0.2, -0.16), "lean": 0.38},
+	"mace": {"at": Vector3(0.0, -0.16, -0.16), "lean": 0.38},
 }
+## How far the weapon sits off the back (metres), and the most it tilts in or out to follow
+## the back's slope (radians).
+const BACK_GAP := 0.025
+const BACK_TILT := 0.35
 
 
 ## The weapon type an item shows for a class ("bow", "staff"...).
@@ -66,12 +76,188 @@ static func stow(model: Node3D, cls: String, item: Dictionary = {}) -> Node3D:
 	var spot: Dictionary = STOW[type]
 	var holder := Node3D.new()
 	holder.name = "Back"
-	# flat against the back (the bow's curve across it), leaning over one shoulder
-	holder.transform = Transform3D(Basis(Vector3(0, 0, 1), float(spot.lean)) * Basis(Vector3.UP, PI / 2.0), spot.at)
+	# flat against the back (a bow's curve or a blade's flat across it), leaning over a shoulder
+	var turn := Basis(Vector3(0, 0, 1), float(spot.lean)) * Basis(Vector3.UP, PI / 2.0)
+	if spot.get("flip", false):
+		turn = turn * Basis(Vector3(0, 0, 1), PI)
+	holder.transform = Transform3D(turn, spot.at)
 	mount.add_child(holder)
 	var weapon := build(cls, item)
+	# its middle on the spot (the grip is the weapon's origin)
+	var length: float = LENGTH.get(type, 1.0)
+	weapon.position = Vector3(0, -length * (0.5 - float(GRIP.get(type, 0.5))), 0)
 	holder.add_child(weapon)
+	_rest_on_back(sk, mount, holder, weapon)
 	return weapon
+
+
+## Slide (and tilt a little) the weapon so it lies BACK_GAP off the back along its length: the
+## body's mesh, in its rest pose, is measured into a depth map across the back (cached on the
+## skeleton); each part of the weapon is kept that far behind the surface under it, and the
+## line that does that with the least space overall is the one used.
+static func _rest_on_back(sk: Skeleton3D, mount: BackCarry, holder: Node3D, weapon: Node3D) -> void:
+	var cell := 0.03
+	if not sk.has_meta("back_depth"):
+		var depth := {}
+		var poses := _idle_poses(sk)
+		var to_mount := mount.frame_from(sk, poses).affine_inverse()
+		for p in _body_points(sk, poses):
+			p = to_mount * p
+			var key := Vector2i(floori(p.x / cell), floori(p.y / cell))
+			depth[key] = maxf(depth.get(key, -INF), -p.z)
+		sk.set_meta("back_depth", depth)
+	var depth: Dictionary = sk.get_meta("back_depth")
+	# how much further back each stretch of the weapon has to go (or can come in): by height
+	var need := {}
+	for mi in weapon.find_children("*", "MeshInstance3D", true, false):
+		var xf := holder.transform * _chain(mi, holder)
+		var mesh: Mesh = (mi as MeshInstance3D).mesh
+		for surf in mesh.get_surface_count():
+			for v: Vector3 in mesh.surface_get_arrays(surf)[Mesh.ARRAY_VERTEX]:
+				var p := xf * v
+				var key := Vector2i(floori(p.x / cell), floori(p.y / cell))
+				if not depth.has(key) or float(depth[key]) < -0.05:
+					continue  # nothing of the body behind the chest here
+				var r: float = float(depth[key]) + BACK_GAP + p.z
+				need[key.y] = maxf(need.get(key.y, -INF), r)
+	if need.size() < 2:
+		return
+	var pts: Array[Vector2] = []
+	for yk in need:
+		pts.append(Vector2((yk + 0.5) * cell, need[yk]))
+	pts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	# the upper hull of (height, need): the line that clears every point, touching the hull
+	# where it crosses the middle of the weapon's height
+	var hull: Array[Vector2] = []
+	for p in pts:
+		while hull.size() >= 2 and (hull[-1] - hull[-2]).cross(p - hull[-2]) >= 0.0:
+			hull.pop_back()
+		hull.append(p)
+	var mid := (pts[0].x + pts[-1].x) / 2.0
+	var slope := 0.0
+	for i in hull.size() - 1:
+		if hull[i].x <= mid and hull[i + 1].x >= mid:
+			slope = (hull[i + 1].y - hull[i].y) / maxf(hull[i + 1].x - hull[i].x, 0.001)
+	slope = clampf(slope, -tan(BACK_TILT), tan(BACK_TILT))
+	var shift := -INF
+	for p in pts:
+		shift = maxf(shift, p.y - slope * p.x)
+	# behind the body by shift + slope * height: tilt about the spine's x, then slide back
+	holder.transform = Transform3D(Basis(Vector3.RIGHT, -atan(slope)), Vector3(0, 0, -shift)) * holder.transform
+
+
+## Each bone's pose (skeleton space) standing in the relaxed idle, the way the body is seen
+## carrying its weapon most of the time: the clip's first frame, read straight from its tracks
+## (whatever the AnimationTree is playing now). The rest pose when there's no idle clip.
+static func _idle_poses(sk: Skeleton3D) -> Array:
+	var local := []
+	for b in sk.get_bone_count():
+		local.append(sk.get_bone_rest(b))
+	var ap := _body_root(sk).find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var clip := ""
+	for c in IDLE_CLIPS:
+		if ap and ap.has_animation(c):
+			clip = c
+			break
+	if clip != "":
+		var a := ap.get_animation(clip)
+		for t in a.get_track_count():
+			var path := a.track_get_path(t)
+			if path.get_subname_count() == 0:
+				continue
+			var b := sk.find_bone(String(path.get_subname(0)))
+			if b < 0:
+				continue
+			var xf: Transform3D = local[b]
+			match a.track_get_type(t):
+				Animation.TYPE_POSITION_3D:
+					xf.origin = a.position_track_interpolate(t, 0.0)
+				Animation.TYPE_ROTATION_3D:
+					xf.basis = Basis(a.rotation_track_interpolate(t, 0.0)).scaled(xf.basis.get_scale())
+				Animation.TYPE_SCALE_3D:
+					xf.basis = xf.basis.orthonormalized().scaled(a.scale_track_interpolate(t, 0.0))
+			local[b] = xf
+	var glob := []
+	glob.resize(sk.get_bone_count())
+	for b in sk.get_bone_count():
+		_global_pose(sk, b, local, glob)
+	return glob
+
+
+const IDLE_CLIPS := ["Idle_02", "Idle", "Alert"]
+
+
+static func _global_pose(sk: Skeleton3D, b: int, local: Array, glob: Array) -> Transform3D:
+	if glob[b] != null:
+		return glob[b]
+	var parent := sk.get_bone_parent(b)
+	glob[b] = (_global_pose(sk, parent, local, glob) * local[b]) if parent >= 0 else local[b]
+	return glob[b]
+
+
+## The body's surface points in skeleton space, skinned to the given bone poses (every other
+## vertex is plenty for a depth map). Weapons and other gear are left out.
+static func _body_points(sk: Skeleton3D, poses: Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for node in _body_root(sk).find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if _is_gear(mi, sk) or mi.mesh == null:
+			continue
+		var skin := mi.skin
+		var binds := []
+		if skin:
+			for i in skin.get_bind_count():
+				var b := skin.get_bind_bone(i)
+				if b < 0:
+					b = sk.find_bone(skin.get_bind_name(i))
+				binds.append((poses[b] as Transform3D) * skin.get_bind_pose(i) if b >= 0 else Transform3D.IDENTITY)
+		var xf := _to_skeleton(mi, sk)
+		for surf in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(surf)
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var bones = arr[Mesh.ARRAY_BONES]
+			var weights = arr[Mesh.ARRAY_WEIGHTS]
+			var per: int = (bones.size() / verts.size()) if skin and bones and verts.size() > 0 else 0
+			for vi in range(0, verts.size(), 2):
+				var v := verts[vi]
+				if per == 0:
+					out.append(xf * v)
+					continue
+				var acc := Vector3.ZERO
+				for j in per:
+					var w: float = weights[vi * per + j]
+					if w > 0.0:
+						acc += (binds[bones[vi * per + j]] as Transform3D) * v * w
+				out.append(acc)
+	return out
+
+
+## True for a weapon's own mesh (on the back or in a hand), so it isn't taken as the body.
+static func _is_gear(n: Node, sk: Skeleton3D) -> bool:
+	while n != null and n != sk:
+		if String(n.name) in ["RightHandWeapon", "LeftHandWeapon", "BackWeapon"]:
+			return true
+		n = n.get_parent()
+	return false
+
+
+## A node's transform in the skeleton's space (through their common parent).
+static func _to_skeleton(n: Node, sk: Skeleton3D) -> Transform3D:
+	var top := _body_root(sk)
+	return _chain(sk, top).affine_inverse() * _chain(n, top)
+
+
+## The model the skeleton belongs to (its imported scene's root).
+static func _body_root(sk: Skeleton3D) -> Node:
+	return sk.owner if sk.owner != null else sk.get_parent()
+
+
+static func _chain(n: Node, top: Node) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	while n != null and n != top and n is Node3D:
+		xf = (n as Node3D).transform * xf
+		n = n.get_parent()
+	return xf
 
 
 ## Carries a weapon on the upper back: at the chest bone, up along the spine (low back to
@@ -87,8 +273,17 @@ class BackCarry:
 		var sk := get_parent() as Skeleton3D
 		if sk == null:
 			return
-		var c := sk.get_bone_global_pose(chest).origin
-		var up := (sk.get_bone_global_pose(neck).origin - sk.get_bone_global_pose(low).origin).normalized()
+		transform = _frame(sk, sk.get_bone_global_pose(chest).origin,
+			sk.get_bone_global_pose(neck).origin - sk.get_bone_global_pose(low).origin)
+
+	## Where it sits with the bones posed so (skeleton-space poses by bone, as from _idle_poses):
+	## what the back's depth map is measured in.
+	func frame_from(sk: Skeleton3D, poses: Array) -> Transform3D:
+		return _frame(sk, (poses[chest] as Transform3D).origin,
+			(poses[neck] as Transform3D).origin - (poses[low] as Transform3D).origin)
+
+	func _frame(sk: Skeleton3D, c: Vector3, spine: Vector3) -> Transform3D:
+		var up := spine.normalized()
 		var fwd := Vector3(0, 0, 1)
 		fwd = (fwd - up * fwd.dot(up)).normalized()
 		var right := up.cross(fwd)
@@ -96,7 +291,7 @@ class BackCarry:
 		var b := Basis(right, up, fwd)
 		if k > 0.0001:
 			b = b.scaled(Vector3.ONE / k)
-		transform = Transform3D(b, c)
+		return Transform3D(b, c)
 
 
 ## Take off whatever is held or carried, and let every hand but keep_side open again.

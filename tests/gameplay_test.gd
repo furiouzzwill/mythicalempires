@@ -43,6 +43,7 @@ func _initialize() -> void:
 	await _den_and_city()
 	await _city()
 	await _casting()
+	await _carry_and_aim()
 	await _dying()
 	await _warrior_kit()
 	await _windows()
@@ -470,6 +471,103 @@ func _casting() -> void:
 	hero.cls = "warrior"
 	hero.refill()
 	gp.combat.clear_target()
+
+
+## Out of a fight the warrior's weapon rides on his back; it comes to hand when he fights
+## (not just for picking a target) and goes back a few seconds after. The ranger turns side-on
+## so his arrows go at the target, standing or on the run, and each arrow leaves the bow when
+## the string's let go, not as the draw starts.
+func _carry_and_aim() -> void:
+	var c = gp.combat
+	var p = gp.player
+	var sk := func() -> Skeleton3D: return p.model.find_children("*", "Skeleton3D", true, false)[0]
+	c.clear_target()
+	gp.move_player({"pos": Vector3(-50, 0, 120), "yaw": 1.57})
+	await seconds(c.SHEATHE_AFTER + 0.5)
+	check(sk.call().get_node_or_null("BackWeapon") != null and sk.call().get_node_or_null("RightHandWeapon") == null,
+		"out of a fight the warrior's sword is on his back")
+	var boar = _nearest("thornback_boar")
+	boar.global_position = p.global_position + Vector3(-14.0, 0, 0)
+	c.select(boar)
+	await frames(10)
+	check(sk.call().get_node_or_null("BackWeapon") != null, "picking a target doesn't draw it")
+	boar.global_position = p.global_position + Vector3(-2.0, 0, 0)
+	c.auto_t = 0.0
+	await frames(10)
+	check(sk.call().get_node_or_null("RightHandWeapon") != null and sk.call().get_node_or_null("BackWeapon") == null,
+		"swinging at it brings the sword to hand")
+	boar.take_damage(9999.0, false)
+	c.clear_target()
+	await seconds(1.0)
+	check(sk.call().get_node_or_null("RightHandWeapon") != null, "still in hand just after the fight")
+	await seconds(c.SHEATHE_AFTER)
+	check(sk.call().get_node_or_null("BackWeapon") != null, "and back on his back a few seconds later")
+
+	# the ranger
+	var gs := root.get_node("GameState")
+	hero.cls = "ranger"
+	hero.refill()
+	gs.character["class"] = "ranger"
+	p.set_model(gs.build_body(gs.character))
+	p.set_weapon(hero.equip.get("weapon", {}))
+	await frames(3)
+	check(sk.call().get_node_or_null("BackWeapon") != null, "the ranger's bow is on his back out of a fight")
+	var dummy = _nearest("thornback_boar")
+	dummy.global_position = p.global_position + Vector3(0, 0, 14.0)
+	dummy.max_hp = 50000.0
+	dummy.hp = 50000.0
+	c.select(dummy)
+	c.auto_t = 0.0
+	var hp0: float = dummy.hp
+	await frames(2)
+	check(sk.call().get_node_or_null("LeftHandWeapon") != null, "shooting brings the bow to his left hand")
+	await seconds(0.3)
+	check(dummy.hp == hp0 and _arrows() == 0, "no arrow yet while he draws (%d in the air)" % _arrows())
+	await seconds(0.5)
+	var off := _shot_angle(p, dummy)
+	check(absf(off) < 15.0, "at full draw the arrow points at the target (%.0f degrees off)" % off)
+	await seconds(0.5)
+	check(_arrows() > 0 or dummy.hp < hp0, "the arrow leaves the bow on the release")
+	# on the run towards it: the legs face the way he runs, the shoulders turn side-on
+	c.auto_t = 99.0
+	await seconds(1.0)
+	p.use_autopilot = true
+	p.autopilot = Vector3(0, 0, 1)
+	await frames(10)
+	c.gcd = 0.0
+	hero.res = 100.0
+	check(c.use_ability(1), "Quick Shot on the move")
+	await seconds(0.6)
+	var run_off := _shot_angle(p, dummy)
+	check(absf(run_off) < 25.0, "running at it, the shot still points at the target (%.0f degrees off)" % run_off)
+	p.autopilot = Vector3.ZERO
+	p.use_autopilot = false
+	dummy.take_damage(99999.0, false)
+	c.clear_target()
+	hero.cls = "warrior"
+	gs.character["class"] = "warrior"
+	p.set_model(gs.build_body(gs.character))
+	p.set_weapon(hero.equip.get("weapon", {}))
+	hero.refill()
+	await frames(3)
+
+
+## Arrows in flight.
+func _arrows() -> int:
+	var n := 0
+	for node in gp.world.get_children():
+		if "to_pos" in node and "on_hit" in node:
+			n += 1
+	return n
+
+
+## How far (degrees) the arrow on the string points from the target: string hand to bow hand.
+func _shot_angle(p, m) -> float:
+	var bow: Vector3 = p.hand_point("Left")
+	var draw: Vector3 = p.hand_point("Right")
+	var aim := bow - draw
+	var want: Vector3 = m.global_position - p.global_position
+	return rad_to_deg(wrapf(atan2(aim.x, aim.z) - atan2(want.x, want.z), -PI, PI))
 
 
 func _dying() -> void:

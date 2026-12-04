@@ -15,6 +15,10 @@ extends Node3D
 ##                            weapon (a close look at the weapon in hand: a sword for a warrior,
 ##                            the staff or bow for the others), carry (the staff or bow on the back)
 ##   --only=a,b               with --tour: just these moments
+##   --film=carry|archery     play a short scene for recording with --write-movie, then quit:
+##                            carry (a warrior's sword on his back, drawn for a fight and put
+##                            back after), archery (a ranger's bow on his back, then shooting a
+##                            boar: auto shots, Quick Shot and Aimed Shot, side on)
 
 const VALORIA := "res://scenes/valoria.tscn"
 const TOUR := ["farm", "dialog", "fight", "log", "bags", "den", "captain", "dummies", "shop", "tavern", "smithy", "boar", "weapon", "carry"]
@@ -47,6 +51,8 @@ func _ready() -> void:
 	gameplay = world.gameplay
 	if tour != "":
 		_tour(tour)
+	elif arg("film") != "":
+		_film(arg("film"))
 
 
 static func arg(key: String) -> String:
@@ -77,6 +83,78 @@ func _tour(folder: String) -> void:
 		gameplay.hud._log.visible = false
 		gameplay.hud._bags.visible = false
 	get_tree().quit()
+
+
+# ---------------------------------------------------------------- short scenes to record
+
+func _film(what: String) -> void:
+	var gp := gameplay
+	var p := gp.player
+	gp.hud.visible = false
+	await _wait(0.5)
+	match what:
+		"carry":
+			_view(Vector3(76.0, 0, 103.0), -1.2, 3.6, -0.16)
+			p.cam_yaw += 0.7  # behind his right shoulder
+			await _wait(1.8)
+			p.use_autopilot = true
+			p.autopilot = Vector3(-sin(1.2), 0, -cos(1.2)) * 0.4  # a walk
+			await _wait(2.0)
+			p.autopilot = Vector3.ZERO
+			await _wait(0.4)
+			var wolf := _closest("grey_wolf")
+			wolf.global_position = p.global_position + Vector3(-sin(1.2), 0, -cos(1.2)) * 2.6
+			wolf.max_hp = 4000.0
+			wolf.hp = 4000.0
+			gp.combat.select(wolf)
+			wolf.engage()
+			p.cam_yaw += 0.9  # round to his side for the swings
+			Hero.res = 60.0
+			await _wait(1.2)
+			gp.combat.use_ability(0)
+			await _wait(2.6)
+			wolf.take_damage(99999.0, false)
+			gp.combat.clear_target()
+			p.cam_yaw -= 1.3
+			await _wait(4.4)
+		"archery":
+			Hero.level = 10
+			_view(Vector3(76.0, 0, 103.0), -1.2, 3.4, -0.12)
+			p.cam_yaw += 2.2  # his left side and back, where the bow rides
+			await _wait(2.0)
+			p.cam_yaw -= 0.75
+			p.cam_distance = 7.5
+			p.cam_pitch = -0.2
+			var boar := _closest("thornback_boar")
+			boar.global_position = p.global_position + Vector3(-sin(1.2), 0, -cos(1.2)) * 13.0
+			boar.max_hp = 50000.0
+			boar.hp = 50000.0
+			gp.combat.select(boar)
+			gp.combat.auto_t = 0.0
+			await _wait(5.0)
+			Hero.res = 100.0
+			gp.combat.gcd = 0.0
+			gp.combat.auto_t = 3.0
+			gp.combat.use_ability(1)  # Quick Shot
+			await _wait(1.8)
+			Hero.res = 100.0
+			gp.combat.gcd = 0.0
+			gp.combat.auto_t = 4.0
+			gp.combat.use_ability(0)  # Aimed Shot
+			await _wait(3.6)
+			boar.take_damage(99999.0, false)
+			gp.combat.clear_target()
+			await _wait(4.0)
+	get_tree().quit()
+
+
+func _closest(kind: String) -> Monster:
+	var best: Monster = null
+	var at := gameplay.player.global_position
+	for m in get_tree().get_nodes_in_group("monsters"):
+		if m.kind == kind and m.is_alive() and (best == null or m.global_position.distance_to(at) < best.global_position.distance_to(at)):
+			best = m
+	return best
 
 
 func _wait(s: float) -> void:

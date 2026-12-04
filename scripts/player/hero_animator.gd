@@ -32,8 +32,13 @@ const REF_HIPS := 1.0
 
 ## One-shot moves: the stretch of a clip to play (seconds) and how fast. Spells with a cast bar
 ## give `release`, the moment the spell leaves the hand: the wind-up up to it is stretched to
-## the cast time, so the spell flies when the bar fills. Auto attacks are "melee", "bolt" and
-## "arrow".
+## the cast time, so the spell flies when the bar fills. An instant move with a `release` lets
+## its arrow go then (release_in() says how long after it starts). Auto attacks are "melee",
+## "bolt" and "arrow".
+## `aim` (degrees): which way the shot goes, measured from the body's forward. Meshy's archer
+## stands side-on and shoots across his body, 93 degrees to his left, so for the arrow to fly
+## at the target he turns that far away from it while he shoots (or twists from the waist when
+## he's on the move); 0 or none for moves made facing the target.
 const MOVES := {
 	# warrior (the stretches the combat agent picked for each swing)
 	"heroic_strike": {"clip": "Charged_Slash", "from": 0.55, "to": 1.9, "speed": 1.4},
@@ -58,11 +63,13 @@ const MOVES := {
 	"blink": {"clip": "mage_soell_cast_1", "from": 0.9, "to": 2.5, "speed": 1.6},
 	"bolt": {"clip": "mage_soell_cast", "from": 0.5, "to": 1.6, "speed": 1.4},
 	# ranger
-	"aimed_shot": {"clip": "Archery_Shot", "from": 1.7, "to": 4.7, "release": 3.8},
-	"quick_shot": {"clip": "Archery_Shot_1", "from": 0.25, "to": 1.0, "speed": 1.1},
+	# (Archery_Shot raises the bow at 2.0 s, holds full draw from 3.3 s and lets go at 3.92 s;
+	# Archery_Shot_1 is only a nock and half a draw, with no shot, so it isn't used)
+	"aimed_shot": {"clip": "Archery_Shot", "from": 1.7, "to": 4.6, "release": 3.92, "aim": 93},
+	"quick_shot": {"clip": "Archery_Shot", "from": 2.15, "to": 4.3, "speed": 2.0, "release": 3.92, "aim": 93},
 	"disengage": {"clip": "Back_Jump", "from": 0.0, "to": 0.93, "speed": 1.15},
-	"volley": {"clip": "Draw_and_Shoot_from_Back", "from": 0.5, "to": 4.0, "speed": 2.0},
-	"arrow": {"clip": "Archery_Shot_1", "from": 0.25, "to": 1.0, "speed": 1.2},
+	"volley": {"clip": "Draw_and_Shoot_from_Back", "from": 3.4, "to": 6.5, "speed": 1.8, "release": 5.83, "aim": 52},
+	"arrow": {"clip": "Archery_Shot", "from": 2.05, "to": 4.35, "speed": 1.7, "release": 3.92, "aim": 93},
 }
 
 ## Each jump clip's take-off, landing and back-on-its-feet times (seconds), and how fast to
@@ -95,6 +102,8 @@ var _casting := ""
 var _move := ""
 var _swing := -1
 var _stride := 1.0  # this hero's step length against REF_HIPS
+var _aim := 0.0  # the move playing's aim (radians)
+var _release_in := 0.0
 
 
 ## Build the tree for a model's AnimationPlayer. Returns false if the model has no clips.
@@ -187,6 +196,7 @@ func tick(delta: float, on_floor: bool, speed: float, mode: String, jumped: bool
 ## A one-shot move by ability id (or "bolt"/"arrow" for an auto attack). Returns false if
 ## this model hasn't got the clip. moving: true keeps the legs on the moving layer.
 func play_move(id: String, moving: bool) -> bool:
+	_release_in = 0.0
 	if id == _casting:  # the cast finished: let the release play out
 		_casting = ""
 		return true
@@ -197,8 +207,25 @@ func play_move(id: String, moving: bool) -> bool:
 	if m.is_empty() or not _player.has_animation(m.clip) or _dead:
 		return false
 	_casting = ""
-	_fire_move(m, float(m.get("speed", 1.0)), moving)
+	var speed := float(m.get("speed", 1.0))
+	_fire_move(m, speed, moving)
+	if m.has("release"):
+		_release_in = maxf(0.0, (float(m.release) - float(m.from)) / speed)
 	return true
+
+
+## Seconds from the last play_move until its arrow or spell leaves the hand (0 when it already
+## has: a cast that's finished, or a move with no release).
+func release_in() -> float:
+	return _release_in
+
+
+## How far the move playing turns the shot from the body's forward (radians; 0 when no move
+## is playing or it's made facing ahead).
+func aim() -> float:
+	if tree == null or _dead or not bool(tree.get("parameters/move/active")):
+		return 0.0
+	return _aim
 
 
 ## Start a spell with a cast bar: the wind-up is stretched so it lets go as the bar fills.
@@ -396,6 +423,7 @@ func _fire_move(m: Dictionary, speed: float, moving: bool) -> void:
 	(bt.get_node("move") as AnimationNodeOneShot).filter_enabled = moving
 	tree.set("parameters/move/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 	_move = m.clip
+	_aim = deg_to_rad(float(m.get("aim", 0.0)))
 
 
 # ---------------------------------------------------------------- tidying Meshy's clips

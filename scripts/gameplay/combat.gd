@@ -39,6 +39,10 @@ var _dash := {}
 var _rng := RandomNumberGenerator.new()
 var _swing_arm := 0.0
 var _stance := false
+## Seconds since the hero last swung, shot, cast or was hit: the weapon goes back on the back
+## SHEATHE_AFTER seconds after the fighting stops (targeting alone doesn't draw it).
+var _armed_t := 99.0
+const SHEATHE_AFTER := 3.0
 
 
 func _init(gp: Gameplay) -> void:
@@ -235,6 +239,7 @@ func _deal(m: Monster, amount: float, crit: bool, ctl: Dictionary = {}) -> void:
 	if m == null or not is_instance_valid(m) or not m.is_alive():
 		return
 	since_combat = 0.0
+	_armed_t = 0.0
 	if m == target and passive().get("id", "") == "momentum":
 		momentum = mini(momentum + 1, int(passive().get("max", 5)))
 	m.take_damage(amount, crit, ctl)
@@ -250,7 +255,8 @@ func _resolve(id: String, tgt: Monster) -> void:
 	var col := Color(str(A.get("color", "#ffffff")))
 	if tgt:
 		_face(tgt.global_position)
-	player.play_ability(id)
+	_armed_t = 0.0
+	var release := player.play_ability(id)
 	var world := gameplay.world
 	var hand := player.global_position + Vector3(0, 1.45, 0)
 	match id:
@@ -260,9 +266,15 @@ func _resolve(id: String, tgt: Monster) -> void:
 			if id == "ice_lance":
 				ctl = {"slow": float(A.slow), "slow_for": float(A.slowFor)}
 			var m := tgt
-			CombatFx.projectile(world, hand, func() -> Vector3: return m.aim_point() if is_instance_valid(m) else hand,
-				col, 26.0 if id == "fireball" else 40.0, func() -> void: _deal(m, roll[0], roll[1], ctl),
-				"arrow" if Hero.cls == "ranger" else "bolt", 0.3 if id == "fireball" else 0.16)
+			var shoot := func() -> void:
+				if not is_instance_valid(m) or not Hero.alive:
+					return
+				# an arrow sets off from the bow (the left hand) as the string's let go
+				var from := player.hand_point("Left") if Hero.cls == "ranger" else hand
+				CombatFx.projectile(world, from, func() -> Vector3: return m.aim_point() if is_instance_valid(m) else from,
+					col, 26.0 if id == "fireball" else 40.0, func() -> void: _deal(m, roll[0], roll[1], ctl),
+					"arrow" if Hero.cls == "ranger" else "bolt", 0.3 if id == "fireball" else 0.16)
+			_after(release, shoot)
 		"heroic_strike", "rend", "execute":
 			var coef := float(A.coef)
 			if id == "execute":  # spends the rest of the rage for a bigger chop
@@ -312,21 +324,23 @@ func _resolve(id: String, tgt: Monster) -> void:
 			CombatFx.float_text(world, player.global_position + Vector3(0, 2.8, 0), "Battle Fury!", col, true)
 		"volley":
 			var center := tgt.global_position
-			for i in 9:
-				var a := randf() * TAU
-				var r := randf() * float(A.radius)
-				var p := center + Vector3(cos(a) * r, 0, sin(a) * r)
-				p.y = gameplay.ground(p.x, p.z)
-				CombatFx.projectile(world, p + Vector3(0, 14, 0), func() -> Vector3: return p, col, 30.0, Callable(), "arrow")
-			get_tree().create_timer(0.45).timeout.connect(func() -> void:
-				for m in get_tree().get_nodes_in_group("monsters"):
-					var d: Vector3 = m.global_position - center
-					d.y = 0
-					if m.is_alive() and d.length() < float(A.radius) + m.radius():
-						var roll := _roll(float(A.coef), true)
-						_deal(m, roll[0], roll[1])
-						gameplay.ability_used(id, m)
-				CombatFx.ring(world, center, float(A.radius), col))
+			# the rain starts as the bow lets go (the arrow's up and over, out of sight)
+			_after(release, func() -> void:
+				for i in 9:
+					var a := randf() * TAU
+					var r := randf() * float(A.radius)
+					var p := center + Vector3(cos(a) * r, 0, sin(a) * r)
+					p.y = gameplay.ground(p.x, p.z)
+					CombatFx.projectile(world, p + Vector3(0, 14, 0), func() -> Vector3: return p, col, 30.0, Callable(), "arrow")
+				get_tree().create_timer(0.45).timeout.connect(func() -> void:
+					for m in get_tree().get_nodes_in_group("monsters"):
+						var d: Vector3 = m.global_position - center
+						d.y = 0
+						if m.is_alive() and d.length() < float(A.radius) + m.radius():
+							var roll := _roll(float(A.coef), true)
+							_deal(m, roll[0], roll[1])
+							gameplay.ability_used(id, m)
+					CombatFx.ring(world, center, float(A.radius), col)))
 		"last_stand":
 			var heal: float = float(s.max_hp) * float(A.heal)
 			Hero.hp = minf(float(s.max_hp), Hero.hp + heal)
@@ -357,11 +371,7 @@ func _facing() -> Vector3:
 
 
 func _face(at: Vector3) -> void:
-	if player.model == null:
-		return
-	var d := at - player.global_position
-	if Vector2(d.x, d.z).length() > 0.1:
-		player.model.rotation.y = atan2(d.x, d.z)
+	player.face_point(at)
 
 
 func _swing(color: Color, radius: float = 1.3) -> void:
@@ -447,6 +457,7 @@ func take_hit(m: Monster, amount: float) -> void:
 	var d := amount * (1.0 - red) * float(s.taken)
 	Hero.hp -= d
 	since_combat = 0.0
+	_armed_t = 0.0
 	hot = {}
 	if Hero.cls == "warrior":
 		Hero.res = minf(float(s.res_max), Hero.res + FieldsData.tune("rage_per_hurt"))
@@ -524,8 +535,9 @@ func _physics_process(delta: float) -> void:
 		since_combat = 0.0
 	else:
 		since_combat += delta
-	# weapon out while fighting or with something targeted
-	var stance := in_combat() or target != null
+	# weapon out while fighting, back on the back a few seconds after
+	_armed_t = 0.0 if (in_combat() or not cast.is_empty() or not _dash.is_empty()) else _armed_t + delta
+	var stance := _armed_t < SHEATHE_AFTER
 	if stance != _stance:
 		_stance = stance
 		player.set_combat_ready(stance)
@@ -593,8 +605,8 @@ func _auto_attack(delta: float) -> void:
 		return
 	auto_t = float(A.get("every", 2.0))
 	var m := target
-	if not is_moving():
-		_face(m.global_position)
+	_face(m.global_position)
+	_armed_t = 0.0
 	var roll := _roll(float(A.get("coef", 1.0)), false)
 	if A.get("kind", "melee") == "melee":
 		player.play_attack("melee")
@@ -604,11 +616,23 @@ func _auto_attack(delta: float) -> void:
 			Hero.res = minf(Hero.stats().res_max, Hero.res + FieldsData.tune("rage_per_hit"))
 	else:
 		var kind: String = A.get("kind", "bolt")
-		player.play_attack("arrow" if kind == "arrow" else "bolt")
-		CombatFx.projectile(gameplay.world, player.global_position + Vector3(0, 1.45, 0),
-			func() -> Vector3: return m.aim_point() if is_instance_valid(m) else player.global_position,
-			Color("#c9b6ff") if kind == "bolt" else Color("#e8d8a0"), 38.0,
-			func() -> void: _deal(m, roll[0], roll[1]), "arrow" if kind == "arrow" else "bolt", 0.12)
+		var release := player.play_attack("arrow" if kind == "arrow" else "bolt")
+		_after(release, func() -> void:
+			if not is_instance_valid(m) or not Hero.alive:
+				return
+			var from := player.hand_point("Left") if kind == "arrow" else player.global_position + Vector3(0, 1.45, 0)
+			CombatFx.projectile(gameplay.world, from,
+				func() -> Vector3: return m.aim_point() if is_instance_valid(m) else from,
+				Color("#c9b6ff") if kind == "bolt" else Color("#e8d8a0"), 38.0,
+				func() -> void: _deal(m, roll[0], roll[1]), "arrow" if kind == "arrow" else "bolt", 0.12))
+
+
+## Run then after so many seconds (straight away for 0).
+func _after(seconds: float, then: Callable) -> void:
+	if seconds <= 0.0:
+		then.call()
+	else:
+		get_tree().create_timer(seconds, false, true).timeout.connect(then)
 
 
 func _regen(delta: float) -> void:

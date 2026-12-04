@@ -94,6 +94,23 @@ python tools/thin_grip.py /tmp/w.glb assets/gear/weapons/warrior_axe_iron_v01.gl
 (`tools/preview_model.gd` shows the edge-on view from the front when the turn is right;
 `tools/hand_closeup.gd` shows the hand round it in any clip.)
 
+**On the back, out of a fight:** every class's weapon rides on the back until he fights (a
+wand stays in hand): a sword hilt-up over his right shoulder, an axe or mace head-up over it,
+a bow or staff across the back (`Weapons.STOW`). It comes to hand when he swings, shoots,
+casts or is hit (picking a target alone doesn't draw it) and goes back 3 seconds after the
+fighting stops (`Combat.SHEATHE_AFTER`). How far out from the back it sits is measured from
+the body itself (the mesh skinned to the idle's first frame), so it lies on the back, or on a
+quiver, on any body. `tools/gear_check.gd` shows it from four sides:
+`godot --path . -s res://tools/gear_check.gd -- out.png class=ranger where=back`.
+
+**The archer aims across his body:** Meshy's archery clips stand side-on and shoot 93 degrees
+to the archer's left (`aim` on the move in `HeroAnimator.MOVES`), so while a shot plays he
+turns that far from the target, standing, or twists at the waist on the move
+(`scripts/player/aim_twist.gd`), and the arrow leaves the bow on the clip's release frame
+(`release`). Shots use Archery_Shot (bow up at 2.0 s, full draw from 3.3 s, let go at 3.92 s);
+Archery_Shot_1 is only a nock and half a draw. `--film=carry` and `--film=archery` on
+`scenes/valoria_gameplay.tscn` play short scenes of both for `--write-movie`.
+
 **The warrior's kit:** eight abilities on 1-8 (food moves to 9), each with a painted icon in
 `assets/ui/icons/abilities/<id>.png`, and Momentum: every hit on the same target adds 4%
 damage, up to 5 stacks, shown under the hero's frame with Battle Fury's time left.

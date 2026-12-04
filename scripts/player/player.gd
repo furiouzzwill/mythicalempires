@@ -25,8 +25,18 @@ var animator: HeroAnimator
 var weapon: Node3D
 var _weapon_key := ""
 var _weapon_item := {}
-## Weapon out (in a fight): a bow or staff comes off the back into the hand.
+## Weapon out (in a fight): it comes off the back into the hand.
 var _drawn := false
+## Which way the hero faces to fight (towards the target), set by face_point. A shot whose clip
+## shoots across the body (HeroAnimator's aim) turns him that far away from it while it plays,
+## so the arrow flies at the target: the whole body standing, the upper body (_twist) on the move.
+var _face_yaw := 0.0
+var _faced_on := -1  # the physics frame face_point was last called on
+var _aim_now := 0.0
+var _twist: AimTwist
+## Where each hand is (skeleton space) in the final pose, twist and fists included: bone poses
+## read at other times are from before the skeleton's modifiers.
+var _hands := {}
 ## 1-4 and Z preview the class's moves. Turn off where real combat owns those keys.
 var ability_keys := true
 var cam_yaw := 0.0
@@ -90,6 +100,19 @@ func set_model(node: Node3D) -> void:
 		animator = HeroAnimator.new()
 		if not animator.setup(anim):
 			animator = null
+		_twist = null
+		var sks := model.find_children("*", "Skeleton3D", true, false)
+		_hands = {}
+		if animator and not sks.is_empty():
+			_twist = AimTwist.make(sks[0])
+			if _twist:
+				sks[0].add_child(_twist)
+			var sk: Skeleton3D = sks[0]
+			sk.skeleton_updated.connect(func() -> void:
+				for side in ["Left", "Right"]:
+					var b := sk.find_bone("mixamorig_%sHand" % side)
+					if b >= 0:
+						_hands[side] = sk.get_bone_global_pose(b).origin)
 		set_weapon({})
 
 
@@ -199,9 +222,58 @@ func jump() -> void:
 	_want_jump = true
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_pivot.rotation = Vector3(cam_pitch, cam_yaw, 0)
 	_arm.spring_length = lerpf(_arm.spring_length, minf(cam_distance, max_distance), 0.15)
+	_aim_shot(delta)
+
+
+## Face a point to fight it (the target): straight at it, or turned away by the shot's aim
+## while one plays. On the move the legs keep their way and the shot twists the upper body.
+func face_point(at: Vector3) -> void:
+	var d := at - global_position
+	if Vector2(d.x, d.z).length() < 0.1:
+		return
+	_face_yaw = atan2(d.x, d.z)
+	_faced_on = Engine.get_physics_frames()
+	if model and not _is_moving():
+		model.rotation.y = _face_yaw - _aim_now
+
+
+func _aim_shot(delta: float) -> void:
+	if model == null or animator == null:
+		return
+	var goal := animator.aim()
+	if goal == 0.0 and absf(_aim_now) < 0.001:
+		_aim_now = 0.0
+		if _twist:
+			_twist.angle = 0.0
+		return
+	_aim_now = lerpf(_aim_now, goal, clampf(delta * 9.0, 0.0, 1.0))
+	if absf(_aim_now - goal) < 0.002:
+		_aim_now = goal
+	var twist := 0.0
+	if _is_moving():
+		# the legs face the way he's going: turn the shoulders the rest of the way
+		twist = clampf(wrapf(_face_yaw - goal - model.rotation.y, -PI, PI), -1.7, 1.7) if goal != 0.0 else 0.0
+	else:
+		model.rotation.y = _face_yaw - _aim_now
+	if _twist:
+		_twist.angle = lerpf(_twist.angle, twist, clampf(delta * 9.0, 0.0, 1.0))
+
+
+## Where a hand is now, in the world ("Left" holds the bow), or the chest's height in front of
+## the hero for a body without hand bones.
+func hand_point(side: String = "Right") -> Vector3:
+	if model:
+		for sk: Skeleton3D in model.find_children("*", "Skeleton3D", true, false):
+			if _hands.has(side):
+				return sk.global_transform * (_hands[side] as Vector3)
+			var b := sk.find_bone("mixamorig_%sHand" % side)
+			if b >= 0:
+				return sk.global_transform * sk.get_bone_global_pose(b).origin
+	var y := model.rotation.y if model else 0.0
+	return global_position + Vector3(0, 1.45, 0) + Vector3(sin(y), 0, cos(y)) * 0.4
 
 
 ## The stand-in body: swing arms and legs.
@@ -228,23 +300,36 @@ func set_combat_ready(on: bool) -> void:
 	set_weapon(_weapon_item)
 
 
-## An ability's animation (an instant one, or the release of one with a cast bar).
-func play_ability(id: String) -> void:
+## An ability's animation (an instant one, or the release of one with a cast bar). Returns
+## the seconds until its arrow or spell leaves the hand (0 for now).
+func play_ability(id: String) -> float:
 	_draw_weapon()
-	if animator:
-		animator.play_move(id, _is_moving())
+	_keep_facing()
+	if animator and animator.play_move(id, _is_moving()):
+		return animator.release_in()
+	return 0.0
 
 
-## The auto attack's animation: "bolt" for a mage, "arrow" for a ranger.
-func play_attack(kind: String) -> void:
+## The auto attack's animation: "bolt" for a mage, "arrow" for a ranger. Returns the seconds
+## until the arrow or bolt leaves the hand.
+func play_attack(kind: String) -> float:
 	_draw_weapon()
-	if animator:
-		animator.play_move(kind, _is_moving())
+	_keep_facing()
+	if animator and animator.play_move(kind, _is_moving()):
+		return animator.release_in()
+	return 0.0
+
+
+## A move with nothing to face (no target): it's aimed the way he's facing now.
+func _keep_facing() -> void:
+	if model and _faced_on != Engine.get_physics_frames():
+		_face_yaw = model.rotation.y + _aim_now
 
 
 ## Start a spell with a cast bar: the wind-up lasts cast_time and lets go as the bar fills.
 func start_cast(id: String, cast_time: float) -> void:
 	_draw_weapon()
+	_keep_facing()
 	if animator:
 		animator.start_cast(id, cast_time)
 
