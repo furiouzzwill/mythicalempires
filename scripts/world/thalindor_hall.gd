@@ -15,6 +15,7 @@ const PASS := "res://scenes/zones/frostpeak_pass.tscn"
 ## Where you come out: in front of the gate, facing back down the pass.
 const OUTSIDE := {"pos": Vector3(0, 0, -112.0), "yaw": PI}
 const KIT := "res://assets/world/thalindor/thalindor_%s_v01.glb"
+const THAL_TEX := "res://assets/textures/thalindor/%s_%s.jpg"
 
 const HALL := 34.0     # from the middle to each side wall
 const WALK := 7.0      # half the causeway's width
@@ -121,42 +122,41 @@ func _build_environment() -> void:
 func _build_tunnel() -> void:
 	var length := DOORS - FRONT
 	var mid := (DOORS + FRONT) * 0.5
-	var stone := _mat("stone_block/#7d857e")
-	_box(Vector3(10.0, 1.0, length + 2.0), Vector3(0, -0.5, mid), stone, true)
-	_box(Vector3(4.0, 0.04, length), Vector3(0, 0.02, mid), _mat("cloth_blue/#6f86c4"))
+	_box(Vector3(10.0, 1.0, length + 2.0), Vector3(0, -0.5, mid), _mat("t:ashlar/4"), true)
+	_carpet(Vector3(0, 0, mid), 4.0, length)
 	for side in [-1, 1]:
-		_box(Vector3(1.6, 14.0, length), Vector3(side * 5.8, 7.0, mid), stone, true)
-	_box(Vector3(12.0, 1.6, length), Vector3(0, 14.8, mid), stone)
+		_box(Vector3(1.6, 14.0, length), Vector3(side * 5.8, 7.0, mid), _mat("t:brick/3"), true)
+	_box(Vector3(12.0, 1.6, length), Vector3(0, 14.8, mid), _mat("t:ceiling/10"))
 	# gold-edged ribs every 6 m
 	var z := FRONT + 3.0
 	while z < DOORS - 1.0:
 		for side in [-1, 1]:
-			_box(Vector3(0.7, 14.0, 1.0), Vector3(side * 4.7, 7.0, z), _mat("stone_grey/#5d645f"))
+			_box(Vector3(0.7, 14.0, 1.0), Vector3(side * 4.7, 7.0, z), _mat("t:brick/2"))
 			_box(Vector3(0.12, 14.0, 1.04), Vector3(side * 4.34, 7.0, z), _gold())
-		_box(Vector3(10.0, 0.9, 1.0), Vector3(0, 13.6, z), _mat("stone_grey/#5d645f"))
+		_box(Vector3(10.0, 0.9, 1.0), Vector3(0, 13.6, z), _mat("t:brick/2"))
 		z += 6.0
 	# the great doors, shut on this side: walk into them to go out
 	for side in [-1, 1]:
-		_box(Vector3(4.9, 13.0, 0.8), Vector3(side * 2.5, 6.5, DOORS), _mat("stone_grey/#3f4542"), true)
+		_box(Vector3(4.9, 13.0, 0.8), Vector3(side * 2.5, 6.5, DOORS), _mat("t:iron_plate/3"), true)
 		for y in [2.5, 6.5, 10.5]:
 			_box(Vector3(3.6, 0.18, 0.1), Vector3(side * 2.5, y, DOORS - 0.45), _gold())
 		_box(Vector3(0.18, 12.0, 0.1), Vector3(side * 0.3, 6.5, DOORS - 0.45), _gold())
 
 
 func _build_hall() -> void:
-	var stone := _mat("stone_block/#7d857e")
-	var dark := _mat("stone_grey/#4f5652")
-	var rock := _mat("rock/#5c5852")
+	var floor_ := _mat("t:ashlar/4")
+	var stone := _mat("t:knotwork/8")
+	var dark := _mat("t:brick/3")
+	var rock := _mat("t:cavern_rock/10")
 	var length := FRONT - PLATFORM
 	var mid := (FRONT + PLATFORM) * 0.5
 	var height := TOP - DEEP
 	var arch := ResourceLoader.exists(KIT % "arch")
 	var start := FRONT - LANDING if arch else FRONT  # where the causeway's low walls begin
 	# the causeway, its carpet and its low walls (a gap for the side walkway)
-	_box(Vector3(WALK * 2.0, 3.0, length), Vector3(0, -1.5, mid), stone, true)
-	_box(Vector3(4.0, 0.04, length + 4.0), Vector3(0, 0.02, mid - 2.0), _mat("cloth_blue/#6f86c4"))
+	_box(Vector3(WALK * 2.0, 3.0, length), Vector3(0, -1.5, mid), floor_, true)
+	_carpet(Vector3(0, 0, mid - 2.0), 4.0, length + 4.0)
 	for side in [-1, 1]:
-		_box(Vector3(0.16, 0.045, length + 4.0), Vector3(side * 2.1, 0.025, mid - 2.0), _gold())
 		for run in [[start, WALKWAY_Z + 3.0], [WALKWAY_Z - 3.0, PLATFORM]]:
 			_parapet(Vector3(side * (WALK + 0.3), 0, run[0]), Vector3(side * (WALK + 0.3), 0, run[1]))
 		# piers under the causeway's edges, down into the deep
@@ -167,7 +167,7 @@ func _build_hall() -> void:
 	# the walls, ceiling and the glow far below
 	for side in [-1, 1]:
 		_box(Vector3(2.0, height, FRONT - BACK), Vector3(side * (HALL + 1.0), (TOP + DEEP) * 0.5, (FRONT + BACK) * 0.5), rock)
-	_box(Vector3(HALL * 2.0 + 4.0, 2.0, FRONT - BACK + 4.0), Vector3(0, TOP + 1.0, (FRONT + BACK) * 0.5), rock)
+	_box(Vector3(HALL * 2.0 + 4.0, 2.0, FRONT - BACK + 4.0), Vector3(0, TOP + 1.0, (FRONT + BACK) * 0.5), _mat("t:ceiling/10"))
 	var glow := StandardMaterial3D.new()
 	glow.albedo_color = Color(0.2, 0.06, 0.02)
 	glow.emission_enabled = true
@@ -212,7 +212,7 @@ func _build_hall() -> void:
 	for side in [-1, 1]:
 		var z := FRONT - BAY * 0.5 + 4.0
 		while z > BACK + 6.0:
-			_box(Vector3(3.0, height, 3.0), Vector3(side * (HALL - 1.4), (TOP + DEEP) * 0.5, z + BAY * 0.5), stone)
+			_box(Vector3(3.0, height, 3.0), Vector3(side * (HALL - 1.4), (TOP + DEEP) * 0.5, z + BAY * 0.5), dark)
 			_box(Vector3(3.1, 0.6, 3.1), Vector3(side * (HALL - 1.4), 2.0, z + BAY * 0.5), _gold())
 			_box(Vector3(3.1, 0.6, 3.1), Vector3(side * (HALL - 1.4), 26.0, z + BAY * 0.5), _gold())
 			if absf(z - WALKWAY_Z) > 8.0:
@@ -230,10 +230,10 @@ func _build_hall() -> void:
 	for side in [-1, 1]:
 		var x0 := WALK
 		var x1 := HALL - 3.0
-		_box(Vector3(x1 - x0, 2.0, 6.0), Vector3(side * (x0 + x1) * 0.5, -1.0, WALKWAY_Z), stone, true)
+		_box(Vector3(x1 - x0, 2.0, 6.0), Vector3(side * (x0 + x1) * 0.5, -1.0, WALKWAY_Z), floor_, true)
 		for zs in [-1, 1]:
 			_parapet(Vector3(side * x0, 0, WALKWAY_Z + zs * 3.3), Vector3(side * x1, 0, WALKWAY_Z + zs * 3.3))
-		_box(Vector3(1.0, 9.0, 6.0), Vector3(side * (HALL - 2.6), 4.5, WALKWAY_Z), _mat("stone_grey/#2a2d2b"), true)
+		_box(Vector3(1.0, 9.0, 6.0), Vector3(side * (HALL - 2.6), 4.5, WALKWAY_Z), _mat("t:iron_plate/3"), true)
 		_stepped_frame(Vector3(side * (HALL - 3.2), 0, WALKWAY_Z), 6.0, 9.0, -side * PI / 2.0)
 		var sign_ := Label3D.new()
 		sign_.text = "The Deep Forges" if side > 0 else "The Market Halls"
@@ -263,7 +263,7 @@ func _build_hall() -> void:
 ## The gate arch standing over the tunnel's mouth, facing into the hall, on a landing wide
 ## enough for its feet, walled at the chasm's edge.
 func _build_arch() -> void:
-	var stone := _mat("stone_block/#7d857e")
+	var stone := _mat("t:ashlar/4")
 	var probe: Node3D = load(KIT % "arch").instantiate()
 	var box: AABB = KitBuilding.model_aabb(probe)
 	probe.free()
@@ -286,11 +286,11 @@ func _build_arch() -> void:
 
 ## The throne platform at the end: steps up to the dais, the throne, a statue each side.
 func _build_throne() -> void:
-	var stone := _mat("stone_block/#7d857e")
+	var stone := _mat("t:ashlar/4")
 	var depth := PLATFORM - BACK
 	var mid := (PLATFORM + BACK) * 0.5
-	_box(Vector3(36.0, 3.0, depth), Vector3(0, -1.5, mid), stone, true)
-	_box(Vector3(36.0, -DEEP - 3.0, 2.0), Vector3(0, (DEEP - 3.0) * 0.5, PLATFORM + 1.0), _mat("stone_grey/#4f5652"))
+	_box(Vector3(36.0, 3.0, depth), Vector3(0, -1.5, mid), _mat("t:celtic_floor/6"), true)
+	_box(Vector3(36.0, -DEEP - 3.0, 2.0), Vector3(0, (DEEP - 3.0) * 0.5, PLATFORM + 1.0), _mat("t:brick/3"))
 	for side in [-1, 1]:
 		_parapet(Vector3(side * WALK, 0, PLATFORM), Vector3(side * 18.0, 0, PLATFORM))
 		_parapet(Vector3(side * 18.0, 0, PLATFORM), Vector3(side * 18.0, 0, BACK))
@@ -301,21 +301,21 @@ func _build_throne() -> void:
 		var front := dais_front + 6.0 - i
 		_box(Vector3(20.0 - i * 0.8, h, front - BACK), Vector3(0, h * 0.5, (front + BACK) * 0.5), stone, false)
 		_box(Vector3(20.0 - i * 0.8, 0.06, 0.12), Vector3(0, h + 0.03, front - 0.06), _gold())
-	_box(Vector3(12.0, 3.0, dais_front - BACK), Vector3(0, 1.5, (dais_front + BACK) * 0.5), stone, true)
+	_box(Vector3(12.0, 3.0, dais_front - BACK), Vector3(0, 1.5, (dais_front + BACK) * 0.5), _mat("t:celtic_floor/6"), true)
 	_ramp(Vector3(0, 0, dais_front + 6.0), Vector3(0, 3.0, dais_front), 19.0)
-	_box(Vector3(3.0, 0.04, 12.0), Vector3(0, 3.02, dais_front - 4.0), _mat("cloth_blue/#6f86c4"))
+	_carpet(Vector3(0, 3.0, dais_front - 4.0), 3.0, 12.0)
 	# the throne
 	var throne_at := Vector3(0, 3.0, -109.5)
 	if ResourceLoader.exists(KIT % "throne"):
 		_fit(KIT % "throne", throne_at, 5.0, 0.0)
 	else:
-		_box(Vector3(2.8, 1.0, 2.2), throne_at + Vector3(0, 0.5, 0), _mat("stone_grey/#5d645f"), true)
+		_box(Vector3(2.8, 1.0, 2.2), throne_at + Vector3(0, 0.5, 0), _mat("t:goldwork/2"), true)
 		_box(Vector3(3.2, 0.25, 2.5), throne_at + Vector3(0, 1.1, 0), _gold())
 		for k in 4:
-			_box(Vector3(3.0 - k * 0.6, 1.4, 0.6), throne_at + Vector3(0, 1.9 + k * 1.3, -1.0), _mat("stone_grey/#5d645f"))
+			_box(Vector3(3.0 - k * 0.6, 1.4, 0.6), throne_at + Vector3(0, 1.9 + k * 1.3, -1.0), _mat("t:goldwork/2"))
 			_box(Vector3(3.1 - k * 0.6, 0.12, 0.66), throne_at + Vector3(0, 2.6 + k * 1.3, -1.0), _gold())
 		for side in [-1, 1]:
-			_box(Vector3(0.5, 0.9, 2.0), throne_at + Vector3(side * 1.35, 1.6, 0), _mat("stone_grey/#5d645f"))
+			_box(Vector3(0.5, 0.9, 2.0), throne_at + Vector3(side * 1.35, 1.6, 0), _mat("t:goldwork/2"))
 	# a guardian statue each side of the dais, facing the hall
 	for side in [-1, 1]:
 		_statue(Vector3(side * 14.0, 0, -105.0), 14.0)
@@ -379,13 +379,11 @@ func _build_lights() -> void:
 ## A giant square pillar from the deep to the ceiling: a raised band down each face, gold
 ## rings, and a stepped collar at the causeway's height.
 func _pillar(at: Vector3, w: float) -> void:
-	var stone := _mat("stone_block/#7d857e")
-	var band := _mat("stone_grey/#5d645f")
+	var stone := _mat("t:brick/3")
 	var h := TOP - DEEP
 	var y := (TOP + DEEP) * 0.5
-	_box(Vector3(w, h, w), Vector3(at.x, y, at.z), stone)
-	_box(Vector3(w * 0.45, h, w + 0.4), Vector3(at.x, y, at.z), band)
-	_box(Vector3(w + 0.4, h, w * 0.45), Vector3(at.x, y, at.z), band)
+	# each face a column of carved panels, one panel as wide as the face
+	_box(Vector3(w, h, w), Vector3(at.x, y, at.z), _carved(w))
 	for ring in [-12.0, 1.6, 14.0, 28.0]:
 		_box(Vector3(w + 0.6, 0.5, w + 0.6), Vector3(at.x, ring, at.z), _gold())
 	for k in 3:
@@ -403,7 +401,7 @@ func _parapet(a: Vector3, b: Vector3) -> void:
 		return
 	var mid := (a + b) * 0.5
 	var yaw := atan2(b.x - a.x, b.z - a.z)
-	var wall := _box(Vector3(0.6, 1.0, length), Vector3(mid.x, 0.5, mid.z), _mat("stone_grey/#5d645f"), true)
+	var wall := _box(Vector3(0.6, 1.0, length), Vector3(mid.x, 0.5, mid.z), _mat("t:brick/2"), true)
 	wall.rotation.y = yaw
 	var rail := _box(Vector3(0.72, 0.1, length), Vector3(mid.x, 1.05, mid.z), _gold())
 	rail.rotation.y = yaw
@@ -415,7 +413,7 @@ func _stepped_frame(at: Vector3, w: float, h: float, yaw: float) -> void:
 	root.position = at
 	root.rotation.y = yaw
 	add_child(root)
-	var stone := _mat("stone_grey/#5d645f")
+	var stone := _mat("t:brick/2")
 	for side in [-1, 1]:
 		_box(Vector3(1.0, h, 0.6), Vector3(side * (w * 0.5 + 0.5), h * 0.5, 0), stone, false, root)
 		_box(Vector3(0.12, h, 0.66), Vector3(side * (w * 0.5 + 0.06), h * 0.5, 0), _gold(), false, root)
@@ -548,10 +546,13 @@ func _ramp(from: Vector3, to: Vector3, width: float) -> void:
 
 
 ## "stone_block" (a texture from assets/textures/valoria, laid out in world space),
-## "stone_block/#7d857e" (tinted) or "#7d857e".
+## "stone_block/#7d857e" (tinted), "#7d857e", or "t:brick/3" (one of Will's Thalindor
+## textures, one tile every 3 m).
 func _mat(spec: String) -> StandardMaterial3D:
 	if _mats.has(spec):
 		return _mats[spec]
+	if spec.begins_with("t:"):
+		return _thal(spec)
 	var m := StandardMaterial3D.new()
 	var bits := spec.split("/")
 	if not bits[0].begins_with("#"):
@@ -567,6 +568,62 @@ func _mat(spec: String) -> StandardMaterial3D:
 	m.roughness = 0.85
 	_mats[spec] = m
 	return m
+
+
+## One of Will's textures in assets/textures/thalindor, laid out in world space: "t:<name>/<metres a tile>".
+func _thal(spec: String) -> StandardMaterial3D:
+	var bits := spec.substr(2).split("/")
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(THAL_TEX % [bits[0], "albedo"])
+	m.normal_enabled = true
+	m.normal_texture = load(THAL_TEX % [bits[0], "normal"])
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE / float(bits[1]) if bits.size() > 1 else Vector3.ONE / 4.0
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.roughness = 0.85
+	if bits[0] in ["iron_plate", "goldwork"]:
+		m.metallic = 0.55
+		m.roughness = 0.5
+	_mats[spec] = m
+	return m
+
+
+## The carved knotwork on a pillar w metres wide: laid out on the pillar itself, so each face
+## shows one whole panel centred on it, stacked up its height.
+func _carved(w: float) -> StandardMaterial3D:
+	var key := "carved/%s" % w
+	if not _mats.has(key):
+		var m := _thal("t:knotwork/%s" % w).duplicate() as StandardMaterial3D
+		m.uv1_world_triplanar = false
+		m.uv1_scale = Vector3.ONE / w
+		m.uv1_offset = Vector3.ONE * 0.5
+		_mats[key] = m
+	return _mats[key]
+
+
+## The royal carpet: a runner width wide and length long centred on at (on the floor), its
+## gold borders down its sides and the pattern repeating along it.
+func _carpet(at: Vector3, width: float, length: float) -> void:
+	if not _mats.has("carpet"):
+		var m := StandardMaterial3D.new()
+		var tex: Texture2D = load(THAL_TEX % ["carpet", "albedo"])
+		m.albedo_texture = tex
+		m.normal_enabled = true
+		m.normal_texture = load(THAL_TEX % ["carpet", "normal"])
+		m.roughness = 0.95
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		m.set_meta("aspect", float(tex.get_height()) / float(tex.get_width()))
+		_mats["carpet"] = m
+	var mat: StandardMaterial3D = _mats["carpet"].duplicate()
+	mat.uv1_scale = Vector3(1.0, length / (width * float(mat.get_meta("aspect"))), 1.0)
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(width, length)
+	mi.mesh = pm
+	mi.material_override = mat
+	mi.position = at + Vector3(0, 0.025, 0)
+	add_child(mi)
 
 
 func _gold() -> StandardMaterial3D:
