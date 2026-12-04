@@ -149,7 +149,8 @@ the dwarves' pieces in `assets/world/thalindor/`:
   the dark, with shafts of light falling from above. At the end, Will's Stone Staircase
   (`STAIR_SCALE`) climbs to a gold-edged landing, his Gilded Stone Dais (`DAIS_SCALE`) stands on
   it with its own carpeted steps, and his Dwarven Throne (`THRONE_SCALE`) on the dais, with a
-  guardian statue each side and the Thalindor crest in gold on the wall behind (hidden ramps
+  guardian statue each side and Will's Dwarven Crest Emblem, 13 m tall, on the wall above
+  the throne (`CREST_LOW`, `CREST_TALL`; without it, gold peaks) (hidden ramps
   and boxes make them walkable; without the models it falls back to built steps). Will's
   Dwarven Wall Sconce burns between the tunnel's ribs, on every pilaster down the hall and in
   the side halls, either side of their doorways and on the landing's front wall, each with a

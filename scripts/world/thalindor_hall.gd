@@ -46,6 +46,9 @@ const LANDING := 10.5
 const STAIR_SCALE := 1.5
 const DAIS_SCALE := 1.15
 const THRONE_SCALE := 1.4
+## The crest on the back wall: its bottom CREST_LOW up, CREST_TALL metres tall.
+const CREST_LOW := 11.5
+const CREST_TALL := 13.0
 ## The two halls off the side walkway: SIDE_DEEP metres back through each side wall, SIDE_WIDE
 ## along it, SIDE_TALL to their ceilings; the doorway into each is DOOR_W by DOOR_H.
 const SIDE_DEEP := 30.0
@@ -238,16 +241,29 @@ func _build_hall() -> void:
 		_stepped_frame(Vector3(0, 0, FRONT - 0.2), 10.0, 14.0, 0.0)
 	# the back wall and the mountain crest of Thalindor above the throne
 	_box(Vector3(HALL * 2.0, height, 2.0), Vector3(0, (TOP + DEEP) * 0.5, BACK - 1.0), stone)
-	for p in [[0.0, 16.0, 15.0, 24.0], [-9.5, 10.0, 10.0, 20.0], [9.5, 10.0, 10.0, 20.0]]:
-		var peak := MeshInstance3D.new()
-		var pm := PrismMesh.new()
-		pm.size = Vector3(p[2], p[1], 0.8)
-		peak.mesh = pm
-		peak.material_override = _gold()
-		peak.position = Vector3(p[0], p[3] + p[1] * 0.5, BACK + 0.4)
-		add_child(peak)
-	_box(Vector3(30.0, 1.2, 0.9), Vector3(0, 19.4, BACK + 0.45), _gold())
-	_box(Vector3(26.0, 0.5, 0.9), Vector3(0, 17.9, BACK + 0.45), _gold())
+	if ResourceLoader.exists(KIT % "crest"):
+		# Will's Dwarven Crest Emblem, its back flat to the wall above the throne (the model
+		# is 5.5 m tall and 0.42 m deep behind its middle)
+		var k := CREST_TALL / 5.5
+		var crest := _fit(KIT % "crest", Vector3(0, CREST_LOW, BACK + 0.42 * k), CREST_TALL, 0.0)
+		crest.name = "Crest"
+		var crest_light := OmniLight3D.new()
+		crest_light.light_color = Color(1.0, 0.84, 0.58)
+		crest_light.light_energy = 1.4
+		crest_light.omni_range = CREST_TALL * 1.2
+		crest_light.position = Vector3(0, CREST_LOW + CREST_TALL * 0.55, BACK + 6.0)
+		add_child(crest_light)
+	else:
+		for p in [[0.0, 16.0, 15.0, 24.0], [-9.5, 10.0, 10.0, 20.0], [9.5, 10.0, 10.0, 20.0]]:
+			var peak := MeshInstance3D.new()
+			var pm := PrismMesh.new()
+			pm.size = Vector3(p[2], p[1], 0.8)
+			peak.mesh = pm
+			peak.material_override = _gold()
+			peak.position = Vector3(p[0], p[3] + p[1] * 0.5, BACK + 0.4)
+			add_child(peak)
+		_box(Vector3(30.0, 1.2, 0.9), Vector3(0, 19.4, BACK + 0.45), _gold())
+		_box(Vector3(26.0, 0.5, 0.9), Vector3(0, 17.9, BACK + 0.45), _gold())
 	# carved bays down both side walls: pilasters and stepped frames
 	for side in [-1, 1]:
 		var z := FRONT - BAY * 0.5 + 4.0

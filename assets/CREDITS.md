@@ -46,3 +46,4 @@ One row per asset (or pack) that came from a tool, store or another person.
 | `world/thalindor/thalindor_dais_v01.glb` | Meshy (Gilded Stone Dais), textures shrunk with `tools/shrink_glb.py` | Will | Meshy output, owned under the Meshy plan's terms | 2026-12-04 |
 | `world/thalindor/thalindor_stairs_v01.glb` | Meshy (Stone Staircase), textures shrunk with `tools/shrink_glb.py` | Will | Meshy output, owned under the Meshy plan's terms | 2026-12-04 |
 | `world/thalindor/thalindor_sconce_v01.glb` | Meshy (Dwarven Wall Sconce), textures shrunk with `tools/shrink_glb.py` | Will | Meshy output, owned under the Meshy plan's terms | 2026-12-04 |
+| `world/thalindor/thalindor_crest_v01.glb` | Meshy (Dwarven Crest Emblem), textures shrunk with `tools/shrink_glb.py` | Will | Meshy output, owned under the Meshy plan's terms | 2026-12-04 |

@@ -226,7 +226,7 @@ func _hall() -> void:
 		last = y
 	check(absf(last - scene.king.position.y) < 0.6, "hall: the steps reach the king's floor: %.2f vs %.2f" % [last, scene.king.position.y])
 	if ResourceLoader.exists("res://assets/world/thalindor/thalindor_dais_v01.glb"):
-		for n in ["RoyalStair", "Dais", "Throne"]:
+		for n in ["RoyalStair", "Dais", "Throne", "Crest"]:
 			check(scene.get_node_or_null(n) != null, "hall: Will's %s stands at the end of the hall" % n)
 	if ResourceLoader.exists("res://assets/world/thalindor/thalindor_sconce_v01.glb"):
 		var sconces := scene.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Sconce"))
