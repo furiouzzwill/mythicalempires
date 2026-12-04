@@ -1,0 +1,68 @@
+{
+  "items": {
+    "sealed_orders": {"name": "Sealed Orders", "kind": "quest", "color": "#8d6fb0", "text": "Grey wax over black cord, pressed with a spire. Not meant for your eyes."}
+  },
+
+  "monsters": {
+    "gloomspire_acolyte": {
+      "base": "lurker", "model": "gloomspire-acolyte", "model_scale": 1.0, "body": "wolf", "name": "Gloomspire Acolyte", "levels": [4, 4], "color": "#3d3a4a",
+      "ranged": 14,
+      "xp": [35, 15], "copper": [3, 6]
+    },
+    "vessa": {
+      "base": "lurker", "model": "vessa", "model_scale": 1.0, "body": "wolf", "name": "Vessa the Shadowbinder", "levels": [5, 5], "color": "#2a1f45",
+      "elite": true, "hp": 3.8, "dmg": 1.3, "size": 1.25, "aggro": 12, "ranged": 12,
+      "xp_flat": 350, "copper": [30, 45], "respawn": 600, "wander": 6,
+      "drops": [{"item": "sealed_orders", "chance": 1.0, "quest": "q12"}]
+    }
+  },
+
+  "camps": [
+    {"id": "miller_ruin", "monster": "gloomspire_acolyte", "x": null, "z": null, "r": 10, "n": 6, "after": "q12"},
+    {"id": "vessa", "monster": "vessa", "x": null, "z": null, "r": 3, "n": 1, "after": "q12"}
+  ],
+
+  "npcs": {
+    "aldric": {
+      "name": "King Aldric the Brave", "model_height": 1.85, "title": "King of Valoria",
+      "in": "throne_room",
+      "x": 0.0, "y": 0.9, "z": -13.6, "face": [0.0, 0.0],
+      "look": {"skin": "#d9a27c", "hair": "#b9b2a4", "parts": ["hair", "beard", "cape"], "cape": "#2f6fd0", "cls": "warrior", "height": 1.05, "build": 1.15},
+      "greeting": "Valoria stands because her people stand for her."
+    }
+  },
+
+  "places": {
+    "miller_ruin": {"name": "the Miller's Ruin", "x": null, "z": null},
+    "castle_gate": {"name": "the castle gate", "x": 0, "z": -175}
+  },
+
+  "quests": [
+    {
+      "id": "q12", "title": "The Miller's Ruin", "level": 4, "giver": "vance", "ender": "vance", "requires": ["q10", "q11"], "min_level": 4, "elite": true,
+      "summary": "Kill 6 Gloomspire Acolytes at the Miller's Ruin in the Ashen Hollow, defeat Vessa the Shadowbinder, and bring her Sealed Orders to Captain Vance.",
+      "text": "Grey cloaks at the Miller's Ruin, out in the Ashen Hollow. That's Malakar's work, soldier, and I know who leads them: Vessa the Shadowbinder. Her acolytes throw shadow from a distance, so close the gap fast. Put them down, and bring me whatever orders she carries.",
+      "done": "Malakar's spire in the wax, and Vessa's own knot on the cord. Well done, soldier. That's more than my whole Watch has managed since the border wars.",
+      "objectives": [
+        {"type": "kill", "target": "gloomspire_acolyte", "count": 6, "label": "Gloomspire Acolytes killed", "where": "miller_ruin"},
+        {"type": "collect", "item": "sealed_orders", "count": 1, "where": "miller_ruin"}
+      ],
+      "rewards": {"xp": 450, "copper": 30, "items": [["minor_healing_potion", 2]]}
+    },
+    {
+      "id": "q13", "title": "An Audience with the King", "level": 5, "giver": "vance", "ender": "aldric", "requires": ["q12"],
+      "summary": "Take the Sealed Orders to King Aldric in the throne room, through the castle gate at the top of the royal road.",
+      "text": "Here. That seal isn't mine to break. Take it up the royal road to the castle and put it in King Aldric's own hands. Straight through the great doors. He doesn't bite. Much.",
+      "done": "Malakar's own hand, and a plan to cut the roads. You've done Valoria a great service, friend. Take this from my armoury, and go. The Good Realms are wide, and they have need of a blade like yours.",
+      "objectives": [],
+      "start_items": [["sealed_orders", 1]],
+      "take_items": [["sealed_orders", 1]],
+      "where": "castle_gate",
+      "rewards": {"xp": 600, "copper": 50, "choice": [
+        {"slot": "weapon", "rarity": 2, "suffix": "crit", "ilvl": 5},
+        {"slot": "armor", "rarity": 2, "suffix": "hp", "ilvl": 5},
+        {"slot": "trinket", "rarity": 2, "suffix": "regen", "ilvl": 5}
+      ]}
+    }
+  ]
+}
