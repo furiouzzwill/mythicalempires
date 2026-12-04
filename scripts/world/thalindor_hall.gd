@@ -66,6 +66,13 @@ const SIDE_WIDE := 28.0
 const SIDE_TALL := 11.0
 const DOOR_W := 6.0
 const DOOR_H := 9.0
+## West of the walkway: Hilda's shop (SHOP metres square, SHOP_TALL to its ceiling) and the
+## Stone Flagon beside it (TAVERN_DEEP by TAVERN_WIDE, TAVERN_TALL high).
+const SHOP := 9.0
+const SHOP_TALL := 6.5
+const TAVERN_DEEP := 20.0
+const TAVERN_WIDE := 17.0
+const TAVERN_TALL := 8.0
 
 var player: Player
 var hud: WorldHud
@@ -219,7 +226,7 @@ func _build_hall() -> void:
 		_box(Vector3(2.0, height, FRONT - a), Vector3(side * (HALL + 1.0), (TOP + DEEP) * 0.5, (FRONT + a) * 0.5), rock, true)
 		_box(Vector3(2.0, height, b - BACK), Vector3(side * (HALL + 1.0), (TOP + DEEP) * 0.5, (b + BACK) * 0.5), rock, true)
 		_box(Vector3(2.0, TOP - DOOR_H, DOOR_W), Vector3(side * (HALL + 1.0), (TOP + DOOR_H) * 0.5, WALKWAY_Z), rock)
-		_box(Vector3(2.0, -DEEP, DOOR_W), Vector3(side * (HALL + 1.0), DEEP * 0.5, WALKWAY_Z), rock)
+		_box(Vector3(2.0, -DEEP - 0.1, DOOR_W), Vector3(side * (HALL + 1.0), (DEEP - 0.1) * 0.5, WALKWAY_Z), rock)  # under the walkway's floor
 	_box(Vector3(HALL * 2.0 + 4.0, 2.0, FRONT - BACK + 4.0), Vector3(0, TOP + 1.0, (FRONT + BACK) * 0.5), _mat("t:ceiling/10"))
 	var glow := StandardMaterial3D.new()
 	glow.albedo_color = Color(0.2, 0.06, 0.02)
@@ -724,55 +731,110 @@ func _ore(at: Vector3, r: float, n: int) -> void:
 		lump.rotation = Vector3(rng.randf() * PI, rng.randf() * PI, rng.randf() * PI)
 
 
-## The Market Halls (west): stalls down both sides with a merchant among them, and the Stone
-## Flagon at the far end: a bar, kegs and long tables by a fire, kept by its innkeeper.
-## (fp_hilda and fp_orrin in the zone file.)
+## West of the side walkway: Hilda's shop, a small room right off the walkway where you
+## walk in, buy and go (a stone counter across it, Hilda Stonepurse behind it and her stall
+## against the wall behind her), and through a door on its right the Stone Flagon, the
+## tavern: a bar along its back wall kept by Orrin Deepcask, kegs, long tables and a fire.
+## (fp_hilda and fp_orrin in the zone file.) Distances are u: metres west from the doorway
+## (x = -(HALL + 2 + u)), and z.
 func _build_market() -> void:
-	var x0 := _side_hall(-1)
 	var z := WALKWAY_Z
-	var back := x0 + SIDE_DEEP
-	for u in [7.0, 15.0]:
-		for zs in [-1, 1]:
-			_kit("market_stall", Vector3(-(x0 + u), 0, z + zs * 9.5), 0.0 if zs < 0 else PI, 1.0)
-	for p in [[11.0, -12.2], [11.8, -11.2], [19.0, 12.0], [3.0, -12.4]]:
-		_kit("barrel", Vector3(-(x0 + p[0]), 0, z + p[1]), 0.0, 1.0)
-	_kit("sacks", Vector3(-(x0 + 11.0), 0, z + 12.0), 0.5, 1.0)
-	_kit("crate", Vector3(-(x0 + 19.5), 0, z - 12.2), 0.2, 1.0)
-	_carpet(Vector3(-(x0 + 12.0), 0, z), 4.0, 22.0, PI / 2.0)
-	for u in [7.0, 15.0]:
-		_kit("chandelier", Vector3(-(x0 + u), SIDE_TALL - 4.5, z), 0.0, 1.3, false)
-	_kit("cart", Vector3(-(x0 + 3.5), 0, z + 9.5), PI * 0.6, 1.0)
-	for p in [[22.0, -11.0, 0.3], [22.8, -9.6, 1.1]]:
-		_kit("crate", Vector3(-(x0 + p[0]), 0, z + p[1]), p[2], 1.0)
-	for p in [[13.5, 4.0], [14.2, 4.0]]:
-		_kit("tavern_chair", Vector3(-(back - p[0]), 0, z + p[1] + 1.6), PI, 1.0)
+	var brick := _mat("t:brick/3")
+	var rock := _mat("t:cavern_rock/10")
+	var floor_ := _mat("t:ashlar/4")
+	var ceiling := _mat("t:ceiling/10")
+	var s0 := z - SHOP * 0.5  # the shop's north side (the tavern wall) ...
+	var s1 := z + SHOP * 0.5  # ... and south side
+	var t0 := s0 - 1.0 - TAVERN_WIDE  # the tavern's far (north) side
+	var t1 := s0 - 1.0
+	var door := [1.5, 4.5]  # the tavern door in the shop's north wall, u from and to
+	# the shop: floor, ceiling, walls, the doorway's top filled where its ceiling is lower
+	_wbox(0.0, SHOP, s0, s1, -2.0, 0.0, floor_, true)
+	_wbox(-0.5, SHOP + 1.0, s0, s1 + 1.0, SHOP_TALL, SHOP_TALL + 2.0, ceiling, false)
+	_wbox(SHOP, SHOP + 1.0, s0 - 1.0, s1 + 1.0, 0.0, SHOP_TALL, brick, true)
+	_wbox(0.0, SHOP + 1.0, s1, s1 + 1.0, 0.0, SHOP_TALL, brick, true)
+	for zs in [-1, 1]:  # the wall face either side of the doorway
+		var a: float = z + zs * DOOR_W * 0.5
+		var b: float = s1 if zs > 0 else s0
+		_wbox(0.0, 0.4, minf(a, b), maxf(a, b), 0.0, SHOP_TALL, brick, true)
+	_wbox(0.0, 0.4, z - DOOR_W * 0.5, z + DOOR_W * 0.5, SHOP_TALL, DOOR_H + 0.4, brick, false)
+	# the wall between the shop and the tavern, with the door through it
+	_wbox(0.0, door[0], s0 - 1.0, s0, 0.0, TAVERN_TALL, brick, true)
+	_wbox(door[1], TAVERN_DEEP + 1.0, s0 - 1.0, s0, 0.0, TAVERN_TALL, brick, true)
+	_wbox(door[0], door[1], s0 - 1.0, s0, 4.4, TAVERN_TALL, brick, false)
+	_wbox(door[0], door[1], s0 - 1.0, s0, -2.0, 0.0, floor_, true)
+	_stepped_frame(Vector3(-(HALL + 2.0 + (door[0] + door[1]) * 0.5), 0, s0 + 0.25), door[1] - door[0], 4.4, 0.0)
+	_label("The Stone Flagon", Vector3(-(HALL + 2.0 + (door[0] + door[1]) * 0.5), 5.2, s0 + 0.3), 0.0, 40)
+	# the counter across the shop, Hilda's place behind it, her stall against the back wall
+	var cu := SHOP * 0.5  # the counter's middle, u: solid stone, a dwarf's belt high
+	_wbox(cu - 0.45, cu + 0.45, z - 3.0, z + 3.0, 0.0, 0.8, _mat("t:ashlar/1"), true)
+	_wbox(cu - 0.55, cu + 0.55, z - 3.12, z + 3.12, 0.8, 0.92, _mat("t:ashlar/2"), true)
+	_wbox(cu - 0.57, cu - 0.53, z - 3.13, z + 3.13, 0.84, 0.9, _gold(), false)
+	_wbox(cu - 0.5, cu - 0.44, z - 3.0, z + 3.0, 0.0, 0.1, _mat("t:ashlar/2"), false)
+	for zz in [-3.0, 3.0]:  # gold-capped ends and a gold plate in the middle of its front
+		_wbox(cu - 0.5, cu + 0.5, z + zz - 0.09, z + zz + 0.09, 0.0, 0.8, _gold(), false)
+	_wbox(cu - 0.5, cu - 0.44, z - 0.4, z + 0.4, 0.22, 0.62, _gold(), false)
+	_kit("market_stall", Vector3(-(HALL + 2.0 + SHOP - 1.1), 0, z), PI / 2.0, 0.85)
+	_label("Stonepurse Goods", Vector3(-(HALL + 2.0 + SHOP - 0.05), 3.4, z), PI / 2.0, 44)
+	for zs in [-1, 1]:
+		_sconce(Vector3(-(HALL + 2.0 + 6.2), 2.6, z + zs * SHOP * 0.5), Vector3(0, 0, -zs), 1.4)
+		_sconce(Vector3(-HALL, 4.0, z + zs * (DOOR_W * 0.5 + 2.2)), Vector3(1, 0, 0), 1.8)
+	_lamp(Vector3(-(HALL + 2.0 + SHOP * 0.5), SHOP_TALL - 1.2, z), 1.4, 10.0)
 	# the Stone Flagon
-	_kit("bar_counter", Vector3(-(back - 4.0), 0, z - 6.5), PI / 2.0, 0.78)  # at a dwarf's height
-	_kit("bar_shelf", Vector3(-(back - 0.6), 0, z - 6.5), PI / 2.0, 0.9)
-	_kit("keg_rack", Vector3(-(back - 1.0), 0, z - 1.0), PI / 2.0, 1.0)
-	for zv in [4.5, 9.5]:
-		_kit("long_table", Vector3(-(back - 9.0), 0, z + zv), 0.0, 1.2)
-		_kit("food_platter", Vector3(-(back - 9.0), 0.96, z + zv), 0.0, 1.0, false)
+	_wbox(0.0, TAVERN_DEEP, t0, t1, -2.0, 0.0, floor_, true)
+	_wbox(-0.5, TAVERN_DEEP + 1.0, t0 - 1.0, t1 + 1.0, TAVERN_TALL, TAVERN_TALL + 2.0, ceiling, false)
+	_wbox(TAVERN_DEEP, TAVERN_DEEP + 1.0, t0 - 1.0, t1 + 1.0, 0.0, TAVERN_TALL, rock, true)
+	_wbox(0.0, TAVERN_DEEP + 1.0, t0 - 1.0, t0, 0.0, TAVERN_TALL, rock, true)
+	var tz := (t0 + t1) * 0.5
+	var bar_u := TAVERN_DEEP - 4.0
+	_kit("bar_counter", Vector3(-(HALL + 2.0 + bar_u), 0, tz - 1.0), PI / 2.0, 0.78)  # at a dwarf's height
+	_kit("bar_shelf", Vector3(-(HALL + 2.0 + TAVERN_DEEP - 0.6), 0, tz - 1.0), PI / 2.0, 0.9)
+	_kit("keg_rack", Vector3(-(HALL + 2.0 + TAVERN_DEEP - 1.0), 0, tz + 4.5), PI / 2.0, 1.0)
+	_label("The Stone Flagon", Vector3(-(HALL + 2.0 + TAVERN_DEEP - 0.2), 4.6, tz - 1.0), PI / 2.0, 56)
+	for zv in [-3.8, 3.2]:
+		_kit("long_table", Vector3(-(HALL + 2.0 + 7.5), 0, tz + zv), 0.0, 1.2)
+		_kit("food_platter", Vector3(-(HALL + 2.0 + 7.5), 0.96, tz + zv), 0.0, 1.0, false)
 		for zs in [-1, 1]:
-			_kit("tavern_bench", Vector3(-(back - 9.0), 0, z + zv + zs * 1.0), 0.0, 1.2)
-		_kit("chandelier", Vector3(-(back - 9.0), SIDE_TALL - 4.0, z + zv), 0.0, 1.2, false)
-	_kit("fireplace", Vector3(-(back - 16.0), 0, z + SIDE_WIDE * 0.5 - 0.6), PI, 1.3)
-	for at in [Vector3(-(back - 16.0), 1.2, z + SIDE_WIDE * 0.5 - 2.0), Vector3(-(back - 3.0), 3.0, z - 6.5)]:
-		var warm := OmniLight3D.new()
-		warm.light_color = Color(1.0, 0.6, 0.3)
-		warm.light_energy = 1.8
-		warm.omni_range = 9.0
-		warm.position = at
-		add_child(warm)
+			_kit("tavern_bench", Vector3(-(HALL + 2.0 + 7.5), 0, tz + zv + zs * 1.0), 0.0, 1.2)
+		_kit("chandelier", Vector3(-(HALL + 2.0 + 7.5), TAVERN_TALL - 3.6, tz + zv), 0.0, 1.2, false)
+	_kit("fireplace", Vector3(-(HALL + 2.0 + 11.0), 0, t0 + 0.6), 0.0, 1.3)
+	for p in [[10.2, 2.4], [11.8, 2.4]]:
+		_kit("tavern_chair", Vector3(-(HALL + 2.0 + p[0]), 0, t0 + p[1]), PI, 1.0)
+	for u in [4.0, 15.0]:
+		_sconce(Vector3(-(HALL + 2.0 + u), 3.2, t0), Vector3(0, 0, 1), 1.5)
+	_sconce(Vector3(-(HALL + 2.0 + 12.0), 3.2, t1), Vector3(0, 0, -1), 1.5)
+	_lamp(Vector3(-(HALL + 2.0 + 11.0), 1.2, t0 + 1.6), 1.8, 9.0)
+	_lamp(Vector3(-(HALL + 2.0 + TAVERN_DEEP - 3.0), 3.0, tz - 1.0), 1.8, 9.0)
+	_lamp(Vector3(-(HALL + 2.0 + 8.0), TAVERN_TALL - 2.0, tz), 1.4, 16.0)
+
+
+## A box in the west rooms' measures: u (metres west from the doorway) from u0 to u1, z
+## from z0 to z1, y from y0 to y1.
+func _wbox(u0: float, u1: float, z0: float, z1: float, y0: float, y1: float, mat: Material, collide: bool) -> MeshInstance3D:
+	return _box(Vector3(u1 - u0, y1 - y0, z1 - z0), Vector3(-(HALL + 2.0 + (u0 + u1) * 0.5), (y0 + y1) * 0.5, (z0 + z1) * 0.5), mat, collide)
+
+
+## A warm light.
+func _lamp(at: Vector3, energy: float, reach: float) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.64, 0.34)
+	l.light_energy = energy
+	l.omni_range = reach
+	l.position = at
+	add_child(l)
+
+
+## A gold sign in the hall's lettering, facing yaw.
+func _label(text: String, at: Vector3, yaw: float, size: int) -> void:
 	var sign_ := Label3D.new()
-	sign_.text = "The Stone Flagon"
+	sign_.text = text
 	sign_.font = UIKit.display(700)
-	sign_.font_size = 56
+	sign_.font_size = size
 	sign_.pixel_size = 0.01
 	sign_.modulate = UIKit.GOLD_LIGHT
 	sign_.outline_size = 8
-	sign_.position = Vector3(-(back - 0.2), 5.6, z - 6.5)
-	sign_.rotation.y = PI / 2.0
+	sign_.position = at
+	sign_.rotation.y = yaw
 	add_child(sign_)
 
 
@@ -1349,15 +1411,15 @@ func _apply_test_args() -> void:
 		"forges_tools": [Vector3(HALL + 9.0, 1.2, WALKWAY_Z - 9.5), 0.0, -0.12, 5.0],
 		"forges_back": [Vector3(HALL + 2.0 + SIDE_DEEP - 7.0, 1.4, WALKWAY_Z - 3.9), PI * 1.5, -0.08, 4.0],
 		"forges_stores": [Vector3(HALL + 20.0, 1.2, WALKWAY_Z + 8.5), PI, -0.12, 4.5],
-		"tavern": [Vector3(-(HALL + 2.0 + SIDE_DEEP - 6.0), 1.0, WALKWAY_Z - 6.3), PI * 0.5, -0.05, 3.2],
+		"tavern": [Vector3(-(HALL + 2.0 + 13.0), 1.0, WALKWAY_Z - SHOP * 0.5 - 1.0 - TAVERN_WIDE * 0.5 - 1.0), PI * 0.5, -0.05, 4.5],
 		"smith": [Vector3(HALL + 2.0 + 14.0 - 2.0, 1.0, WALKWAY_Z - 1.0), PI * 1.5, -0.1, 4.0],
 		"anvil": [Vector3(HALL + 2.0 + 14.0 - 1.2, 0.7, WALKWAY_Z), PI * 1.5, -0.05, 2.6],
 		"king": [Vector3(0, 5.0, -104.6), 0.0, 0.06, 3.4],
 		"guards": [Vector3(0, 0.0, -90.0), 0.0, 0.1, 6.0],
-		"hilda": [Vector3(-47.0, 0.8, -31.5), 0.0, 0.0, 3.0],
+		"hilda": [Vector3(-(HALL + 2.0 + 3.0), 0.9, WALKWAY_Z), PI * 0.5, -0.05, 3.2],
 		"forges_left": [Vector3(HALL + 19.0, 1.0, WALKWAY_Z - 4.0), 0.0, -0.2, 7.0],
 		"forges_right": [Vector3(HALL + 19.0, 1.0, WALKWAY_Z + 4.0), PI, -0.2, 7.0],
-		"market": [Vector3(-(HALL + 17.0), 0, WALKWAY_Z), PI * 0.5, -0.12, 11.0],
+		"market": [Vector3(-(HALL + 3.0), 1.0, WALKWAY_Z), PI * 0.5, -0.1, 6.0],
 	}
 	if spots.has(view):
 		var s: Array = spots[view]

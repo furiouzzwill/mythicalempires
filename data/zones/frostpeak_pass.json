@@ -718,13 +718,13 @@
     "fp_hilda": {
       "name": "Hilda Stonepurse",
       "model_height": 1.32,
-      "title": "The Market Halls",
+      "title": "Merchant",
       "in": "thalindor_hall",
-      "x": -47.0,
-      "z": -34.6,
+      "x": -42.0,
+      "z": -28.0,
       "y": 0.0,
       "face": [
-        -47.0,
+        -36.0,
         -28.0
       ],
       "look": {
@@ -764,12 +764,12 @@
       "model_height": 1.4,
       "title": "Innkeeper of the Stone Flagon",
       "in": "thalindor_hall",
-      "x": -64.2,
-      "z": -34.5,
+      "x": -54.2,
+      "z": -43.0,
       "y": 0.0,
       "face": [
-        -50.0,
-        -34.5
+        -46.0,
+        -43.0
       ],
       "look": {
         "skin": "#d79c78",

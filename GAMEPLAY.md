@@ -171,9 +171,11 @@ the dwarves' pieces in `assets/world/thalindor/`:
   both side walls, an ore cart, his ingot store and his Mining Coal Chest Set down the right,
   lanterns on chains and a glowing slot in the floor by the door; `FORGE_SCALE`, `FORGE_STEP`, `FORGE_DEEP`) where
   Dorrin Emberhand the blacksmith works the great anvil and sells weapons and armour, and
-  **the Market Halls** (west: stalls down a carpeted lane, a
-  merchant, Hilda Stonepurse, and at the far end the Stone Flagon, with its bar, kegs, long
-  tables and fireplace, kept by Orrin Deepcask). They are vendors from the zone file marked
+  Hilda's shop (west: a small room right off the walkway, `SHOP` metres square, to walk in, buy
+  and go: a stone counter across it with Hilda Stonepurse the merchant behind it and her stall
+  against the wall behind her) with the Stone Flagon through a door on its right (`TAVERN_DEEP`
+  by `TAVERN_WIDE`: a bar along the back wall kept by Orrin Deepcask, kegs, long tables and a
+  fireplace). They are vendors from the zone file marked
   `"in": "thalindor_hall"`: the game's gameplay layer runs in the hall, places only those
   people (at their own `y`) and no beasts, and saving in there stores the spot just outside
   the gate (`save_spot`), so logging back in puts you at the mountain's door. Will's textures

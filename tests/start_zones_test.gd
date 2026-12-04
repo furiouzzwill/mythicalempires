@@ -277,11 +277,20 @@ func _hall() -> void:
 		var forge: Vector3 = gp.npcs.fp_dorrin.global_position
 		check(forge.x > 40.0 and absf(forge.y) < 0.5, "hall: the blacksmith is in the Deep Forges: %s" % forge)
 		# walk from the causeway down the side walkway into the forges: floor all the way
-		for x in [10.0, 30.0, 35.0, 40.0, 55.0, -40.0, -60.0]:
+		for x in [10.0, 30.0, 35.0, 40.0, 55.0, -38.0, -39.5]:
 			var q := PhysicsRayQueryParameters3D.create(Vector3(x, 4, WALKWAY_Z), Vector3(x, -6, WALKWAY_Z))
 			q.exclude = [scene.player.get_rid()]
 			var hit := space.intersect_ray(q)
 			check(not hit.is_empty() and absf(hit.position.y) < 0.6, "hall: floor on the way to the side halls at x=%s" % x)
+		# west: Hilda's little shop, and the Stone Flagon through the door on its right
+		var through := PhysicsRayQueryParameters3D.create(Vector3(-39, 1.2, WALKWAY_Z - 2.0), Vector3(-39, 1.2, WALKWAY_Z - 9.0))
+		through.exclude = [scene.player.get_rid()]
+		check(space.intersect_ray(through).is_empty(), "hall: the door from the shop into the tavern is open")
+		var tq := PhysicsRayQueryParameters3D.create(Vector3(-46, 4, -42), Vector3(-46, -6, -42))
+		var thit := space.intersect_ray(tq)
+		check(not thit.is_empty() and absf(thit.position.y) < 0.6, "hall: the tavern has a floor")
+		var hp: Vector3 = gp.npcs.fp_hilda.global_position
+		check(hp.x < -40.0 and hp.x > -46.0 and absf(hp.z - WALKWAY_Z) < 1.0, "hall: Hilda keeps the shop just off the walkway: %s" % hp)
 		var q3 := PhysicsRayQueryParameters3D.create(Vector3(31, 2, WALKWAY_Z), Vector3(40, 2, WALKWAY_Z))
 		var block := space.intersect_ray(q3)
 		check(block.is_empty() or block.collider.get_parent().has_method("refresh_marker"), "hall: the doorway into the forges is open")
