@@ -147,7 +147,7 @@ func _build_tunnel() -> void:
 
 func _build_hall() -> void:
 	var floor_ := _mat("t:ashlar/4")
-	var stone := _mat("t:brick/3")
+	var stone := _mat("t:cavern_rock/10")
 	var dark := _mat("t:brick/3")
 	var rock := _mat("t:cavern_rock/10")
 	var length := FRONT - PLATFORM
