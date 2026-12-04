@@ -73,6 +73,7 @@ scripts/gameplay/
 scripts/ui/gameplay_hud.gd     bars, target frame, ability bar, tracker, dialogue, quest log, bags
 scripts/ui/minimap.gd          the round map top right: overhead view, people, monsters, quest spots
 scripts/ui/world_map.gd        the big map on M: the whole zone, its places, camps, people and quests
+scripts/ui/character_window.gd the character window on C: the hero on a little stage, gear, stats
 tests/gameplay_test.gd         end-to-end check (119 checks): godot --headless --path . -s res://tests/gameplay_test.gd
 tests/start_zones_test.gd      each race's start zone, start to finish: same, with start_zones_test.gd
 ```

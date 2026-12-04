@@ -95,6 +95,42 @@ func _minimap() -> void:
 	esc.pressed = true
 	gp.hud._input(esc)
 	check(not wm.visible, "Esc closes it")
+	await _character_window()
+
+
+## The character window on C: the hero on their little stage, what they wear, the stats, and
+## taking gear off and putting it back on from the bags.
+func _character_window() -> void:
+	var cw = gp.hud.character
+	check(cw != null and not cw.visible, "the character window starts closed")
+	var c := InputEventKey.new()
+	c.keycode = KEY_C
+	c.pressed = true
+	gp.hud._unhandled_input(c)
+	await frames(2)
+	check(cw.visible, "C opens the character window")
+	check(cw._name.text == hero.char_name and cw._sub.text.contains("Valorian"), "it names the hero: %s, %s" % [cw._name.text, cw._sub.text])
+	check(cw._body != null and cw._vp.own_world_3d, "the hero stands on their own little stage")
+	check(cw._cam.position.z > 2.0 and cw._cam.position.y > 0.5, "the camera frames them head to toe: %s" % cw._cam.position)
+	var weapon = hero.equip.weapon
+	check(weapon is Dictionary and cw._rows.weapon.name.text == weapon.name, "the weapon worn is shown: %s" % cw._rows.weapon.name.text)
+	var labels: Array = cw.stat_lines().map(func(l: Array) -> String: return l[0])
+	check(labels.has("Health") and labels.has("Rage") and labels.has("Armor") and labels.has("Experience") and labels.has("Money"), "the stats are all there: %s" % [labels])
+	var hp_line: Array = cw.stat_lines().filter(func(l: Array) -> bool: return l[0] == "Health")[0]
+	check(int(hp_line[1]) == int(hero.stats().max_hp), "health matches the hero's: %s" % hp_line[1])
+	# take the weapon off from the window, and wear it again from the bags
+	var power_before: float = hero.stats().power
+	cw._take_off("weapon")
+	check(not (hero.equip.weapon is Dictionary) and hero.stats().power < power_before, "clicking the weapon takes it off (power %.1f -> %.1f)" % [power_before, hero.stats().power])
+	check(cw._rows.weapon.name.text == "Nothing" and cw._rows.weapon.cell.empty, "and the window shows the empty hand")
+	var at := -1
+	for i in hero.bag.size():
+		if hero.bag[i] is Dictionary and hero.bag[i].get("name", "") == weapon.name:
+			at = i
+	check(at >= 0 and hero.equip_from_bag(at), "it went into the bags, and can be worn again")
+	check(cw._rows.weapon.name.text == weapon.name and is_equal_approx(hero.stats().power, power_before), "the window keeps up")
+	gp.hud._unhandled_input(c)
+	check(not cw.visible, "C again closes it")
 
 
 ## The warrior's eight abilities on the bar with their icons, Momentum, Battle Fury, the

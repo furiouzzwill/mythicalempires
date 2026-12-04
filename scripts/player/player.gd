@@ -287,12 +287,13 @@ func _preview_key(key: Key) -> void:
 		set_combat_ready(not animator.combat)
 
 
+## (C isn't crouch: it opens the character window.)
 static func _register_keys() -> void:
 	var keys := {
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A], "move_right": [KEY_D],
 		"turn_left": [KEY_Q, KEY_LEFT], "turn_right": [KEY_E, KEY_RIGHT],
-		"walk": [KEY_SHIFT], "crouch": [KEY_CTRL, KEY_C], "jump": [KEY_SPACE], "interact": [KEY_F],
+		"walk": [KEY_SHIFT], "crouch": [KEY_CTRL], "jump": [KEY_SPACE], "interact": [KEY_F],
 	}
 	for action in keys:
 		if InputMap.has_action(action):
