@@ -114,6 +114,15 @@ func camera() -> Camera3D:
 	return _camera
 
 
+## How high the name tag floats: just over the hero's head, so a dwarf's sits lower than a
+## Valorian's.
+func tag_height() -> float:
+	if model == null:
+		return 2.0
+	var top := model.position.y + KitBuilding.model_aabb(model).end.y * model.scale.y
+	return clampf(top + 0.35, 1.2, 2.0)
+
+
 func face(yaw: float) -> void:
 	cam_yaw = yaw
 	if model:

@@ -13,8 +13,8 @@ extends RefCounted
 ## the walk played in reverse, so it moves in the same style as walking forward (Meshy's own
 ## Walk Backward clip comes from a different mover and looks like someone else).
 const ROLES := {
-	"idle": ["Idle_02", "Idle", "Alert"],
-	"combat": ["Combat_Stance", "Idle_02", "Idle", "Alert"],
+	"idle": ["Idle_02", "Idle", "Idle_6", "Idle_4", "Alert"],
+	"combat": ["Axe_Stance", "Combat_Stance", "Idle_02", "Idle", "Alert"],
 	"walk": ["Walking_Woman", "Walking"],
 	"run": ["Running"],
 	"crouch": ["Cautious_Crouch_Walk_Forward"],

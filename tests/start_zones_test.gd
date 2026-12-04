@@ -29,6 +29,7 @@ func _initialize() -> void:
 	gd = root.get_node("GameData")
 	FieldsData = load("res://scripts/gameplay/fields_data.gd")
 	_routing()
+	_dwarf_bodies()
 	for race_id in ["thalindor", "lorienvale", "gloomspire", "grimgrove", "drakefang"]:
 		await _zone(race_id)
 	await _hall()
@@ -58,6 +59,22 @@ func _routing() -> void:
 	check(zones.size() == 6, "six launch start zones: %d" % zones.size())
 	check(gd.race_ids_for_side("good").size() == 3 and gd.race_ids_for_side("dark").size() == 3, "the creator lists three races a side")
 	check(gd.start_beasts("thalindor").has("Frost Wolf"), "the creator can name a zone's beasts: %s" % [gd.start_beasts("thalindor")])
+
+
+## The dwarf heroes: Will's own models, brought down to dwarf height, with the moves they
+## borrow from the Valorians' warrior, mage and ranger.
+func _dwarf_bodies() -> void:
+	for sex in ["male", "female"]:
+		var body: Node3D = gs.build_body({"race": "thalindor", "sex": sex, "class": "warrior"})
+		var want: float = gd.races.thalindor.model_height[sex]
+		var anim := body.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		check(anim != null, "a %s dwarf hero is a rigged model" % sex)
+		var tall: float = KitBuilding.model_aabb(body).size.y
+		check(absf(tall - want) < 0.03, "a %s dwarf hero stands %.2f m tall (%.2f)" % [sex, want, tall])
+		if anim:
+			for clip in ["Axe_Stance", "Running", "Charged_Slash", "Charged_Spell_Cast", "Archery_Shot", "Hit_Reaction", "dying_backwards"]:
+				check(anim.has_animation(clip), "a %s dwarf hero can play %s" % [sex, clip])
+		body.free()
 
 
 func _zone(race_id: String) -> void:
@@ -173,7 +190,10 @@ func _kit_checks(race_id: String, scene: Node3D, z: Dictionary) -> void:
 		check(not hit.is_empty() and (leaf or not z.land.gate.kit.has("cliff")), "%s: the gate's doors are shut (%s)" % [race_id, "nothing" if hit.is_empty() else str(hit.collider.get_path())])
 		if z.land.gate.kit.has("cliff"):
 			check(scene.get_node_or_null("Cliff") != null, "%s: the gate is carved into a cliff" % race_id)
-			check(not scene.gate_open, "%s: the gate stays shut before the last task" % race_id)
+			if z.land.gate.kit.has("opens_after"):
+				check(not scene.gate_open, "%s: the gate stays shut before the last task" % race_id)
+			else:
+				check(scene.gate_open, "%s: the gate stands open from the start" % race_id)
 			check(gate.get_node_or_null("IntoTheMountain") != null, "%s: a way into the mountain behind the doors" % race_id)
 	for br in z.land.get("bridges", []):
 		var at := Vector3(float(br.at[0]), 0, float(br.at[1]))

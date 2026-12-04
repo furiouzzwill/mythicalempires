@@ -57,7 +57,7 @@ assets/                concept art, models, textures, icons, fonts (see assets/R
 tools/                 Python helpers: portraits and icons from concept art, Valoria textures,
                        shrink_glb.py for Meshy downloads, decimate_glb.gd (cuts a model's
                        triangles with Godot's own simplifier), borrow_clip.gd (gives a
-                       rig a clip from another Meshy rig, e.g. an idle), make_texture.py (a picture
+                       rig clips from another Meshy rig: an idle, or a hero's class moves), make_texture.py (a picture
                        of a surface into a seamless texture with a normal map),
                        blender/ (the Valoria kit)
 web/                   the earlier browser version (Three.js + Supabase), kept for reference

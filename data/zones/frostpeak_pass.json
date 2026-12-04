@@ -279,7 +279,6 @@
           "model": "res://assets/world/thalindor/thalindor_brazier_v01.glb",
           "scale": 1.0
         },
-        "opens_after": "fp_q4",
         "leads_to": "res://scenes/thalindor_hall.tscn",
         "gate_model": {
           "model": "res://assets/world/thalindor/thalindor_gate_v01.glb",
@@ -646,7 +645,7 @@
         "shirt": "#4a4a52",
         "side": "good"
       },
-      "greeting": "The gates open for those who earn it. Not before."
+      "greeting": "The gates stand open to every dwarf of the mountain. Go on in; the King's hall is straight ahead."
     },
     "fp_dorrin": {
       "name": "Dorrin Emberhand",
@@ -960,7 +959,7 @@
       ],
       "summary": "Follow the road north to The Gates of Thalindor and report to Gatewarden Torvik.",
       "text": "You've done all the pass can teach you. Follow the road north to the Gates of Thalindor. Torvik keeps them. Tell him Haldrek sent you.",
-      "done": "Haldrek's word is good enough for me. The city's not ready for you yet, but it will be.",
+      "done": "Haldrek's word is good enough for me. King Durin's hall is through those doors, and the forges and Hilda's shop are off the side walkway.",
       "objectives": [],
       "rewards": {
         "xp": 300

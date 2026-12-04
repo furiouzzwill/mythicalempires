@@ -141,9 +141,9 @@ the dwarves' pieces in `assets/world/thalindor/`:
   of the stone) set flat against a smooth carved face, or without it a tall doorway in a
   stepped gold frame with stone doors that swing, and a
   giant guardian statue either side (Stonebeard the Mountain King, `statue.model`, on his own
-  carved plinth), banners and braziers. The stone doors stay shut until the zone's last quest is
-  handed in (`opens_after`, fp_q4: "The gates open for those who earn it"); after that,
-  walking up to them takes you into the mountain (`leads_to`).
+  carved plinth), banners and braziers. The gate stands open from the start: walking up to it
+  takes you into the mountain (`leads_to`) whenever you like. (A zone can still keep its gate
+  shut until a quest is handed in with `opens_after`.)
 - **The hall of King Durin** (`scenes/thalindor_hall.tscn`, `scripts/world/thalindor_hall.gd`)
   is inside: a gold-ribbed tunnel opens, under Will's Golden Mountain Gate arch
   (`thalindor_arch_v01.glb`, on a landing at the tunnel's mouth), onto a causeway 130 m long
@@ -198,8 +198,8 @@ the dwarves' pieces in `assets/world/thalindor/`:
 
 The wall ring fits itself to the outpost: sections go end to end round a circle `out` metres
 past its edge, stretched a little so each run between two roads fills exactly, and
-`tests/start_zones_test.gd` checks every road still leaves through a gap, the gate opens
-after the last quest, and there's floor underfoot all the way through the hall.
+`tests/start_zones_test.gd` checks every road still leaves through a gap, the gate stands
+open, and there's floor underfoot all the way through the hall.
 
 ## Meshy models drop in by name
 
@@ -209,6 +209,15 @@ after the last quest, and there's floor underfoot all the way through the hall.
   `marta_v01.glb`, `willa_v01.glb`, `oswin_v01.glb` (all seven are in, facing +Z with their
   feet at 0). Without a rig they stand in their A-pose and breathe a little; once they're
   rigged in Meshy with an "Idle" clip, that plays instead.
+- The dwarf heroes: Bristleforge the Stout (`assets/characters/good/dwarf/dwarf_male_v01.glb`)
+  and the Ironbraid Sentinel (`dwarf_female_v01.glb`), rigged on Meshy's Mixamo skeleton with
+  their own walk, run, axe stance, axe attacks and idle. Meshy exports them 1.7 m tall, so
+  `model_height` on the race in `game_data.json` brings them down to 1.42 m and 1.34 m (the
+  armature is scaled rather than the model's root, so the stride shrinks with it and the feet
+  don't slide). Every class plays its moves on them: the Valorian warrior's, mage's and ranger's
+  class clips are worked onto each dwarf's skeleton by `tools/borrow_clip.gd` and saved beside
+  the model as `<model>_moves.res`, which `GameState.fit_body` adds to any hero model that
+  lacks those clips. The dwarves stand in their own Axe Stance when fighting.
 - The dwarves of Frostpeak Pass and Thalindor, all rigged with Meshy's walk, run and an idle:
   King Durin (`durin_v01.glb`, the Ironbeard Highking), the royal guards and Thane Haldrek
   (`thalindor_guard_v01.glb`, the Ironbeard Mountain King; Haldrek borrows it with

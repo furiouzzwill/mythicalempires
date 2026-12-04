@@ -622,7 +622,7 @@ func _spawn_player() -> void:
 	label.modulate = UIKit.GOLD_LIGHT
 	label.outline_size = 10
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position.y = 2.0
+	label.position.y = player.tag_height()
 	label.no_depth_test = false
 	player.add_child(label)
 	_name_tag = label

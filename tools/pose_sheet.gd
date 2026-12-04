@@ -25,7 +25,13 @@ func _initialize() -> void:
 	var model: Node3D = load(args[0]).instantiate()
 	var anim := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if extra != "":
-		anim.get_animation_library("").add_animation(StringName(extra.get_file().get_basename()), load(extra))
+		var res = load(extra)
+		if res is AnimationLibrary:  # a <model>_moves.res: all its clips
+			for n in res.get_animation_list():
+				if not anim.get_animation_library("").has_animation(n):
+					anim.get_animation_library("").add_animation(n, res.get_animation(n))
+		else:
+			anim.get_animation_library("").add_animation(StringName(extra.get_file().get_basename()), res)
 	var clips: Array = Array(anim.get_animation_list())
 	if args.size() > 2 and args[2] != "":
 		clips = args[2].split(",")

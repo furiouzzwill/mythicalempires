@@ -3,16 +3,21 @@
 ## Highking came with a walk and a run but no idle) and the motion library isn't to hand.
 ##
 ##   godot --headless --path . -s res://tools/borrow_clip.gd -- donor.glb Clip target.glb out.res
+##   godot ... -- donor.glb Clip1,Clip2,... target.glb out_moves.res
+## With several clips (comma-separated) it saves an AnimationLibrary, adding to the one already
+## at out_moves.res, so one library can gather clips from several donors (GameState adds a
+## <model>_moves.res beside a hero model to the model's own clips).
 ##
 ## Two Meshy rigs name their bones alike but each bone's rest can point another way (their
 ## toes differ by up to 150 degrees), so the rotations can't be copied as they are. Each frame
-## is worked out in the skeleton's space instead: how far every bone of the donor has turned
-## from its own rest, applied to the target's bone from the target's rest, then taken back to
-## the target's parent bones. The hips' travel is scaled to the target's hip height. Bones the
-## donor doesn't have (a cape, braids) keep their rest. The clip is saved as an Animation for
-## the target's AnimationPlayer (Npc and ThroneKing pick up <model>_idle.res beside a model
-## that has no idle of its own). Works when both rigs stand in the same rest pose (both
-## A-posed, arms the same way): it prints how far their arms and legs differ to check.
+## is worked out in the skeleton's space instead: every limb of the target is first swung to
+## point where the donor's points at rest (a model rigged with its arms lower still moves its
+## arms where the donor does), then turned as far as the donor's bone has turned from its own
+## rest, and taken back to the target's parent bones. The hips' travel is scaled to the
+## target's hip height. Bones the donor doesn't have (a cape, braids) keep their rest. A single
+## clip is saved as an Animation for the target's AnimationPlayer (Npc and ThroneKing pick up
+## <model>_idle.res beside a model that has no idle of its own). It prints how far the two
+## rest poses' arms and legs differ.
 extends SceneTree
 
 const FPS := 30.0
@@ -21,7 +26,7 @@ const FPS := 30.0
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() < 4:
-		printerr("usage: -- donor.glb Clip target.glb out.res")
+		printerr("usage: -- donor.glb Clip[,Clip...] target.glb out.res")
 		quit(1)
 		return
 	var donor: Node = load(args[0]).instantiate()
@@ -29,13 +34,41 @@ func _initialize() -> void:
 	var dsk: Skeleton3D = donor.find_children("*", "Skeleton3D", true, false)[0]
 	var tsk: Skeleton3D = target.find_children("*", "Skeleton3D", true, false)[0]
 	var ap: AnimationPlayer = donor.find_child("AnimationPlayer", true, false)
-	var src: Animation = ap.get_animation(args[1])
-	if src == null:
-		printerr("no clip %s in %s: %s" % [args[1], args[0], ap.get_animation_list()])
-		quit(1)
-		return
+	var names := args[1].split(",", false)
 	_check_pose(dsk, tsk)
-	# the donor's rotation and position tracks, by bone
+	var tpath := String(target.get_path_to(tsk))
+	var err := OK
+	if names.size() == 1 and not args[3].ends_with("_moves.res"):
+		var src: Animation = ap.get_animation(names[0])
+		if src == null:
+			printerr("no clip %s in %s: %s" % [names[0], args[0], ap.get_animation_list()])
+			quit(1)
+			return
+		var one := _retarget(src, dsk, tsk, tpath)
+		err = ResourceSaver.save(one, args[3])
+		print("%s from %s: %.2f s, saved %s (%s)" % [names[0], args[0].get_file(), src.length, args[3], error_string(err)])
+	else:
+		var lib: AnimationLibrary = load(args[3]) if ResourceLoader.exists(args[3]) else AnimationLibrary.new()
+		for n in names:
+			var src: Animation = ap.get_animation(n)
+			if src == null:
+				printerr("  no clip %s in %s" % [n, args[0].get_file()])
+				continue
+			if lib.has_animation(n):
+				lib.remove_animation(n)
+			var made := _retarget(src, dsk, tsk, tpath)
+			made.loop_mode = src.loop_mode
+			lib.add_animation(n, made)
+			print("  %s from %s: %.2f s" % [n, args[0].get_file(), src.length])
+		err = ResourceSaver.save(lib, args[3])
+		print("saved %s with %d clips (%s)" % [args[3], lib.get_animation_list().size(), error_string(err)])
+	donor.free()
+	target.free()
+	quit(0 if err == OK else 1)
+
+
+## The donor's clip src worked onto the target's skeleton (tracks on tpath:<bone>).
+func _retarget(src: Animation, dsk: Skeleton3D, tsk: Skeleton3D, tpath: String) -> Animation:
 	var rot := {}
 	var pos := {}
 	for t in src.get_track_count():
@@ -52,7 +85,21 @@ func _initialize() -> void:
 	var out := Animation.new()
 	out.length = src.length
 	out.loop_mode = Animation.LOOP_LINEAR
-	var tpath := String(target.get_path_to(tsk))
+	# each target limb's swing onto the donor's rest direction (bone to its one child)
+	var align := {}
+	for b in tsk.get_bone_count():
+		align[b] = Quaternion.IDENTITY
+		var d := dsk.find_bone(tsk.get_bone_name(b))
+		var kids := tsk.get_bone_children(b)
+		if d < 0 or kids.size() != 1:
+			continue
+		var dk := dsk.find_bone(tsk.get_bone_name(kids[0]))
+		if dk < 0 or dsk.get_bone_parent(dk) != d:
+			continue
+		var tdir := tsk.get_bone_global_rest(kids[0]).origin - tsk.get_bone_global_rest(b).origin
+		var ddir := dsk.get_bone_global_rest(dk).origin - dsk.get_bone_global_rest(d).origin
+		if tdir.length() > 0.001 and ddir.length() > 0.001:
+			align[b] = Quaternion(tdir.normalized(), ddir.normalized())
 	var tracks := {}
 	for b in tsk.get_bone_count():
 		var name := tsk.get_bone_name(b)
@@ -88,7 +135,7 @@ func _initialize() -> void:
 			var d := dsk.find_bone(name)
 			if d >= 0:
 				var turn: Quaternion = dglob[d] * (drest[d] as Quaternion).inverse()
-				tglob[b] = (turn * trest[b]).normalized()
+				tglob[b] = (turn * (align[b] as Quaternion) * (trest[b] as Quaternion)).normalized()
 				var parent: Quaternion = tglob[p] if p >= 0 else Quaternion.IDENTITY
 				out.rotation_track_insert_key(tracks[name], time, (parent.inverse() * tglob[b]).normalized())
 			else:
@@ -97,11 +144,7 @@ func _initialize() -> void:
 		if pos.has(hips):
 			hp = src.position_track_interpolate(pos[hips], time)
 		out.position_track_insert_key(hip_track, time, th + (hp - dh) * hip_k)
-	var err := ResourceSaver.save(out, args[3])
-	print("%s from %s: %d bones, %.2f s, saved %s (%s)" % [args[1], args[0].get_file(), tracks.size(), src.length, args[3], error_string(err)])
-	donor.free()
-	target.free()
-	quit(0 if err == OK else 1)
+	return out
 
 
 ## How far apart the two rigs' arms and legs point at rest (degrees): small is good.

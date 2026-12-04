@@ -16,9 +16,10 @@ extends Node3D
 ##   --at=x,z --yaw=degrees [--dist=metres]     or anywhere (yaw 0 looks north, 90 west)
 ##   --opengate                                 the capital's gate already open
 ##   --shot=/tmp/zone.png                       save a screenshot and quit
-##   --class=mage                               play as another class
+##   --class=mage --sex=female                  play as another class or sex
 ##   --nogameplay / --nohud                     just the place
 ##   --hideplayer                               without the hero in the way
+##   --front                                    with --at: the hero faces the camera
 
 @export_file("*.json") var zone_file := ""
 
@@ -62,6 +63,8 @@ func _ready() -> void:
 	_build_weather()
 	if _arg("class") != "":
 		GameState.current()["class"] = _arg("class")
+	if _arg("sex") in ["male", "female"]:
+		GameState.current()["sex"] = _arg("sex")
 	_spawn_player()
 	hud = WorldHud.new()
 	add_child(hud)
@@ -587,8 +590,9 @@ func _build_kit_gate(g: Node3D, w: float) -> void:
 
 ## The capital's gate carved into a mountain (gate.kit with "cliff"): a sheer cliff across
 ## the end of the pass, a smooth carved face round a tall doorway in a stepped gold frame,
-## giant guardian statues either side, banners and braziers, and stone doors that open once
-## "opens_after" is handed in. Walk through them to go to "leads_to" (the hall inside).
+## giant guardian statues either side, banners and braziers, and stone doors that stand open,
+## or open once "opens_after" is handed in when the zone names a task. Walk through them to
+## go to "leads_to" (the hall inside).
 ##   cliff:  {height, face: [width, height] of the smooth carved part}
 ##   portal: [width, height] of the doorway    statue: {height}  (a Meshy model or a stand-in)
 ##   gate_model: {model, width}: a gate model set against the rock in place of the doorway
@@ -630,13 +634,15 @@ func _build_mountain_gate(g: Node3D) -> void:
 			var p := Vector3(side * 7.6, 0, 3.0) if has_model else Vector3(side * (pw * 0.5 + 2.2), 0, 1.5)
 			p.y = _ground_at(g.transform * p) - base
 			_brazier(g, p, kit.brazier)
-	# shut until the zone's last task is done
+	# shut until "opens_after" is handed in, if the zone names a task; open from the start if not
 	if kit.has("opens_after"):
 		if Hero.quest_state(kit.opens_after) == "done":
 			_open_gate(false)
 		Hero.quest_event.connect(func(kind: String, id: String, _detail: String) -> void:
 			if kind == "turned_in" and id == kit.opens_after:
 				_open_gate(true))
+	else:
+		_open_gate(false)
 
 
 ## Will's gate model (gate.kit.gate_model: {model, width}) set flat against the carved face,
@@ -1288,7 +1294,7 @@ func _spawn_player() -> void:
 	label.modulate = UIKit.GOLD_LIGHT
 	label.outline_size = 10
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position.y = 2.0
+	label.position.y = player.tag_height()
 	label.no_depth_test = false
 	player.add_child(label)
 	_name_tag = label
@@ -1382,6 +1388,8 @@ func _apply_test_args() -> void:
 		player.face(look)
 		player.cam_pitch = pitch
 		player.cam_distance = dist
+		if _arg("front") != "" and player.model:  # the hero turned round to face the camera
+			player.model.rotation.y = look
 	if _arg("opengate") != "" and not _gate_leaves.is_empty():
 		_open_gate(false)
 	if _arg("nohud") != "" and hud:
