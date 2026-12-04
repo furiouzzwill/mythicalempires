@@ -390,8 +390,8 @@ func _side_hall(side: int) -> float:
 ## tool racks between them, his bellows at either end and a molten
 ## channel glowing along the step's edge. His great anvil stands in the middle of the floor
 ## (Dorrin Emberhand works it: fp_dorrin in the zone file) with a smaller one before each side
-## forge; his workbench and a grindstone down the left wall, ore, ingots and sacks
-## down the right, lanterns hanging on chains and a glowing slot in the floor by the door.
+## forge; his workbench, a grindstone and a coal chest down the left wall, his ingot
+## store, another coal chest and an ore cart down the right, lanterns hanging on chains and a glowing slot in the floor by the door.
 ## Without Will's forge model the forges are Valoria's kit pieces.
 func _build_forges() -> void:
 	var x0 := _side_hall(1)
@@ -496,24 +496,25 @@ func _build_forges() -> void:
 	_grindstone(Vector3(x0 + 20.2, 0, north + 1.0), 0.0)
 	_tool_rack(Vector3(x0 + 10.0, 0, north), Vector3(0, 0, 1), 2.8)
 	_weapon_rack(Vector3(x0 + 3.2, 1.1, north), Vector3(0, 0, 1))
-	for p in [[8.0, 1.0, 0.2], [12.1, 1.0, -0.3]]:
-		_kit("crate", Vector3(x0 + p[0], 0, north + p[1]), p[2], 1.0)
-	# down the right wall: ore in crates and a cart, ingots, sacks, the weapon racks
+	_kit("crate", Vector3(x0 + 8.0, 0, north + 1.0), 0.2, 1.0)
+	_coal(Vector3(x0 + 12.0, 0, north), Vector3(0, 0, 1), 1.1)
+	# down the right wall: the weapon racks, an ore cart, the ingot store and a coal chest
 	var south := z + half
 	_weapon_rack(Vector3(x0 + 10.0, 1.1, south), Vector3(0, 0, -1))
 	_weapon_rack(Vector3(x0 + 3.2, 1.1, south), Vector3(0, 0, -1))
 	var cart := _kit("cart", Vector3(x0 + 12.0, 0, south - 2.0), PI * 0.5, 1.0)
 	_ore(Vector3(x0 + 12.0, KitBuilding.model_aabb(cart).end.y * 0.75, south - 2.0), 0.6, 14)
-	var table := _kit("crate", Vector3(x0 + 16.4, 0, south - 1.0), 0.0, 1.2)
-	var ty := KitBuilding.model_aabb(table).end.y * 1.2
-	for i in 10:  # bars of iron and gold stacked on it
-		var row := i / 4
-		var bar_mat: Material = _gold() if i % 3 == 1 else _mat("#7a7774")
-		_box(Vector3(0.6, 0.14, 0.2), Vector3(x0 + 16.4 + ((i % 4) - 1.5) * 0.24 * (1.0 if row % 2 == 0 else 0.0), ty + 0.07 + row * 0.14, south - 1.0 + ((i % 4) - 1.5) * 0.24 * (0.0 if row % 2 == 0 else 1.0)), bar_mat)
-	_kit("sacks", Vector3(x0 + 18.0, 0, south - 1.6), 0.4, 1.0)
-	for p in [[19.0, 1.0], [20.4, 1.0]]:
-		var c := _kit("crate", Vector3(x0 + p[0], 0, south - p[1]), 0.1, 1.0)
-		_ore(Vector3(x0 + p[0], KitBuilding.model_aabb(c).end.y, south - p[1]), 0.45, 9)
+	if ResourceLoader.exists(KIT % "ingot_store"):  # Will's ingot store: iron, copper and gold
+		var store := _piece("ingot_store", Vector3(x0 + 16.5, 0, south - 0.9 * 1.3 - 0.1), PI, 1.3)
+		store.name = "IngotStore"
+	else:
+		var table := _kit("crate", Vector3(x0 + 16.4, 0, south - 1.0), 0.0, 1.2)
+		var ty := KitBuilding.model_aabb(table).end.y * 1.2
+		for i in 10:  # bars of iron and gold stacked on it
+			var row := i / 4
+			var bar_mat: Material = _gold() if i % 3 == 1 else _mat("#7a7774")
+			_box(Vector3(0.6, 0.14, 0.2), Vector3(x0 + 16.4 + ((i % 4) - 1.5) * 0.24 * (1.0 if row % 2 == 0 else 0.0), ty + 0.07 + row * 0.14, south - 1.0 + ((i % 4) - 1.5) * 0.24 * (0.0 if row % 2 == 0 else 1.0)), bar_mat)
+	_coal(Vector3(x0 + 19.6, 0, south), Vector3(0, 0, -1), 1.2)
 	# lanterns on chains, and a glowing slot in the floor by the door
 	for u in [8.0, 20.0]:
 		for zs in [-1, 1]:
@@ -591,6 +592,19 @@ func _weapon_rack(wall: Vector3, facing: Vector3) -> void:
 		r.name = "WeaponRack"
 	else:
 		_kit("weapon_rack", Vector3(wall.x, 0, wall.z) + facing * 0.45, yaw, 0.9)
+
+
+## Will's Mining Coal Chest Set (a chest heaped with coal, a shovel and a sack) with its back
+## to the wall at `wall`, facing `facing`; a crate heaped with ore without it.
+func _coal(wall: Vector3, facing: Vector3, k: float) -> void:
+	var yaw := atan2(facing.x, facing.z)
+	if ResourceLoader.exists(KIT % "coal_chest"):
+		var c := _piece("coal_chest", wall + facing * (0.64 * k + 0.1), yaw, k)
+		c.name = "CoalChest"
+	else:
+		var at := wall + facing * 1.0
+		var c := _kit("crate", at, yaw, 1.0)
+		_ore(at + Vector3(0, KitBuilding.model_aabb(c).end.y, 0), 0.45, 9)
 
 
 ## A lantern hanging from `top` on a chain `drop` metres long: iron cap and base round a glass
@@ -1302,6 +1316,7 @@ func _apply_test_args() -> void:
 		"forges": [Vector3(HALL + 16.0, 1.0, WALKWAY_Z), PI * 0.5 + PI, -0.2, 11.5],
 		"forges_tools": [Vector3(HALL + 9.0, 1.2, WALKWAY_Z - 9.5), 0.0, -0.12, 5.0],
 		"forges_back": [Vector3(HALL + 2.0 + SIDE_DEEP - 7.0, 1.4, WALKWAY_Z - 3.9), PI * 1.5, -0.08, 4.0],
+		"forges_stores": [Vector3(HALL + 20.0, 1.2, WALKWAY_Z + 8.5), PI, -0.12, 4.5],
 		"forges_left": [Vector3(HALL + 19.0, 1.0, WALKWAY_Z - 4.0), 0.0, -0.2, 7.0],
 		"forges_right": [Vector3(HALL + 19.0, 1.0, WALKWAY_Z + 4.0), PI, -0.2, 7.0],
 		"market": [Vector3(-(HALL + 17.0), 0, WALKWAY_Z), PI * 0.5, -0.12, 11.0],

@@ -164,9 +164,11 @@ the dwarves' pieces in `assets/world/thalindor/`:
   his Blacksmith Tool Racks between them, his Forge Bellows at either end and a
   molten channel along the step; his Dwarven Anvil in the middle of the floor with a hammer
   against it and a smaller one before each side forge; his Dwarven Workbench, a grindstone and
-  another tool rack down the left wall, his Dwarven Weapon Racks hung on both side walls, ore, ingots and sacks down the right, lanterns on chains and a
-  glowing slot in the floor by the door; `FORGE_SCALE`, `FORGE_STEP`, `FORGE_DEEP`) where
-  Dorrin Emberhand the blacksmith works the great anvil and sells weapons and armour, and **the Market Halls** (west: stalls down a carpeted lane, a
+  another tool rack and a coal chest down the left wall, his Dwarven Weapon Racks hung on
+  both side walls, an ore cart, his ingot store and his Mining Coal Chest Set down the right,
+  lanterns on chains and a glowing slot in the floor by the door; `FORGE_SCALE`, `FORGE_STEP`, `FORGE_DEEP`) where
+  Dorrin Emberhand the blacksmith works the great anvil and sells weapons and armour, and
+  **the Market Halls** (west: stalls down a carpeted lane, a
   merchant, Hilda Stonepurse, and at the far end the Stone Flagon, with its bar, kegs, long
   tables and fireplace, kept by Orla Deepcask). They are vendors from the zone file marked
   `"in": "thalindor_hall"`: the game's gameplay layer runs in the hall, places only those

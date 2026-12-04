@@ -250,6 +250,10 @@ func _hall() -> void:
 			var forges := scene.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Forge"))
 			check(forges.size() == 3, "hall: three of Will's forges in the Deep Forges: %d" % forges.size())
 			check(scene.get_node_or_null("GreatAnvil") != null, "hall: the great anvil in the middle of the floor")
+			for store in [["IngotStore", "thalindor_ingot_store_v01", 1], ["CoalChest", "thalindor_coal_chest_v01", 2]]:
+				if ResourceLoader.exists("res://assets/world/thalindor/%s.glb" % store[1]):
+					var m := scene.get_children().filter(func(c: Node) -> bool: return String(c.name).begins_with(store[0])).size()
+					check(m == store[2], "hall: Will's %s in the Deep Forges: %d" % [store[0], m])
 			for rack in [["ToolRack", "thalindor_tool_rack_v01"], ["WeaponRack", "thalindor_weapon_rack_v01"]]:
 				if ResourceLoader.exists("res://assets/world/thalindor/%s.glb" % rack[1]):
 					var n := scene.get_children().filter(func(c: Node) -> bool: return String(c.name).begins_with(rack[0])).size()
