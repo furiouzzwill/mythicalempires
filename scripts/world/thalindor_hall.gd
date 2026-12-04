@@ -31,6 +31,8 @@ const WALKWAY_Z := -28.0  # the side walkway to the forges and the market
 ## Will's open gate arch (Golden Mountain Gate) where the tunnel opens onto the hall, on a
 ## landing this deep; without it, a stepped gold frame round the tunnel's mouth.
 const ARCH_SCALE := 1.1
+const PILLAR_WIDE := 1.6
+const PILLAR_STRETCH := 2.0
 const LANDING := 10.5
 
 var player: Player
@@ -255,7 +257,7 @@ func _build_hall() -> void:
 	for side in [-1, 1]:
 		var pz := FRONT - 8.0
 		while pz > PLATFORM + 4.0:
-			if pz < start:
+			if pz < start and not ResourceLoader.exists(KIT % "pillar"):
 				_banner(Vector3(side * (PILLARS[0] - 2.7 - 0.55), 4.0, pz), -side * PI / 2.0, 2.4)
 			pz -= BAY * 2.0
 
@@ -376,9 +378,15 @@ func _build_lights() -> void:
 
 # ---------------------------------------------------------------- pieces
 
-## A giant square pillar of dark stone brick from the deep to the ceiling, with gold rings
-## and a stepped collar at the causeway's height.
+## A giant pillar from the deep to the ceiling. With Will's Dwarven Pillar model, that
+## carved column stands from the causeway's height (PILLAR_WIDE times as wide as the shaft,
+## PILLAR_STRETCH times taller than its own shape), on a plain brick shaft down into the deep
+## and with one rising on into the dark above it. Without it: dark stone brick all the way,
+## with gold rings and a stepped collar at the causeway's height.
 func _pillar(at: Vector3, w: float) -> void:
+	if ResourceLoader.exists(KIT % "pillar"):
+		_model_pillar(at, w)
+		return
 	var stone := _mat("t:brick/3")
 	var h := TOP - DEEP
 	var y := (TOP + DEEP) * 0.5
@@ -391,6 +399,31 @@ func _pillar(at: Vector3, w: float) -> void:
 	for k in 3:
 		var s := w + 0.6 + k * 1.2
 		_box(Vector3(s, 1.0, s), Vector3(at.x, TOP - 3.0 + k, at.z), stone)
+
+
+func _model_pillar(at: Vector3, w: float) -> void:
+	var brick := _mat("t:brick/3")
+	if not _mats.has("pillar_box"):
+		var probe: Node3D = load(KIT % "pillar").instantiate()
+		_mats["pillar_box"] = KitBuilding.model_aabb(probe)
+		probe.free()
+	var box: AABB = _mats["pillar_box"]
+	var k := w * PILLAR_WIDE / box.size.x
+	var ky := k * PILLAR_STRETCH
+	var foot := -1.2
+	var m: Node3D = load(KIT % "pillar").instantiate()
+	m.scale = Vector3(k, ky, k)
+	m.position = Vector3(at.x, foot - box.position.y * ky, at.z)
+	m.name = "Pillar"
+	add_child(m)
+	var top := foot + box.size.y * ky
+	var shaft := w * 0.95
+	_box(Vector3(shaft, foot - DEEP, shaft), Vector3(at.x, (DEEP + foot) * 0.5, at.z), brick)
+	_box(Vector3(shaft, TOP - top + 0.5, shaft), Vector3(at.x, (top - 0.5 + TOP) * 0.5, at.z), brick)
+	_box(Vector3(shaft + 0.5, 0.5, shaft + 0.5), Vector3(at.x, top + 0.2, at.z), _gold())
+	for k2 in 3:
+		var s := shaft + 0.6 + k2 * 1.2
+		_box(Vector3(s, 1.0, s), Vector3(at.x, TOP - 3.0 + k2, at.z), brick)
 
 
 ## A low wall along a walkway's edge with a gold rail.

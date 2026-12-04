@@ -145,7 +145,9 @@ the dwarves' pieces in `assets/world/thalindor/`:
   (`ThroneKing`, press F) and two royal guards stand there; a side walkway leads to the shut
   doors of the Deep Forges and the Market Halls, for later. Will's textures
   (`assets/textures/thalindor/`) dress it: ashlar floors, brick walls, carved knotwork on the
-  entrance and back walls, brick pillars (until Will's pillar model), cavern rock on the side
+  entrance and back walls, Will's Dwarven Pillar standing
+  twice its own height from the causeway on brick shafts into the deep and up into the dark
+  (`PILLAR_WIDE`, `PILLAR_STRETCH`), cavern rock on the side
   walls, a chiselled ceiling, a Celtic-inlaid floor on the throne platform, iron-plated
   doors, a goldwork throne and the royal blue carpet with its gold borders. Walk back into the doors to go
   out. The same statue stands either side of the dais. Meshy models drop in by name when they
