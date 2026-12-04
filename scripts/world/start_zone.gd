@@ -18,6 +18,7 @@ extends Node3D
 ##   --shot=/tmp/zone.png                       save a screenshot and quit
 ##   --class=mage                               play as another class
 ##   --nogameplay / --nohud                     just the place
+##   --hideplayer                               without the hero in the way
 
 @export_file("*.json") var zone_file := ""
 
@@ -1387,6 +1388,8 @@ func _apply_test_args() -> void:
 		hud.visible = false
 		if gameplay:
 			gameplay.hud.visible = false
+	if _arg("hideplayer") != "" and player:
+		player.visible = false
 	var shot := _arg("shot")
 	if shot != "":
 		_screenshot(shot)

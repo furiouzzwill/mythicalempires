@@ -172,7 +172,7 @@ the dwarves' pieces in `assets/world/thalindor/`:
   Dorrin Emberhand the blacksmith works the great anvil and sells weapons and armour, and
   **the Market Halls** (west: stalls down a carpeted lane, a
   merchant, Hilda Stonepurse, and at the far end the Stone Flagon, with its bar, kegs, long
-  tables and fireplace, kept by Orla Deepcask). They are vendors from the zone file marked
+  tables and fireplace, kept by Orrin Deepcask). They are vendors from the zone file marked
   `"in": "thalindor_hall"`: the game's gameplay layer runs in the hall, places only those
   people (at their own `y`) and no beasts, and saving in there stores the spot just outside
   the gate (`save_spot`), so logging back in puts you at the mountain's door. Will's textures
@@ -182,8 +182,10 @@ the dwarves' pieces in `assets/world/thalindor/`:
   (`PILLAR_WIDE`, `PILLAR_STRETCH`), cavern rock on the side
   walls, a chiselled ceiling, a Celtic-inlaid floor on the throne platform, iron-plated
   doors, a goldwork throne and the royal blue carpet with its gold borders. Walk back into the doors to go
-  out. The same statue stands either side of the dais. Meshy models drop in by name when they
-  exist: `npcs/durin_v01.glb`, `npcs/thalindor_guard_v01.glb`.
+  out. The same statue stands either side of the dais. King Durin is Will's Ironbeard
+  Highking (`npcs/durin_v01.glb`, `KING_HEIGHT`) and his guards the Ironbeard Mountain King
+  (`npcs/thalindor_guard_v01.glb`, `GUARD_HEIGHT`), both rigged and idling. Throne model:
+  `thalindor_throne_v01.glb`.
 - **A frozen stream** crosses the pass (`land.streams`: the ground cuts an icy bed that
   follows the lie of the land) and the road crosses it on the Fantasy Stone Bridge
   (`land.bridges`). Its steps are too steep to climb, so the hero walks on a hidden walkway
@@ -202,6 +204,18 @@ after the last quest, and there's floor underfoot all the way through the hall.
   `marta_v01.glb`, `willa_v01.glb`, `oswin_v01.glb` (all seven are in, facing +Z with their
   feet at 0). Without a rig they stand in their A-pose and breathe a little; once they're
   rigged in Meshy with an "Idle" clip, that plays instead.
+- The dwarves of Frostpeak Pass and Thalindor, all rigged with Meshy's walk, run and an idle:
+  King Durin (`durin_v01.glb`, the Ironbeard Highking), the royal guards and Thane Haldrek
+  (`thalindor_guard_v01.glb`, the Ironbeard Mountain King; Haldrek borrows it with
+  `"model": "thalindor_guard"` in the zone file), Gatewarden Torvik (`fp_torvik_v01.glb`,
+  the Mountainforge Tinker, who keeps the gate's works), Brunna the quartermaster
+  (`fp_brunna_v01.glb`, the Ironbraid Matriarch), Dorrin the blacksmith (`fp_dorrin_v01.glb`,
+  the Ironbeard Tinkersmith), Hilda the merchant (`fp_hilda_v01.glb`, the Braided Dwarven
+  Artisan) and Orrin the innkeeper (`fp_orrin_v01.glb`, the Alewarden). Their heights are
+  `model_height` in the zone file (dwarves stand 1.3 to 1.45 m). The Highking came without
+  an idle, so he has the Mountain King's, worked onto his skeleton by
+  `tools/borrow_clip.gd` and saved beside him as `durin_v01_idle.res`: any model with no idle
+  of its own picks up `<model>_idle.res` (`Npc.idle_clips`).
 
 Until then they use stand-in bodies. The Grey Wolf is in (`grey-wolf_v01.glb`, with Meshy's
 walk and run). Models are lifted so their feet sit on the ground and can be resized with

@@ -5,8 +5,9 @@ extends Node3D
 ## while one of theirs is under way. They turn to face you when you come close.
 ##
 ## The body is their Meshy model when there is one (assets/characters/npcs/<id>_v01.glb,
-## facing +Z; an "idle" clip plays if it's rigged), otherwise the stand-in body dressed from
-## the "look" in valorian_fields.json.
+## or another person's with "model": "<that id>" in the zone file, facing +Z; an "idle" clip
+## plays if it's rigged, or <model>_idle.res beside it when the rig came without one: see
+## tools/borrow_clip.gd), otherwise the stand-in body dressed from the "look" in the zone file.
 
 const MODEL_PATH := "res://assets/characters/npcs/%s_v%02d.glb"
 const CLASS_SHIRT := {"warrior": "#8d939c", "mage": "#4b4fb0", "ranger": "#7a5a3a"}
@@ -57,8 +58,9 @@ func short_name() -> String:
 
 
 func _build_body() -> void:
+	var model_id: String = def.get("model", id)
 	for v in range(9, 0, -1):
-		var path := MODEL_PATH % [id, v]
+		var path := MODEL_PATH % [model_id, v]
 		if ResourceLoader.exists(path):
 			# the model goes in a pivot with its feet on the ground
 			var model := load(path).instantiate() as Node3D
@@ -78,9 +80,7 @@ func _build_body() -> void:
 			_anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 			_static_model = true
 			if _anim:
-				for n in _anim.get_animation_list():
-					if "idle" in String(n).to_lower():
-						_idles.append(n)
+				_idles = idle_clips(_anim, path)
 				if not _idles.is_empty():
 					_static_model = false
 					if _idles.size() == 1:
@@ -104,6 +104,22 @@ func _build_body() -> void:
 			if w:
 				w.queue_free()
 	add_child(_body)
+
+
+## A rigged model's idle clips; when it has none, the one borrowed for it and saved beside
+## it as <model>_idle.res (tools/borrow_clip.gd) is added to its player first.
+static func idle_clips(anim: AnimationPlayer, model_path: String) -> Array[StringName]:
+	var idles: Array[StringName] = []
+	for n in anim.get_animation_list():
+		if "idle" in String(n).to_lower():
+			idles.append(n)
+	var borrowed := model_path.get_basename() + "_idle.res"
+	if idles.is_empty() and ResourceLoader.exists(borrowed):
+		var lib := anim.get_animation_library("")
+		if lib and not lib.has_animation(&"Idle_borrowed"):
+			lib.add_animation(&"Idle_borrowed", load(borrowed))
+		idles.append(&"Idle_borrowed")
+	return idles
 
 
 ## Plays an idle; with several (Bram has three), a different one each time.

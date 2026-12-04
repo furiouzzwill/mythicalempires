@@ -243,11 +243,20 @@ func _hall() -> void:
 	var gp = scene.gameplay
 	check(gp != null, "hall: the game runs inside the mountain")
 	if gp:
-		for id in ["fp_dorrin", "fp_hilda", "fp_orla"]:
+		for id in ["fp_dorrin", "fp_hilda", "fp_orrin"]:
 			check(gp.npcs.has(id), "hall: %s keeps shop here" % id)
 			if gp.npcs.has(id):
 				check(gp.npcs[id].def.has("vendor"), "hall: %s sells things" % id)
 		check(not gp.npcs.has("fp_haldrek") and not gp.npcs.has("fp_torvik"), "hall: the pass's people stay outside")
+		# Will's rigged dwarves: everyone in the hall has a body that moves
+		for id in ["fp_dorrin", "fp_hilda", "fp_orrin"]:
+			if gp.npcs.has(id) and ResourceLoader.exists("res://assets/characters/npcs/%s_v01.glb" % id):
+				var who = gp.npcs[id]  # (untyped: the test compiles before the game's autoloads)
+				check(who._anim != null and who._anim.is_playing(), "hall: %s stands idling in Will's model" % id)
+				check(absf(who._height - float(who.def.model_height)) < 0.05, "hall: %s is dwarf-sized: %.2f m" % [id, who._height])
+		if ResourceLoader.exists("res://assets/characters/npcs/durin_v01.glb"):
+			var ka := scene.king.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			check(ka != null and ka.is_playing(), "hall: King Durin idles (with the idle borrowed for him)")
 		check(scene.get_tree().get_nodes_in_group("monsters").is_empty(), "hall: no beasts inside")
 		if ResourceLoader.exists("res://assets/world/thalindor/thalindor_forge_v01.glb"):
 			var forges := scene.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Forge"))

@@ -21,9 +21,11 @@ var _line := 0
 func _ready() -> void:
 	add_to_group("interactable")
 	var scene: PackedScene = null
+	var path := ""
 	for v in range(9, 0, -1):
 		if ResourceLoader.exists(MODEL_PATH % [id, v]):
-			scene = load(MODEL_PATH % [id, v])
+			path = MODEL_PATH % [id, v]
+			scene = load(path)
 			break
 	if scene:
 		var body: Node3D = scene.instantiate()
@@ -35,9 +37,7 @@ func _ready() -> void:
 			body.scale = Vector3.ONE * height / top
 		_anim = body.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		if _anim:
-			for clip in _anim.get_animation_list():
-				if String(clip).to_lower().contains("idle"):
-					_idles.append(clip)
+			_idles = Npc.idle_clips(_anim, path)  # his own idles, or one borrowed for him
 			if not _idles.is_empty():
 				_anim.animation_finished.connect(func(_n): _play_idle())
 				_play_idle()

@@ -451,7 +451,7 @@
       "heal": 0.3,
       "over": 8,
       "price": 4,
-      "text": "Orla's dark stout, brewed under the mountain. Restores 30% of your health over 8 seconds."
+      "text": "Orrin's dark stout, brewed under the mountain. Restores 30% of your health over 8 seconds."
     }
   },
   "monsters": {
@@ -556,6 +556,8 @@
   "npcs": {
     "fp_haldrek": {
       "name": "Thane Haldrek Ironbeard",
+      "model_height": 1.45,
+      "model": "thalindor_guard",
       "title": "Warden of the Watch",
       "x": 0,
       "z": 22,
@@ -580,6 +582,7 @@
     },
     "fp_brunna": {
       "name": "Brunna Alehearth",
+      "model_height": 1.36,
       "title": "Quartermaster",
       "x": 8.0,
       "z": 26.0,
@@ -622,6 +625,7 @@
     },
     "fp_torvik": {
       "name": "Gatewarden Torvik",
+      "model_height": 1.42,
       "title": "The Gates of Thalindor",
       "x": 4.5,
       "z": -112,
@@ -646,6 +650,7 @@
     },
     "fp_dorrin": {
       "name": "Dorrin Emberhand",
+      "model_height": 1.42,
       "title": "Blacksmith of the Deep Forges",
       "in": "thalindor_hall",
       "x": 50.4,
@@ -712,6 +717,7 @@
     },
     "fp_hilda": {
       "name": "Hilda Stonepurse",
+      "model_height": 1.32,
       "title": "The Market Halls",
       "in": "thalindor_hall",
       "x": -47.0,
@@ -753,8 +759,9 @@
         ]
       }
     },
-    "fp_orla": {
-      "name": "Orla Deepcask",
+    "fp_orrin": {
+      "name": "Orrin Deepcask",
+      "model_height": 1.4,
       "title": "Innkeeper of the Stone Flagon",
       "in": "thalindor_hall",
       "x": -64.2,
@@ -777,7 +784,7 @@
         "shirt": "#7a3a2a",
         "unarmed": true
       },
-      "greeting": "Sit, drink, warm your beard. Or your braids. I don't judge.",
+      "greeting": "Sit, drink, warm your beard. Mine's been warm since the mountain was a pebble.",
       "vendor": {
         "title": "The Stone Flagon",
         "sells": [

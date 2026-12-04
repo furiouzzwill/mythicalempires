@@ -56,6 +56,9 @@ const FORGE_DEEP := 6.0
 const FORGE_SCALE := 1.35
 ## Will's Dwarven Long Wall along the chasm edges: 1 m tall at this scale.
 const PARAPET_SCALE := 1.65
+## How tall King Durin and his guards stand (Will's models, the crown and helms included).
+const KING_HEIGHT := 1.5
+const GUARD_HEIGHT := 1.45
 ## The two halls off the side walkway: SIDE_DEEP metres back through each side wall, SIDE_WIDE
 ## along it, SIDE_TALL to their ceilings; the doorway into each is DOOR_W by DOOR_H.
 const SIDE_DEEP := 30.0
@@ -94,7 +97,7 @@ func _ready() -> void:
 	king.name = "KingDurin"
 	king.id = "durin"
 	king.title = "King Durin Stoneheart"
-	king.height = 1.4
+	king.height = KING_HEIGHT
 	king.race = GameData.races.get("thalindor", {})
 	king.lines = [
 		"So you are the one who cleared the pass, %s. Thalindor does not forget a debt.",
@@ -720,7 +723,7 @@ func _ore(at: Vector3, r: float, n: int) -> void:
 
 ## The Market Halls (west): stalls down both sides with a merchant among them, and the Stone
 ## Flagon at the far end: a bar, kegs and long tables by a fire, kept by its innkeeper.
-## (fp_hilda and fp_orla in the zone file.)
+## (fp_hilda and fp_orrin in the zone file.)
 func _build_market() -> void:
 	var x0 := _side_hall(-1)
 	var z := WALKWAY_Z
@@ -741,8 +744,8 @@ func _build_market() -> void:
 	for p in [[13.5, 4.0], [14.2, 4.0]]:
 		_kit("tavern_chair", Vector3(-(back - p[0]), 0, z + p[1] + 1.6), PI, 1.0)
 	# the Stone Flagon
-	_kit("bar_counter", Vector3(-(back - 4.0), 0, z - 6.5), PI / 2.0, 1.0)
-	_kit("bar_shelf", Vector3(-(back - 0.6), 0, z - 6.5), PI / 2.0, 1.0)
+	_kit("bar_counter", Vector3(-(back - 4.0), 0, z - 6.5), PI / 2.0, 0.78)  # at a dwarf's height
+	_kit("bar_shelf", Vector3(-(back - 0.6), 0, z - 6.5), PI / 2.0, 0.9)
 	_kit("keg_rack", Vector3(-(back - 1.0), 0, z - 1.0), PI / 2.0, 1.0)
 	for zv in [4.5, 9.5]:
 		_kit("long_table", Vector3(-(back - 9.0), 0, z + zv), 0.0, 1.2)
@@ -1149,7 +1152,14 @@ func _guard() -> Node3D:
 	if ResourceLoader.exists(path):
 		var g: Node3D = load(path).instantiate()
 		var size := KitBuilding.model_aabb(g).size.y
-		g.scale = Vector3.ONE * 1.35 / maxf(0.1, size)
+		g.scale = Vector3.ONE * GUARD_HEIGHT / maxf(0.1, size)
+		var anim := g.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if anim:  # standing guard, out of step with the other one
+			var idles := Npc.idle_clips(anim, path)
+			if not idles.is_empty():
+				anim.get_animation(idles[0]).loop_mode = Animation.LOOP_LINEAR
+				anim.play(idles[0])
+				anim.seek(randf() * anim.current_animation_length, true)
 		return g
 	return PlaceholderHumanoid.build(GameData.races.get("thalindor", {}), "warrior")
 
@@ -1336,6 +1346,11 @@ func _apply_test_args() -> void:
 		"forges_tools": [Vector3(HALL + 9.0, 1.2, WALKWAY_Z - 9.5), 0.0, -0.12, 5.0],
 		"forges_back": [Vector3(HALL + 2.0 + SIDE_DEEP - 7.0, 1.4, WALKWAY_Z - 3.9), PI * 1.5, -0.08, 4.0],
 		"forges_stores": [Vector3(HALL + 20.0, 1.2, WALKWAY_Z + 8.5), PI, -0.12, 4.5],
+		"tavern": [Vector3(-(HALL + 2.0 + SIDE_DEEP - 6.0), 1.0, WALKWAY_Z - 6.3), PI * 0.5, -0.05, 3.2],
+		"smith": [Vector3(HALL + 2.0 + 14.0 - 2.0, 1.0, WALKWAY_Z - 1.0), PI * 1.5, -0.1, 4.0],
+		"king": [Vector3(0, 5.0, -104.6), 0.0, 0.06, 3.4],
+		"guards": [Vector3(0, 0.0, -90.0), 0.0, 0.1, 6.0],
+		"hilda": [Vector3(-47.0, 0.8, -31.5), 0.0, 0.0, 3.0],
 		"forges_left": [Vector3(HALL + 19.0, 1.0, WALKWAY_Z - 4.0), 0.0, -0.2, 7.0],
 		"forges_right": [Vector3(HALL + 19.0, 1.0, WALKWAY_Z + 4.0), PI, -0.2, 7.0],
 		"market": [Vector3(-(HALL + 17.0), 0, WALKWAY_Z), PI * 0.5, -0.12, 11.0],

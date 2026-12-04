@@ -5,7 +5,8 @@ extends SceneTree
 ## With no clip list every clip is drawn; "-" draws the rest pose. Clip names are the
 ## AnimationPlayer's. weapon=<class>|<item name> anywhere puts that weapon in the hand
 ## (weapon=ranger|Worn Bow), or on the back with |back on the end. from/to (seconds)
-## draw only that stretch of each clip.
+## draw only that stretch of each clip. with=res://clip.res adds a clip saved on its own
+## (one made by tools/borrow_clip.gd), drawn by its file name.
 
 const CELL := 220
 
@@ -13,12 +14,18 @@ const CELL := 220
 func _initialize() -> void:
 	var args := Array(OS.get_cmdline_user_args())
 	var weapon := ""
+	var extra := ""
 	for a in args.duplicate():
 		if String(a).begins_with("weapon="):
 			weapon = String(a).substr(7)
 			args.erase(a)
+		elif String(a).begins_with("with="):
+			extra = String(a).substr(5)
+			args.erase(a)
 	var model: Node3D = load(args[0]).instantiate()
 	var anim := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if extra != "":
+		anim.get_animation_library("").add_animation(StringName(extra.get_file().get_basename()), load(extra))
 	var clips: Array = Array(anim.get_animation_list())
 	if args.size() > 2 and args[2] != "":
 		clips = args[2].split(",")
