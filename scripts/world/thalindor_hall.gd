@@ -9,7 +9,14 @@ extends Node3D
 ## thalindor_throne_v01.glb, assets/characters/npcs/durin_v01.glb (the king) and
 ## thalindor_guard_v01.glb (his guards). The braziers and banners are already Meshy's.
 ##
-## Test hooks, after "--": --view=entrance|arch|hall|throne|chasm, --hideplayer, --shot=<png>
+## The side walkway leads through the walls into the Deep Forges (east: the blacksmith) and
+## the Market Halls (west: a merchant and the Stone Flagon's innkeeper). The game's own
+## gameplay layer runs here for the shopkeepers: the people of the zone file marked
+## "in": "thalindor_hall" stand here (and only here); there are no monsters. Saving in here
+## keeps you just outside the gate, so you log back in at the mountain's door.
+##
+## Test hooks, after "--": --view=entrance|arch|hall|throne|chasm|forges|market, --hideplayer,
+## --nogameplay, --shot=<png>
 
 const PASS := "res://scenes/zones/frostpeak_pass.tscn"
 ## Where you come out: in front of the gate, facing back down the pass.
@@ -34,10 +41,20 @@ const ARCH_SCALE := 1.1
 const PILLAR_WIDE := 1.6
 const PILLAR_STRETCH := 2.0
 const LANDING := 10.5
+## The two halls off the side walkway: SIDE_DEEP metres back through each side wall, SIDE_WIDE
+## along it, SIDE_TALL to their ceilings; the doorway into each is DOOR_W by DOOR_H.
+const SIDE_DEEP := 30.0
+const SIDE_WIDE := 28.0
+const SIDE_TALL := 11.0
+const DOOR_W := 6.0
+const DOOR_H := 9.0
 
 var player: Player
 var hud: WorldHud
 var interactor: Interactor
+var gameplay: Gameplay
+var terrain = null  # no ground here: the gameplay layer stands people at their own heights
+var place_tag := "thalindor_hall"
 var king: ThroneKing
 var spawn := Vector3(0, 0, 37)
 var _mats := {}
@@ -48,6 +65,8 @@ func _ready() -> void:
 	_build_tunnel()
 	_build_hall()
 	_build_throne()
+	_build_forges()
+	_build_market()
 	_build_lights()
 	_spawn_player()
 	hud = WorldHud.new()
@@ -74,6 +93,10 @@ func _ready() -> void:
 		add_child(g)
 	interactor = Interactor.new(player, hud)
 	add_child(interactor)
+	if _arg("nogameplay") == "":
+		gameplay = Gameplay.new()
+		add_child(gameplay)
+		gameplay.attach(self)
 	KitBuilding.trigger(self, Vector3(0, 2.5, DOORS - 1.2), Vector3(9, 5, 1.6), _on_exit)
 	KitBuilding.trigger(self, Vector3(0, DEEP + 12.0, (FRONT + BACK) * 0.5), Vector3(HALL * 2, 4, FRONT - BACK), _on_fall)
 	_apply_test_args()
@@ -167,8 +190,13 @@ func _build_hall() -> void:
 			_box(Vector3(2.4, -3.0 - DEEP, 2.4), Vector3(side * (WALK - 1.0), (DEEP - 3.0) * 0.5, z), dark)
 			z -= BAY
 	# the walls, ceiling and the glow far below
-	for side in [-1, 1]:
-		_box(Vector3(2.0, height, FRONT - BACK), Vector3(side * (HALL + 1.0), (TOP + DEEP) * 0.5, (FRONT + BACK) * 0.5), rock)
+	for side in [-1, 1]:  # each with a doorway onto the side walkway
+		var a := WALKWAY_Z + DOOR_W * 0.5
+		var b := WALKWAY_Z - DOOR_W * 0.5
+		_box(Vector3(2.0, height, FRONT - a), Vector3(side * (HALL + 1.0), (TOP + DEEP) * 0.5, (FRONT + a) * 0.5), rock, true)
+		_box(Vector3(2.0, height, b - BACK), Vector3(side * (HALL + 1.0), (TOP + DEEP) * 0.5, (b + BACK) * 0.5), rock, true)
+		_box(Vector3(2.0, TOP - DOOR_H, DOOR_W), Vector3(side * (HALL + 1.0), (TOP + DOOR_H) * 0.5, WALKWAY_Z), rock)
+		_box(Vector3(2.0, -DEEP, DOOR_W), Vector3(side * (HALL + 1.0), DEEP * 0.5, WALKWAY_Z), rock)
 	_box(Vector3(HALL * 2.0 + 4.0, 2.0, FRONT - BACK + 4.0), Vector3(0, TOP + 1.0, (FRONT + BACK) * 0.5), _mat("t:ceiling/10"))
 	var glow := StandardMaterial3D.new()
 	glow.albedo_color = Color(0.2, 0.06, 0.02)
@@ -214,9 +242,10 @@ func _build_hall() -> void:
 	for side in [-1, 1]:
 		var z := FRONT - BAY * 0.5 + 4.0
 		while z > BACK + 6.0:
-			_box(Vector3(3.0, height, 3.0), Vector3(side * (HALL - 1.4), (TOP + DEEP) * 0.5, z + BAY * 0.5), dark)
-			_box(Vector3(3.1, 0.6, 3.1), Vector3(side * (HALL - 1.4), 2.0, z + BAY * 0.5), _gold())
-			_box(Vector3(3.1, 0.6, 3.1), Vector3(side * (HALL - 1.4), 26.0, z + BAY * 0.5), _gold())
+			if absf(z + BAY * 0.5 - WALKWAY_Z) > DOOR_W * 0.5 + 2.0:
+				_box(Vector3(3.0, height, 3.0), Vector3(side * (HALL - 1.4), (TOP + DEEP) * 0.5, z + BAY * 0.5), dark)
+				_box(Vector3(3.1, 0.6, 3.1), Vector3(side * (HALL - 1.4), 2.0, z + BAY * 0.5), _gold())
+				_box(Vector3(3.1, 0.6, 3.1), Vector3(side * (HALL - 1.4), 26.0, z + BAY * 0.5), _gold())
 			if absf(z - WALKWAY_Z) > 8.0:
 				_stepped_frame(Vector3(side * (HALL - 0.3), 2.0, z), 7.0, 18.0, -side * PI / 2.0)
 			z -= BAY
@@ -232,11 +261,10 @@ func _build_hall() -> void:
 	for side in [-1, 1]:
 		var x0 := WALK
 		var x1 := HALL - 3.0
-		_box(Vector3(x1 - x0, 2.0, 6.0), Vector3(side * (x0 + x1) * 0.5, -1.0, WALKWAY_Z), floor_, true)
+		_box(Vector3(HALL + 2.0 - x0, 2.0, 6.0), Vector3(side * (x0 + HALL + 2.0) * 0.5, -1.0, WALKWAY_Z), floor_, true)
 		for zs in [-1, 1]:
 			_parapet(Vector3(side * x0, 0, WALKWAY_Z + zs * 3.3), Vector3(side * x1, 0, WALKWAY_Z + zs * 3.3))
-		_box(Vector3(1.0, 9.0, 6.0), Vector3(side * (HALL - 2.6), 4.5, WALKWAY_Z), _mat("t:iron_plate/3"), true)
-		_stepped_frame(Vector3(side * (HALL - 3.2), 0, WALKWAY_Z), 6.0, 9.0, -side * PI / 2.0)
+		_stepped_frame(Vector3(side * (HALL - 0.3), 0, WALKWAY_Z), DOOR_W, DOOR_H, -side * PI / 2.0)
 		var sign_ := Label3D.new()
 		sign_.text = "The Deep Forges" if side > 0 else "The Market Halls"
 		sign_.font = UIKit.display(700)
@@ -244,7 +272,7 @@ func _build_hall() -> void:
 		sign_.pixel_size = 0.012
 		sign_.modulate = UIKit.GOLD_LIGHT
 		sign_.outline_size = 8
-		sign_.position = Vector3(side * (HALL - 3.3), 11.2, WALKWAY_Z)
+		sign_.position = Vector3(side * (HALL - 0.8), DOOR_H + 2.2, WALKWAY_Z)
 		sign_.rotation.y = -side * PI / 2.0
 		add_child(sign_)
 	# braziers down the causeway, and the dwarves' banners on the inner pillars
@@ -284,6 +312,170 @@ func _build_arch() -> void:
 		cs.shape = (mi as MeshInstance3D).mesh.create_trimesh_shape()
 		body.add_child(cs)
 		mi.add_child(body)
+
+
+## A hall cut back into the rock through the side wall: floor, walls, a ceiling and warm
+## light. side is 1 for east (the forges), -1 for west (the market). Returns where its
+## floor starts (the doorway's far side), x measured outward.
+func _side_hall(side: int) -> float:
+	var x0 := HALL + 2.0
+	var mid := x0 + SIDE_DEEP * 0.5
+	var z := WALKWAY_Z
+	_box(Vector3(SIDE_DEEP, 2.0, SIDE_WIDE), Vector3(side * mid, -1.0, z), _mat("t:ashlar/4"), true)
+	_box(Vector3(SIDE_DEEP + 2.0, 2.0, SIDE_WIDE + 2.0), Vector3(side * mid, SIDE_TALL + 1.0, z), _mat("t:ceiling/10"))
+	for zs in [-1, 1]:
+		_box(Vector3(SIDE_DEEP, SIDE_TALL, 2.0), Vector3(side * mid, SIDE_TALL * 0.5, z + zs * (SIDE_WIDE * 0.5 + 1.0)), _mat("t:cavern_rock/10"), true)
+		# the side wall's inside face round the doorway
+		_box(Vector3(0.4, SIDE_TALL, (SIDE_WIDE - DOOR_W) * 0.5), Vector3(side * (x0 + 0.2), SIDE_TALL * 0.5, z + zs * (DOOR_W + SIDE_WIDE) * 0.25), _mat("t:brick/3"), true)
+	_box(Vector3(0.4, SIDE_TALL - DOOR_H, DOOR_W), Vector3(side * (x0 + 0.2), (SIDE_TALL + DOOR_H) * 0.5, z), _mat("t:brick/3"))
+	_box(Vector3(2.0, SIDE_TALL, SIDE_WIDE), Vector3(side * (x0 + SIDE_DEEP + 1.0), SIDE_TALL * 0.5, z), _mat("t:cavern_rock/10"), true)
+	# pilasters down both long walls, gold-banded
+	for u in [6.0, 14.0, 22.0]:
+		for zs in [-1, 1]:
+			_box(Vector3(2.0, SIDE_TALL, 1.2), Vector3(side * (x0 + u), SIDE_TALL * 0.5, z + zs * (SIDE_WIDE * 0.5 - 0.6)), _mat("t:brick/3"))
+			_box(Vector3(2.1, 0.4, 1.3), Vector3(side * (x0 + u), SIDE_TALL - 2.0, z + zs * (SIDE_WIDE * 0.5 - 0.6)), _gold())
+	for u in [8.0, 22.0]:
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.72, 0.42)
+		l.light_energy = 1.6
+		l.omni_range = 18.0
+		l.position = Vector3(side * (x0 + u), SIDE_TALL - 3.0, z)
+		add_child(l)
+	for u in [10.0, 18.0]:
+		for zs in [-1, 1]:
+			_banner(Vector3(side * (x0 + u), 4.6, z + zs * (SIDE_WIDE * 0.5 - 0.3)), 0.0 if zs < 0 else PI, 1.6)
+	_brazier(Vector3(side * (x0 + 2.0), 0, z - 4.0))
+	_brazier(Vector3(side * (x0 + 2.0), 0, z + 4.0))
+	return x0
+
+
+## The Deep Forges (east): forges glowing along the back wall over a molten channel, anvils,
+## bellows and quenching troughs before them, weapon racks down the walls. Dorrin Emberhand,
+## the blacksmith, works the middle anvil (he's in the zone file: fp_dorrin).
+func _build_forges() -> void:
+	var x0 := _side_hall(1)
+	var z := WALKWAY_Z
+	var back := x0 + SIDE_DEEP
+	# the molten channel along the back, and the forges' glow
+	var molten := StandardMaterial3D.new()
+	molten.albedo_color = Color(0.3, 0.08, 0.02)
+	molten.emission_enabled = true
+	molten.emission = Color(1.0, 0.42, 0.1)
+	molten.emission_energy_multiplier = 2.6
+	_box(Vector3(1.6, 0.06, SIDE_WIDE - 4.0), Vector3(back - 6.0, 0.03, z), molten)
+	for zv in [-7.0, 0.0, 7.0]:
+		_kit("forge", Vector3(back - 1.6, 0, z + zv), -PI / 2.0, 1.5)
+		_kit("forge_hood", Vector3(back - 1.6, 1.7, z + zv), -PI / 2.0, 1.5, false)
+		_box(Vector3(2.6, SIDE_TALL - 3.4, 2.4), Vector3(back - 1.4, 3.4 + (SIDE_TALL - 3.4) * 0.5, z + zv), _mat("t:brick/3"))
+		var fire := OmniLight3D.new()
+		fire.light_color = Color(1.0, 0.5, 0.18)
+		fire.light_energy = 2.8
+		fire.omni_range = 10.0
+		fire.position = Vector3(back - 2.6, 1.6, z + zv)
+		add_child(fire)
+	for zv in [-4.0, 4.0]:
+		_kit("anvil", Vector3(back - 9.0, 0, z + zv), PI / 2.0, 1.3)
+	for zv in [-10.5, 10.5]:
+		_kit("bellows", Vector3(back - 3.2, 0, z + zv), -PI / 2.0, 1.2)
+		_kit("quench_trough", Vector3(back - 9.0, 0, z + zv * 0.8), PI / 2.0, 1.4)
+	for u in [9.0, 17.0]:
+		for zs in [-1, 1]:
+			_kit("weapon_rack", Vector3(x0 + u, 0, z + zs * (SIDE_WIDE * 0.5 - 0.9)), 0.0 if zs < 0 else PI, 1.0)
+	_kit("workbench", Vector3(x0 + 4.0, 0, z - SIDE_WIDE * 0.5 + 1.4), 0.0, 1.0)
+	for p in [[x0 + 25.5, -12.5], [x0 + 26.5, -11.4], [x0 + 3.0, 12.5], [x0 + 25.0, 12.6]]:
+		_kit("barrel", Vector3(p[0], 0, z + p[1]), 0.0, 1.0)
+	_kit("crate", Vector3(x0 + 5.0, 0, z + 12.3), 0.3, 1.0)
+	_kit("cart", Vector3(x0 + 6.0, 0, z + 9.0), PI * 0.35, 1.0)
+	_kit("crate", Vector3(x0 + 4.6, 0, z + 10.8), 0.1, 1.0)
+	# finished bars stacked by each anvil, gold and iron
+	var iron := _mat("#6d6a66")
+	for zv in [-4.0, 4.0]:
+		for k in 4:
+			var bar_mat: Material = _gold() if (k + int(zv)) % 3 == 0 else iron
+			_box(Vector3(0.7, 0.14, 0.22), Vector3(back - 10.8, 0.07 + (k / 2) * 0.14, z + zv + 1.3 + (k % 2) * 0.26), bar_mat)
+	# the master anvil on its stone step in the middle of the floor
+	_box(Vector3(4.0, 0.4, 4.0), Vector3(x0 + 13.0, 0.2, z), _mat("t:ashlar/2"), true)
+	_box(Vector3(4.1, 0.08, 4.1), Vector3(x0 + 13.0, 0.3, z), _gold())
+	_kit("anvil", Vector3(x0 + 13.0, 0.4, z), 0.0, 1.6)
+	var hot := OmniLight3D.new()
+	hot.light_color = Color(1.0, 0.55, 0.2)
+	hot.light_energy = 1.4
+	hot.omni_range = 7.0
+	hot.position = Vector3(x0 + 13.0, 2.2, z)
+	add_child(hot)
+
+
+## The Market Halls (west): stalls down both sides with a merchant among them, and the Stone
+## Flagon at the far end: a bar, kegs and long tables by a fire, kept by its innkeeper.
+## (fp_hilda and fp_orla in the zone file.)
+func _build_market() -> void:
+	var x0 := _side_hall(-1)
+	var z := WALKWAY_Z
+	var back := x0 + SIDE_DEEP
+	for u in [7.0, 15.0]:
+		for zs in [-1, 1]:
+			_kit("market_stall", Vector3(-(x0 + u), 0, z + zs * 9.5), 0.0 if zs < 0 else PI, 1.0)
+	for p in [[11.0, -12.2], [11.8, -11.2], [19.0, 12.0], [3.0, -12.4]]:
+		_kit("barrel", Vector3(-(x0 + p[0]), 0, z + p[1]), 0.0, 1.0)
+	_kit("sacks", Vector3(-(x0 + 11.0), 0, z + 12.0), 0.5, 1.0)
+	_kit("crate", Vector3(-(x0 + 19.5), 0, z - 12.2), 0.2, 1.0)
+	_carpet(Vector3(-(x0 + 12.0), 0, z), 4.0, 22.0, PI / 2.0)
+	for u in [7.0, 15.0]:
+		_kit("chandelier", Vector3(-(x0 + u), SIDE_TALL - 4.5, z), 0.0, 1.3, false)
+	_kit("cart", Vector3(-(x0 + 3.5), 0, z + 9.5), PI * 0.6, 1.0)
+	for p in [[22.0, -11.0, 0.3], [22.8, -9.6, 1.1]]:
+		_kit("crate", Vector3(-(x0 + p[0]), 0, z + p[1]), p[2], 1.0)
+	for p in [[13.5, 4.0], [14.2, 4.0]]:
+		_kit("tavern_chair", Vector3(-(back - p[0]), 0, z + p[1] + 1.6), PI, 1.0)
+	# the Stone Flagon
+	_kit("bar_counter", Vector3(-(back - 4.0), 0, z - 6.5), PI / 2.0, 1.0)
+	_kit("bar_shelf", Vector3(-(back - 0.6), 0, z - 6.5), PI / 2.0, 1.0)
+	_kit("keg_rack", Vector3(-(back - 1.0), 0, z - 1.0), PI / 2.0, 1.0)
+	for zv in [4.5, 9.5]:
+		_kit("long_table", Vector3(-(back - 9.0), 0, z + zv), 0.0, 1.2)
+		_kit("food_platter", Vector3(-(back - 9.0), 0.96, z + zv), 0.0, 1.0, false)
+		for zs in [-1, 1]:
+			_kit("tavern_bench", Vector3(-(back - 9.0), 0, z + zv + zs * 1.0), 0.0, 1.2)
+		_kit("chandelier", Vector3(-(back - 9.0), SIDE_TALL - 4.0, z + zv), 0.0, 1.2, false)
+	_kit("fireplace", Vector3(-(back - 16.0), 0, z + SIDE_WIDE * 0.5 - 0.6), PI, 1.3)
+	for at in [Vector3(-(back - 16.0), 1.2, z + SIDE_WIDE * 0.5 - 2.0), Vector3(-(back - 3.0), 3.0, z - 6.5)]:
+		var warm := OmniLight3D.new()
+		warm.light_color = Color(1.0, 0.6, 0.3)
+		warm.light_energy = 1.8
+		warm.omni_range = 9.0
+		warm.position = at
+		add_child(warm)
+	var sign_ := Label3D.new()
+	sign_.text = "The Stone Flagon"
+	sign_.font = UIKit.display(700)
+	sign_.font_size = 56
+	sign_.pixel_size = 0.01
+	sign_.modulate = UIKit.GOLD_LIGHT
+	sign_.outline_size = 8
+	sign_.position = Vector3(-(back - 0.2), 5.6, z - 6.5)
+	sign_.rotation.y = PI / 2.0
+	add_child(sign_)
+
+
+## A piece of Valoria's interior set (forge, anvil, stall, bar...) at pos, turned yaw, scaled.
+func _kit(asset: String, pos: Vector3, yaw: float, k: float, collide := true) -> Node3D:
+	var inst: Node3D = KitBuilding.scene(asset).instantiate()
+	inst.position = pos
+	inst.rotation.y = yaw
+	inst.scale = Vector3.ONE * k
+	add_child(inst)
+	MaterialLibrary.apply_to_scene(inst)
+	if collide:
+		var box := KitBuilding.model_aabb(inst)
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = box.size * 0.9
+		cs.shape = shape
+		cs.position = box.get_center()
+		body.add_child(cs)
+		inst.add_child(body)
+	return inst
 
 
 ## The throne platform at the end: steps up to the dais, the throne, a statue each side.
@@ -623,7 +815,7 @@ func _thal(spec: String) -> StandardMaterial3D:
 
 ## The royal carpet: a runner width wide and length long centred on at (on the floor), its
 ## gold borders down its sides and the pattern repeating along it.
-func _carpet(at: Vector3, width: float, length: float) -> void:
+func _carpet(at: Vector3, width: float, length: float, turn := 0.0) -> void:
 	if not _mats.has("carpet"):
 		var m := StandardMaterial3D.new()
 		var tex: Texture2D = load(THAL_TEX % ["carpet", "albedo"])
@@ -642,6 +834,7 @@ func _carpet(at: Vector3, width: float, length: float) -> void:
 	mi.mesh = pm
 	mi.material_override = mat
 	mi.position = at + Vector3(0, 0.025, 0)
+	mi.rotation.y = turn
 	add_child(mi)
 
 
@@ -682,6 +875,15 @@ func _spawn_player() -> void:
 	GameState.spawn = {}
 
 
+## Logging out in here, you come back just outside the gate.
+func save_spot() -> Dictionary:
+	return OUTSIDE.duplicate()
+
+
+func is_safe_spot(_p: Vector3) -> bool:
+	return true
+
+
 func _arg(key: String) -> String:
 	for a in OS.get_cmdline_user_args():
 		if a == "--%s" % key:
@@ -699,6 +901,8 @@ func _apply_test_args() -> void:
 		"hall": [Vector3(0, 0, 14), 0.0, 0.3, 3.0],
 		"throne": [Vector3(0, 0, -80), 0.0, 0.12, 6.0],
 		"chasm": [Vector3(20, 0, -30.2), PI, -0.6, 7.0],
+		"forges": [Vector3(HALL + 17.0, 0, WALKWAY_Z), PI * 0.5 + PI, -0.12, 11.0],
+		"market": [Vector3(-(HALL + 17.0), 0, WALKWAY_Z), PI * 0.5, -0.12, 11.0],
 	}
 	if spots.has(view):
 		var s: Array = spots[view]
@@ -713,6 +917,8 @@ func _apply_test_args() -> void:
 				n.visible = false
 	if _arg("nohud") != "" and hud:
 		hud.visible = false
+		if gameplay:
+			gameplay.hud.visible = false
 	var shot := _arg("shot")
 	if shot != "":
 		await get_tree().create_timer(2.5).timeout

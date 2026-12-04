@@ -122,11 +122,17 @@ A zone swaps its stand-in huts and gate for Meshy models by listing them as a `k
 (`StartZone._build_kit_outpost` and `_build_kit_gate`). Frostpeak Pass is the first, with
 the dwarves' pieces in `assets/world/thalindor/`:
 
-- **Stonegate Watch** is a fort: the Mountainwatch Keep at the back facing the fire (the hero
-  starts at the foot of its steps), a ring of Mountainhold Bastion wall sections with a gap
-  wherever a road leaves, an Azure Peaks banner on the tower beside each gap and Dwarven
-  Stone Braziers burning inside each gap and at the keep's door. `kit.props` adds Valoria's
-  crates, barrels, cart, anvil and the quartermaster's stall, placed from the fire.
+- **Stonegate Watch** is an open war camp where a new dwarf starts: the Mountainwatch Keep
+  stands at the back as its watchtower (the hero starts at the foot of its steps), with
+  canvas tents in the race's colour (`kit.tents`: x, z, scale, each facing the fire),
+  banner poles flying the Azure Peaks either side of the road (`kit.banner_poles`) and
+  Dwarven Stone Braziers burning (`kit.braziers`). `kit.props` adds Valoria's crates,
+  barrels, carts, sacks and the quartermaster's stall, placed from the fire. The camp, and
+  the pass around it, is where the dwarves' quests happen.
+- **The pass's border** is walled with Mountainhold Bastion sections (`land.border`: the
+  model, its scale and `runs` of [x1, z1, x2, z2], each run's inner side on its left) running
+  east, west and south into the cliff, instead of a ring round the camp. The ground is
+  levelled under them (`terrain.level_lines`).
 - **The Gates of Thalindor** are carved into a cliff that closes off the end of the pass
   (`gate.kit.cliff`): Will's Dwarven Mountain Gate (`gate_model`, its gold-banded doors part
   of the stone) set flat against a smooth carved face, or without it a tall doorway in a
@@ -142,8 +148,17 @@ the dwarves' pieces in `assets/world/thalindor/`:
   the forges far below, between rows of giant square pillars that rise out of the deep into
   the dark, with shafts of light falling from above. Steps lead up to the throne, a guardian
   statue each side and the Thalindor crest in gold on the wall behind. King Durin Stoneheart
-  (`ThroneKing`, press F) and two royal guards stand there; a side walkway leads to the shut
-  doors of the Deep Forges and the Market Halls, for later. Will's textures
+  (`ThroneKing`, press F) and two royal guards stand there. The hall is the dwarves' home
+  once the gates open, and a side walkway leads through doorways in the walls into two
+  halls cut back into the rock: **the Deep Forges** (east: forges glowing along the back
+  wall over a molten channel, anvils with bars stacked by them, the master anvil on its
+  step, bellows, quenching troughs and weapon racks) where Dorrin Emberhand the blacksmith
+  sells weapons and armour, and **the Market Halls** (west: stalls down a carpeted lane, a
+  merchant, Hilda Stonepurse, and at the far end the Stone Flagon, with its bar, kegs, long
+  tables and fireplace, kept by Orla Deepcask). They are vendors from the zone file marked
+  `"in": "thalindor_hall"`: the game's gameplay layer runs in the hall, places only those
+  people (at their own `y`) and no beasts, and saving in there stores the spot just outside
+  the gate (`save_spot`), so logging back in puts you at the mountain's door. Will's textures
   (`assets/textures/thalindor/`) dress it: ashlar floors, brick walls, cavern rock on the
   entrance and back walls, Will's Dwarven Pillar standing
   twice its own height from the causeway on brick shafts into the deep and up into the dark

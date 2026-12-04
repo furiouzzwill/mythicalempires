@@ -15,6 +15,8 @@ var edge := 45.0           # how tall the mountains round the edge are
 var flats: Array = []      # [x, z, r]: kept level (the outpost, camps)
 var paths: Array = []      # each a PackedVector2Array: dirt tracks, kept fairly level
 var path_width := 3.2
+## Lines the ground keeps fairly level along without a path (where a border wall runs).
+var level_lines: Array = []
 ## Frozen streams cut across the land: {a, b (Vector2 ends), width (the flat icy bed),
 ## bank (how far the sides slope up) and depth (below the ground along its middle)}.
 var streams: Array = []
@@ -71,6 +73,16 @@ func path_distance(x: float, z: float) -> float:
 	return best
 
 
+func _line_distance(x: float, z: float) -> float:
+	var best := INF
+	var q := Vector2(x, z)
+	for line in level_lines:
+		var pts: PackedVector2Array = line
+		for i in pts.size() - 1:
+			best = minf(best, q.distance_to(Geometry2D.get_closest_point_to_segment(q, pts[i], pts[i + 1])))
+	return best
+
+
 ## How far inside the nearest flat spot a point is (1 = in the middle, 0 = outside it).
 func flatness(x: float, z: float) -> float:
 	var f := 0.0
@@ -105,6 +117,8 @@ func stream_distance(x: float, z: float) -> float:
 func _land(x: float, z: float, rough := true) -> float:
 	var keep := 1.0 - flatness(x, z)
 	var on_path := 1.0 - smoothstep(path_width, path_width + 10.0, path_distance(x, z))
+	if not level_lines.is_empty():
+		on_path = maxf(on_path, 1.0 - smoothstep(6.0, 16.0, _line_distance(x, z)))
 	var h := _rolling.get_noise_2d(x, z) * hills + (_detail.get_noise_2d(x, z) * 0.5 if rough else 0.0)
 	if crags > 0.0 and rough:
 		h += maxf(0.0, _ridge.get_noise_2d(x, z) + 0.15) * crags * (1.0 - on_path)

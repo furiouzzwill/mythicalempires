@@ -87,7 +87,7 @@ func _zone(race_id: String) -> void:
 	check(Vector2(p.x, p.z).distance_to(Vector2(float(sp.x), float(sp.z))) < 2.0, "%s: the hero starts at %s: %s" % [race_id, sp.zone, p])
 	check(absf(p.y - scene.terrain.height(p.x, p.z)) < 1.5, "%s: standing on the ground: %.2f vs %.2f" % [race_id, p.y, scene.terrain.height(p.x, p.z)])
 	check(scene.is_safe_spot(p), "%s: the outpost is safe ground" % race_id)
-	check(gp.npcs.size() == 3, "%s: three people: %s" % [race_id, gp.npcs.keys()])
+	check(gp.npcs.size() == 3, "%s: three people out here: %s" % [race_id, gp.npcs.keys()])
 	var camps: Array = z.camps
 	var want: int = int(camps[0].n) + int(camps[1].n)
 	check(get_nodes_in_group("monsters").size() == want, "%s: two camps of %d beasts (the elite waits): %d" % [race_id, want, get_nodes_in_group("monsters").size()])
@@ -139,6 +139,12 @@ func _kit_checks(race_id: String, scene: Node3D, z: Dictionary) -> void:
 	var walls := outpost.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Wall"))
 	if kit.has("wall"):
 		check(walls.size() >= 6, "%s: a ring of wall sections: %d" % [race_id, walls.size()])
+	if kit.has("tents"):
+		var tents := outpost.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Tent"))
+		check(tents.size() == kit.tents.size(), "%s: the camp's tents are pitched: %d" % [race_id, tents.size()])
+	if z.land.has("border"):
+		var border := scene.get_node_or_null("Border")
+		check(border != null and border.get_child_count() >= 6, "%s: walls run along the pass's border: %d" % [race_id, 0 if border == null else border.get_child_count()])
 	await physics_frame
 	await physics_frame
 	var space := scene.get_world_3d().direct_space_state
@@ -187,6 +193,9 @@ func _under(n: Node, name_start: String) -> bool:
 
 ## Thalindor's hall inside the mountain: the king, the way out, and floor under your feet
 ## all the way from the tunnel up the dais to the throne.
+const WALKWAY_Z := -28.0
+
+
 func _hall() -> void:
 	gs.character = {"name": "Zthall", "side": "good", "race": "thalindor", "sex": "male", "class": "warrior", "level": 1, "city": "Thalindor"}
 	var scene: Node3D = load("res://scenes/thalindor_hall.tscn").instantiate()
@@ -209,6 +218,29 @@ func _hall() -> void:
 	check(not space.intersect_ray(q2).is_empty(), "hall: a low wall keeps you out of the chasm")
 	var exits := scene.get_children().filter(func(n: Node) -> bool: return n is Area3D)
 	check(exits.size() >= 2, "hall: a way out and a catch for falls: %d" % exits.size())
+	# the dwarves' home: its shopkeepers stand here, the pass's people and beasts don't
+	var gp = scene.gameplay
+	check(gp != null, "hall: the game runs inside the mountain")
+	if gp:
+		for id in ["fp_dorrin", "fp_hilda", "fp_orla"]:
+			check(gp.npcs.has(id), "hall: %s keeps shop here" % id)
+			if gp.npcs.has(id):
+				check(gp.npcs[id].def.has("vendor"), "hall: %s sells things" % id)
+		check(not gp.npcs.has("fp_haldrek") and not gp.npcs.has("fp_torvik"), "hall: the pass's people stay outside")
+		check(scene.get_tree().get_nodes_in_group("monsters").is_empty(), "hall: no beasts inside")
+		var forge: Vector3 = gp.npcs.fp_dorrin.global_position
+		check(forge.x > 40.0 and absf(forge.y) < 0.5, "hall: the blacksmith is in the Deep Forges: %s" % forge)
+		# walk from the causeway down the side walkway into the forges: floor all the way
+		for x in [10.0, 30.0, 35.0, 40.0, 55.0, -40.0, -60.0]:
+			var q := PhysicsRayQueryParameters3D.create(Vector3(x, 4, WALKWAY_Z), Vector3(x, -6, WALKWAY_Z))
+			q.exclude = [scene.player.get_rid()]
+			var hit := space.intersect_ray(q)
+			check(not hit.is_empty() and absf(hit.position.y) < 0.6, "hall: floor on the way to the side halls at x=%s" % x)
+		var q3 := PhysicsRayQueryParameters3D.create(Vector3(31, 2, WALKWAY_Z), Vector3(40, 2, WALKWAY_Z))
+		var block := space.intersect_ray(q3)
+		check(block.is_empty() or block.collider.get_parent().has_method("refresh_marker"), "hall: the doorway into the forges is open")
+		scene.gameplay.save_now()
+		check(hero.saved_spot.has("pos") and (hero.saved_spot.pos as Vector3).z < -100.0, "hall: saving inside keeps you at the gate outside: %s" % hero.saved_spot.get("pos"))
 	scene.queue_free()
 	await frames(3)
 

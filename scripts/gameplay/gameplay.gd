@@ -83,6 +83,12 @@ func move_player(spot: Dictionary) -> void:
 
 # ---------------------------------------------------------------- people and things
 
+## Which place the scene is: "" outdoors, or an indoor place's tag ("thalindor_hall"). People
+## with "in" stand only in that place; monsters, quest objects and explore spots are outdoors.
+func _place() -> String:
+	return str(valoria.get("place_tag")) if "place_tag" in valoria else ""
+
+
 func _spawn_npcs() -> void:
 	var enterable: Dictionary = {}
 	if valoria.get_script():
@@ -90,6 +96,8 @@ func _spawn_npcs() -> void:
 	var all: Dictionary = FieldsData.data().get("npcs", {})
 	for id in all:
 		var d: Dictionary = all[id]
+		if str(d.get("in", "")) != _place():
+			continue
 		var pos: Vector3
 		var face: Vector3
 		if d.has("building"):
@@ -100,7 +108,7 @@ func _spawn_npcs() -> void:
 			pos = xf * Vector3(float(d["local"][0]), 0.12, float(d["local"][1]))
 			face = xf * Vector3(float(d.face_local[0]), 0.12, float(d.face_local[1]))
 		else:
-			pos = Vector3(float(d.x), ground(float(d.x), float(d.z)), float(d.z))
+			pos = Vector3(float(d.x), float(d.y) if d.has("y") else ground(float(d.x), float(d.z)), float(d.z))
 			var f: Array = d.get("face", [d.x, float(d.z) + 1.0])
 			face = Vector3(float(f[0]), pos.y, float(f[1]))
 		var npc := Npc.new()
@@ -118,6 +126,8 @@ func _spawn_npcs() -> void:
 
 
 func _spawn_objects() -> void:
+	if _place() != "":
+		return
 	var all: Dictionary = FieldsData.data().get("objects", {})
 	for id in all:
 		var d: Dictionary = all[id]
@@ -136,6 +146,8 @@ func _spawn_objects() -> void:
 
 
 func _spawn_camps() -> void:
+	if _place() != "":
+		return
 	for camp in FieldsData.data().get("camps", []):
 		if _camps_spawned.has(camp.id):
 			continue
@@ -275,6 +287,8 @@ func _on_leveled(level: int) -> void:
 func save_now() -> void:
 	if not Hero.alive:
 		Hero.save(Hero.farm_spawn())
+	elif valoria.has_method("save_spot"):  # indoors: you come back outside its door
+		Hero.save(valoria.save_spot())
 	elif player and is_instance_valid(player) and player.is_inside_tree():
 		Hero.save({"pos": player.global_position, "yaw": player.cam_yaw})
 
@@ -293,6 +307,8 @@ func _process(delta: float) -> void:
 
 
 func _check_explore() -> void:
+	if _place() != "":
+		return
 	var p := player.global_position
 	for e in FieldsData.data().get("explore", []):
 		if Hero.explored.has(e.id):

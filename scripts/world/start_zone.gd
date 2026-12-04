@@ -53,6 +53,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_terrain()
 	_build_streams()
+	_build_border()
 	_build_outpost()
 	_build_gate()
 	_scatter()
@@ -147,6 +148,8 @@ func _build_terrain() -> void:
 		for p in line:
 			pts.append(Vector2(float(p[0]), float(p[1])))
 		terrain.paths.append(pts)
+	for run in land.get("border", {}).get("runs", []):  # level ground for the border walls
+		terrain.level_lines.append(PackedVector2Array([Vector2(float(run[0]), float(run[1])), Vector2(float(run[2]), float(run[3]))]))
 	terrain.bake()
 	add_child(terrain.build(_ground_material()))
 
@@ -373,6 +376,7 @@ func _build_gate() -> void:
 ##   wall:    {model, scale, out (metres past the outpost's edge), gap (metres)}
 ##   banner:  {model, scale}       brazier: {model, scale}
 ##   props:   [[kit piece, x, z, yaw, size], ...] from Valoria's set, x and z from the fire
+##   tents: [[x, z, size]], banner_poles: [[x, z]], braziers: [[x, z]] (a camp, from the fire)
 func _build_kit_outpost(root: Node3D, c: Vector3, r: float, exits: Array) -> void:
 	var kit: Dictionary = outpost.kit
 	var brazier: Dictionary = kit.get("brazier", {})
@@ -390,10 +394,96 @@ func _build_kit_outpost(root: Node3D, c: Vector3, r: float, exits: Array) -> voi
 				_brazier(root, keep.transform * (Vector3(side * 3.6, 0, front / ks + 0.9)), brazier)
 	if kit.has("wall"):
 		_wall_ring(root, c, r, exits, kit)
+	# a camp: tents facing the fire, banners on poles, braziers, all placed from the fire
+	for t in kit.get("tents", []):
+		_tent(root, c + Vector3(float(t[0]), 0, float(t[1])), c, float(t[2]) if t.size() > 2 else 1.0)
+	for bp in kit.get("banner_poles", []):
+		_banner_pole(root, c + Vector3(float(bp[0]), 0, float(bp[1])), c, kit.get("banner", {}))
+	if not brazier.is_empty():
+		for bz in kit.get("braziers", []):
+			var p := c + Vector3(float(bz[0]), 0, float(bz[1]))
+			p.y = terrain.height(p.x, p.z)
+			_brazier(root, p, brazier)
 	# Valoria's crates, barrels, stalls and the like: [asset, x, z, yaw, size], x and z from the fire
 	for pr in kit.get("props", []):
 		var n := place_on_ground(pr[0], c.x + float(pr[1]), c.z + float(pr[2]), float(pr[3]) if pr.size() > 3 else 0.0, float(pr[4]) if pr.size() > 4 else 1.0)
 		n.reparent(root)
+
+
+## A canvas tent in the race's colour, its open front facing look_at.
+func _tent(root: Node3D, at: Vector3, look_at: Vector3, k: float) -> void:
+	at.y = terrain.height(at.x, at.z) - 0.05
+	var t := Node3D.new()
+	t.name = "Tent%d" % root.get_child_count()
+	t.position = at
+	t.rotation.y = atan2(look_at.x - at.x, look_at.z - at.z)
+	t.scale = Vector3.ONE * k
+	root.add_child(t)
+	var canvas := _mat(outpost.kit.get("tent_cloth", "cloth_blue/#9fb4d8"))
+	var body := MeshInstance3D.new()
+	var pm := PrismMesh.new()
+	pm.size = Vector3(3.2, 2.3, 3.8)
+	body.mesh = pm
+	body.material_override = canvas
+	body.position.y = 1.15
+	t.add_child(body)
+	var door := MeshInstance3D.new()
+	var dm := PrismMesh.new()
+	dm.size = Vector3(1.3, 1.6, 0.05)
+	door.mesh = dm
+	door.material_override = _mat("#1a1512")
+	door.position = Vector3(0, 0.8, 1.91)
+	t.add_child(door)
+	var wood := _mat("planks/#5a4030")
+	for z in [-1.95, 1.95]:
+		_cyl(t, 0.05, 0.05, 2.7, Vector3(0, 1.35, z), wood, 6)
+	_cyl(t, 0.04, 0.04, 4.2, Vector3(0, 2.32, 0), wood, 6).rotation.x = PI / 2.0
+	_box(t, Vector3(2.6, 2.0, 3.4), Vector3(0, 0.9, 0), _mat("#000000"), true).visible = false
+
+
+## A banner hung from a tall pole with a crossbar, facing look_at.
+func _banner_pole(root: Node3D, at: Vector3, look_at: Vector3, spec: Dictionary) -> void:
+	at.y = terrain.height(at.x, at.z)
+	var p := Node3D.new()
+	p.position = at
+	p.rotation.y = atan2(look_at.x - at.x, look_at.z - at.z)
+	root.add_child(p)
+	var wood := _mat("planks/#4a3426")
+	_cyl(p, 0.12, 0.16, 6.5, Vector3(0, 3.25, 0), wood, 8, true)
+	_box(p, Vector3(2.4, 0.16, 0.16), Vector3(0, 6.2, 0.2), wood)
+	if spec.has("model"):
+		var size := _model_box(spec.model).size
+		var bs := 2.0 / size.x
+		_meshy(p, spec.model, Transform3D(Basis.from_scale(Vector3.ONE * bs), Vector3(0, 6.25 - size.y * bs, 0.3)))
+
+
+## The pass's border: runs of wall sections end to end along its sides (land.border), each
+## stretched a little to fill its run exactly, the decorated face turned in.
+##   {model, scale, runs: [[x1, z1, x2, z2], ...]}  (the inside is on the left going from 1 to 2)
+func _build_border() -> void:
+	var b: Dictionary = land.get("border", {})
+	if b.is_empty() or not ResourceLoader.exists(b.get("model", "")):
+		return
+	var root := Node3D.new()
+	root.name = "Border"
+	add_child(root)
+	var ws := float(b.get("scale", 1.0))
+	var box := _model_box(b.model)
+	var length := box.size.x * ws
+	for run in b.get("runs", []):
+		var a := Vector3(float(run[0]), 0, float(run[1]))
+		var e := Vector3(float(run[2]), 0, float(run[3]))
+		var dir := (e - a).normalized()
+		var n := maxi(1, roundi(a.distance_to(e) / length))
+		var each := a.distance_to(e) / n
+		var inward := Vector3(dir.z, 0, -dir.x)  # left of the way the run goes
+		var basis := Basis(Vector3.UP, atan2(inward.x, inward.z))
+		for i in n:
+			var at := a + dir * each * (i + 0.5)
+			var half := dir * each * 0.5
+			at.y = minf(terrain.height(at.x, at.z), minf(_ground_at(at + half), _ground_at(at - half))) - 0.4
+			var seg := _meshy(root, b.model, Transform3D(basis * Basis.from_scale(Vector3(ws * each / length, ws, ws)), at), "box")
+			seg.name = "BorderWall%d" % root.get_child_count()
 
 
 ## Wall sections round the outpost on a circle, chords end to end, stretched a little so
