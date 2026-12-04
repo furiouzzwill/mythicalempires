@@ -250,6 +250,10 @@ func _hall() -> void:
 			var forges := scene.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Forge"))
 			check(forges.size() == 3, "hall: three of Will's forges in the Deep Forges: %d" % forges.size())
 			check(scene.get_node_or_null("GreatAnvil") != null, "hall: the great anvil in the middle of the floor")
+			for rack in [["ToolRack", "thalindor_tool_rack_v01"], ["WeaponRack", "thalindor_weapon_rack_v01"]]:
+				if ResourceLoader.exists("res://assets/world/thalindor/%s.glb" % rack[1]):
+					var n := scene.get_children().filter(func(c: Node) -> bool: return String(c.name).begins_with(rack[0])).size()
+					check(n >= 3, "hall: Will's %s in the Deep Forges: %d" % [rack[0], n])
 			var anvil: Vector3 = scene.get_node("GreatAnvil").global_position
 			check(gp.npcs.fp_dorrin.global_position.distance_to(anvil) < 3.5, "hall: Dorrin works the great anvil")
 		var forge: Vector3 = gp.npcs.fp_dorrin.global_position

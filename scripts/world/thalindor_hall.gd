@@ -469,7 +469,7 @@ func _build_forges() -> void:
 			_kit("forge_hood", Vector3(back - 1.6, step + 1.7, fz), -PI / 2.0, 1.5, false)
 	# between the forges: a tool rack on the wall and a quenching barrel
 	for zv in [-3.9, 3.9]:
-		_kit("weapon_rack", Vector3(back - 0.45, step, z + zv), -PI / 2.0, 0.8)
+		_tool_rack(Vector3(back - 0.15, step, z + zv), Vector3(-1, 0, 0), 2.5)
 		_kit("barrel", Vector3(back - 3.9, step, z + zv), 0.0, 1.0)
 	_banner(Vector3(fx + 0.3 * k - 0.55 * k - 0.1, step + 4.0 * k + 0.2, z), -PI / 2.0, 2.6)
 	# the bellows at either end, blowing toward the forges
@@ -496,14 +496,16 @@ func _build_forges() -> void:
 	else:
 		_kit("workbench", Vector3(x0 + 17.6, 0, north + 1.4), 0.0, 1.0)
 	_grindstone(Vector3(x0 + 20.2, 0, north + 1.0), 0.0)
-	_kit("weapon_rack", Vector3(x0 + 10.0, 0, north + 0.5), 0.0, 0.9)
+	_tool_rack(Vector3(x0 + 10.0, 0, north), Vector3(0, 0, 1), 2.8)
+	_weapon_rack(Vector3(x0 + 3.2, 1.7, north), Vector3(0, 0, 1))
 	for p in [[8.0, 1.0, 0.2], [12.1, 1.0, -0.3]]:
 		_kit("crate", Vector3(x0 + p[0], 0, north + p[1]), p[2], 1.0)
 	for p in [[2.0, 1.0], [3.2, 1.4], [4.0, 0.8]]:
 		_kit("barrel", Vector3(x0 + p[0], 0, north + p[1]), 0.0, 1.0)
 	# down the right wall: ore in crates and a cart, ingots, sacks and barrels, a tool rack
 	var south := z + half
-	_kit("weapon_rack", Vector3(x0 + 10.0, 0, south - 0.5), PI, 0.9)
+	_weapon_rack(Vector3(x0 + 10.0, 1.1, south), Vector3(0, 0, -1))
+	_weapon_rack(Vector3(x0 + 3.2, 1.7, south), Vector3(0, 0, -1))
 	var cart := _kit("cart", Vector3(x0 + 12.0, 0, south - 2.0), PI * 0.5, 1.0)
 	_ore(Vector3(x0 + 12.0, KitBuilding.model_aabb(cart).end.y * 0.75, south - 2.0), 0.6, 14)
 	var table := _kit("crate", Vector3(x0 + 16.4, 0, south - 1.0), 0.0, 1.2)
@@ -571,6 +573,30 @@ func _sparks(at: Vector3, spread: Vector3) -> void:
 	quad.material = m
 	p.mesh = quad
 	add_child(p)
+
+
+## Will's Blacksmith Tool Rack standing with its back to a wall at `wall` (on the floor),
+## facing `facing`, `wide` metres across (the model comes in 27.5 units wide, 20 tall and
+## 5.9 deep). Valoria's weapon rack stands in without it.
+func _tool_rack(wall: Vector3, facing: Vector3, wide: float) -> void:
+	var yaw := atan2(facing.x, facing.z)
+	if ResourceLoader.exists(KIT % "tool_rack"):
+		var k := wide / 27.52
+		var r := _piece("tool_rack", wall + facing * (2.98 * k + 0.05), yaw, k)
+		r.name = "ToolRack"
+	else:
+		_kit("weapon_rack", wall + facing * 0.45, yaw, wide / 2.4 * 0.8)
+
+
+## Will's Dwarven Weapon Rack hung on a wall: its back flat to the wall at `wall` (the
+## rack's bottom edge), facing `facing`, 2.9 m wide with axes on it.
+func _weapon_rack(wall: Vector3, facing: Vector3) -> void:
+	var yaw := atan2(facing.x, facing.z)
+	if ResourceLoader.exists(KIT % "weapon_rack"):
+		var r := _piece("weapon_rack", wall + facing * 0.22, yaw, 1.0)
+		r.name = "WeaponRack"
+	else:
+		_kit("weapon_rack", Vector3(wall.x, 0, wall.z) + facing * 0.45, yaw, 0.9)
 
 
 ## A lantern hanging from `top` on a chain `drop` metres long: iron cap and base round a glass
@@ -1280,6 +1306,8 @@ func _apply_test_args() -> void:
 		"dais": [Vector3(0, 3.4, -100), 0.0, 0.08, 9.0],
 		"chasm": [Vector3(20, 0, -30.2), PI, -0.6, 7.0],
 		"forges": [Vector3(HALL + 16.0, 1.0, WALKWAY_Z), PI * 0.5 + PI, -0.2, 11.5],
+		"forges_tools": [Vector3(HALL + 9.0, 1.2, WALKWAY_Z - 9.5), 0.0, -0.12, 5.0],
+		"forges_back": [Vector3(HALL + 2.0 + SIDE_DEEP - 7.0, 1.4, WALKWAY_Z - 3.9), PI * 1.5, -0.08, 4.0],
 		"forges_left": [Vector3(HALL + 19.0, 1.0, WALKWAY_Z - 4.0), 0.0, -0.2, 7.0],
 		"forges_right": [Vector3(HALL + 19.0, 1.0, WALKWAY_Z + 4.0), PI, -0.2, 7.0],
 		"market": [Vector3(-(HALL + 17.0), 0, WALKWAY_Z), PI * 0.5, -0.12, 11.0],
