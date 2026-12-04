@@ -147,7 +147,7 @@ func _build_tunnel() -> void:
 
 func _build_hall() -> void:
 	var floor_ := _mat("t:ashlar/4")
-	var stone := _mat("t:knotwork/8")
+	var stone := _mat("t:brick/3")
 	var dark := _mat("t:brick/3")
 	var rock := _mat("t:cavern_rock/10")
 	var length := FRONT - PLATFORM
@@ -619,19 +619,6 @@ func _thal(spec: String) -> StandardMaterial3D:
 		m.roughness = 0.5
 	_mats[spec] = m
 	return m
-
-
-## The carved knotwork on a pillar w metres wide: laid out on the pillar itself, so each face
-## shows one whole panel centred on it, stacked up its height.
-func _carved(w: float) -> StandardMaterial3D:
-	var key := "carved/%s" % w
-	if not _mats.has(key):
-		var m := _thal("t:knotwork/%s" % w).duplicate() as StandardMaterial3D
-		m.uv1_world_triplanar = false
-		m.uv1_scale = Vector3.ONE / w
-		m.uv1_offset = Vector3.ONE * 0.5
-		_mats[key] = m
-	return _mats[key]
 
 
 ## The royal carpet: a runner width wide and length long centred on at (on the floor), its
