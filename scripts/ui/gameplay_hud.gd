@@ -27,7 +27,8 @@ var _slots: Array = []
 var _n_abil := 4
 var _buffs: HBoxContainer
 var _momentum: Buff
-var _fury: Buff
+## Buffs from abilities, by ability id, showing their time left.
+var _timed := {}
 var _cast: Control
 var _cast_bar: Bar
 var _xp: Bar
@@ -163,12 +164,17 @@ func _build_player_frame() -> void:
 		_momentum.color = Color(str(pv.get("color", "#ffb04a")))
 		_momentum.tooltip_text = "%s\n%s" % [pv.get("name", ""), pv.get("text", "")]
 		_buffs.add_child(_momentum)
-	if "battle_fury" in gp.combat.ability_ids():
-		_fury = Buff.new()
-		_fury.icon = ability_icon("battle_fury")
-		_fury.color = Color(str(GameData.abilities.battle_fury.get("color", "#ff8a2a")))
-		_fury.tooltip_text = "Battle Fury\n" + str(GameData.abilities.battle_fury.get("text", ""))
-		_buffs.add_child(_fury)
+	# every ability that puts a buff on you (Battle Fury, Stoneform, Rapid Reload...): its time left
+	for id in gp.combat.ability_ids():
+		var A: Dictionary = GameData.abilities.get(id, {})
+		if A.get("target", "") != "self" or not A.has("duration"):
+			continue
+		var b := Buff.new()
+		b.icon = ability_icon(id)
+		b.color = Color(str(A.get("color", "#ff8a2a")))
+		b.tooltip_text = "%s\n%s" % [A.get("name", ""), A.get("text", "")]
+		_buffs.add_child(b)
+		_timed[id] = b
 	root.add_child(_buffs)
 
 
@@ -1061,7 +1067,7 @@ func _build_death() -> void:
 func _process(delta: float) -> void:
 	var s := Hero.stats()
 	var race: Dictionary = GameData.races.get(Hero.race, {})
-	var cls: Dictionary = GameData.classes.get(Hero.cls, {})
+	var cls: Dictionary = GameData.class_for(Hero.race, Hero.cls)
 	_pf_level.text = "Level %d %s %s" % [Hero.level, race.get("name", ""), cls.get("name", "")]
 	_pf_hp.set_values(Hero.hp, float(s.max_hp), "%d / %d" % [ceili(Hero.hp), int(s.max_hp)])
 	_pf_res.set_values(Hero.res, float(s.res_max), "%d / %d" % [roundi(Hero.res), int(s.res_max)])
@@ -1089,11 +1095,13 @@ func _process(delta: float) -> void:
 
 func _update_buffs() -> void:
 	if _momentum:
-		_momentum.visible = gp.combat.momentum > 0
-		_momentum.text = str(gp.combat.momentum)
-	if _fury:
-		_fury.visible = gp.combat.fury_t > 0.0
-		_fury.text = str(ceili(gp.combat.fury_t))
+		var n: int = gp.combat.passive_stacks()
+		_momentum.visible = n > 0
+		_momentum.text = str(n)
+	for id in _timed:
+		var left: float = gp.combat.buff_left(id)
+		_timed[id].visible = left > 0.0
+		_timed[id].text = str(ceili(left))
 
 
 func _update_slots() -> void:

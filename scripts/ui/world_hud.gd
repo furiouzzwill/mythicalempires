@@ -33,7 +33,7 @@ func setup(c: Dictionary) -> void:
 
 func _player_frame(c: Dictionary) -> Control:
 	var race: Dictionary = GameData.races.get(c.get("race", ""), {})
-	var cls: Dictionary = GameData.classes.get(c.get("class", ""), {})
+	var cls: Dictionary = GameData.class_for(str(c.get("race", "")), str(c.get("class", "")))
 	var p := UIKit.panel(14)
 	p.position = Vector2(24, 20)
 	var row := HBoxContainer.new()

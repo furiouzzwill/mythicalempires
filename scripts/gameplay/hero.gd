@@ -77,7 +77,7 @@ func _new_hero() -> void:
 func refill() -> void:
 	var s := stats()
 	hp = s.max_hp
-	var C: Dictionary = GameData.classes.get(cls, {})
+	var C: Dictionary = GameData.class_for(race, cls)
 	res = s.res_max if float(C.get("resStart", 0)) > 0.0 else 0.0
 
 
@@ -111,7 +111,7 @@ func gear(key: String) -> float:
 
 ## Everything combat needs, worked out from class, level, race and gear.
 func stats() -> Dictionary:
-	var C: Dictionary = GameData.classes.get(cls, {})
+	var C: Dictionary = GameData.class_for(race, cls)
 	var fx := race_fx()
 	var L := level
 	return {
@@ -129,7 +129,7 @@ func stats() -> Dictionary:
 
 
 func resource_name() -> String:
-	return str(GameData.classes.get(cls, {}).get("resource", "mana"))
+	return str(GameData.class_for(race, cls).get("resource", "mana"))
 
 
 func xp_needed() -> int:
@@ -526,7 +526,7 @@ func objective_label(o: Dictionary) -> String:
 		"collect":
 			return FieldsData.item(o.get("item", "")).get("name", "Item")
 		"ability":
-			var ids: Array = GameData.classes.get(cls, {}).get("abilities", [])
+			var ids: Array = GameData.class_for(race, cls).get("abilities", [])
 			var slot := int(o.get("slot", 0))
 			var n: String = GameData.abilities.get(ids[slot], {}).get("name", "Ability") if slot < ids.size() else "Ability"
 			return n + " on a dummy"

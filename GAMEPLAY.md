@@ -46,8 +46,9 @@ screenshots.
   in the Barley Fields, and Old Greymane (elite, level 3) once you take quest 5. Wolves attack
   when you come close; boars only fight back. They give up if you lead them too far or into
   the city, and come back 25 seconds after they die (Old Greymane takes 10 minutes).
-- **Fighting:** all 12 class abilities from `game_data.json` (casts, cooldowns, charge, blink,
+- **Fighting:** every class ability from `game_data.json` (casts, cooldowns, charge, blink,
   disengage, frost nova, volley...), rage, mana and focus, armor, crits, damage numbers.
+- **Dwarves play their own classes** (see below): none of their abilities are the Valorians'.
 - **Loot and levels:** copper, quest items (only while a quest needs them), random gear with
   Bear, Hawk and Owl suffixes, the XP table from the doc (400 / 1,000 / 1,600 / 2,200), and the
   Valorian +10% bonus.
@@ -90,6 +91,22 @@ Everything is in `data/valorian_fields.json`:
   for someone inside the smithy, store or tavern. Add `vendor` with a `sells` list to give
   them a shop.
 - **A monster camp:** add it to `camps`; monsters are based on a kind in `game_data.json`.
+
+## A race's own classes (dwarves)
+
+A race can play a class its own way: `races.<race>.classes.<class>` in `game_data.json` lays
+its own name, text, abilities, passive, auto attack, weapon and loot names over the class
+(`GameData.class_for(race, class)`; health, power, armour and the resource stay the class's).
+Dwarves have all three, each with abilities of their own:
+
+| Dwarf class | Abilities (level) | Passive / weapon |
+| --- | --- | --- |
+| **Warrior** (rage) | Hammer Blow (1, dents armour: +10% damage taken), Shield Rush (1, charges along the ground knocking down all in the way), Shield Bash (2, 2 s stun), Shockwave (3, cone, 50% slow), Stoneform (4, 40% less damage), Hearty Ale (5, heals 30% over 6 s, +20 rage), Avenging Blow (7, harder the more hurt), Wrath of the Mountain (10, hits taken bounce half back) | **Grudge:** each hit taken adds 8% to the next damaging ability, up to 5 |
+| **Crossbowman** (focus) | Piercing Bolt (1, goes through into everything behind), Blackpowder Bolt (1, bursts 4 m), Iron Trap (1, holds the first to step on it 4 s), Rapid Reload (5, shoots twice as often for 10 s) | A crossbow (a stand-in of simple shapes until its Meshy model); slower, harder auto shots; finds Crossbows |
+| **Runesmith** (mana) | Lightning Rune (1, jumps to 2 more), Rune of Fire (1, cast, burns the ground 6 s), Rune of Warding (1, soaks 40% of health), Thunder Hammer (5, 2 s stun) | A rune hammer (the warrior's mace model for now); finds Rune Hammers |
+
+Every self-buff shows its time left under the player frame, and the passive its stacks. The
+gameplay test plays each of them and checks what it does.
 
 ## Start zones for the other races
 

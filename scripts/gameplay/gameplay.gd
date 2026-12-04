@@ -43,7 +43,7 @@ func attach(scene: Node3D, fresh: bool = false) -> void:
 	combat.name = "Combat"
 	add_child(combat)
 	if world_hud:
-		world_hud.use_gameplay_hud(GameData.classes.get(Hero.cls, {}).get("abilities", []).size())
+		world_hud.use_gameplay_hud(GameData.class_for(Hero.race, Hero.cls).get("abilities", []).size())
 	hud = GameplayHud.new()
 	add_child(hud)
 	hud.setup(self)

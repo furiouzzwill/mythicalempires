@@ -779,7 +779,7 @@ func _moves_demo() -> Array:
 		["go", Vector3(0, 0, 10.0), 1.0, 0.8], ["call", player.jump], ["go", Vector3(0, 0, 15.5), 1.0], ["wait", 0.6],
 		["look", 0.55, 1.4, -0.1, 4.4],
 	]
-	var cls: Dictionary = GameData.classes.get(GameState.current().get("class", ""), {})
+	var cls: Dictionary = GameData.class_for(str(GameState.current().get("race", "")), str(GameState.current().get("class", "")))
 	for id in cls.get("abilities", []):
 		var cast := float(GameData.abilities.get(id, {}).get("cast", 0.0))
 		if cast > 0.0:

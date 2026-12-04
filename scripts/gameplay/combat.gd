@@ -35,6 +35,20 @@ var momentum := 0
 ## Seconds of Battle Fury left (more damage, cheaper abilities).
 var fury_t := 0.0
 
+## The dwarf warrior's Grudge: one per hit taken, spent by his next damaging ability.
+var grudge := 0
+## Buffs on the hero from abilities, by ability id: seconds left (Stoneform, Wrath of the
+## Mountain, Rapid Reload, Hearty Ale, Rune of Warding).
+var buffs := {}
+## Damage a Rune of Warding can still soak up.
+var shield := 0.0
+## Heals over time that a hit doesn't stop (Hearty Ale): {"per_sec", "left"} each.
+var _hots: Array = []
+## Sundered monsters (Hammer Blow): monster -> [extra damage taken, seconds left].
+var _sunder := {}
+## Things left on the ground (Iron Traps, Runes of Fire): {"kind", "pos", "left", "A", "node", ...}.
+var _ground: Array = []
+
 var _dash := {}
 var _rng := RandomNumberGenerator.new()
 var _swing_arm := 0.0
@@ -52,7 +66,7 @@ func _init(gp: Gameplay) -> void:
 
 
 func class_def() -> Dictionary:
-	return GameData.classes.get(Hero.cls, {})
+	return GameData.class_for(Hero.race, Hero.cls)
 
 
 func ability_ids() -> Array:
@@ -62,6 +76,21 @@ func ability_ids() -> Array:
 ## The class passive ({"id", "name", "text", ...}) or {}.
 func passive() -> Dictionary:
 	return class_def().get("passive", {})
+
+
+## The passive's stacks right now (Momentum's or Grudge's), for the HUD.
+func passive_stacks() -> int:
+	match str(passive().get("id", "")):
+		"momentum":
+			return momentum
+		"grudge":
+			return grudge
+	return 0
+
+
+## Seconds left on an ability's buff (0 when it isn't up).
+func buff_left(id: String) -> float:
+	return fury_t if id == "battle_fury" else float(buffs.get(id, 0.0))
 
 
 ## What an ability costs right now (Battle Fury halves it).
@@ -242,6 +271,8 @@ func _deal(m: Monster, amount: float, crit: bool, ctl: Dictionary = {}) -> void:
 	_armed_t = 0.0
 	if m == target and passive().get("id", "") == "momentum":
 		momentum = mini(momentum + 1, int(passive().get("max", 5)))
+	if _sunder.has(m):
+		amount *= 1.0 + float(_sunder[m][0])
 	m.take_damage(amount, crit, ctl)
 
 
@@ -346,6 +377,104 @@ func _resolve(id: String, tgt: Monster) -> void:
 			Hero.hp = minf(float(s.max_hp), Hero.hp + heal)
 			CombatFx.float_text(world, player.global_position + Vector3(0, 2.4, 0), "+%d" % roundi(heal), CombatFx.HEAL, true)
 			CombatFx.ring(world, player.global_position, 2.5, col)
+		# ---------------- the dwarf warrior
+		"hammer_blow", "shield_bash", "avenging_blow":
+			var coef := float(A.coef) * _spend_grudge()
+			if A.has("perMissing"):  # harder the more he's hurt
+				coef += float(A.perMissing) * (1.0 - clampf(Hero.hp / float(s.max_hp), 0.0, 1.0))
+			var roll := _roll(coef, true)
+			var ctl := {}
+			if A.has("stun"):
+				ctl.stun = float(A.stun)
+			_swing(col)
+			_deal(tgt, roll[0], roll[1], ctl)
+			if A.has("sunder") and is_instance_valid(tgt) and tgt.is_alive():
+				_sunder[tgt] = [float(A.sunder), float(A.sunderFor)]
+				CombatFx.float_text(world, tgt.aim_point() + Vector3(0, 1.3, 0), "Sundered", col)
+			if id != "hammer_blow" and is_instance_valid(tgt):
+				CombatFx.burst(world, tgt.aim_point(), col, 14)
+		"shield_rush":  # along the ground: everything in the way goes down with the target
+			var k := _spend_grudge()
+			var to := tgt.global_position - player.global_position
+			to.y = 0
+			var m := tgt
+			var start := player.global_position
+			var gap := maxf(0.0, to.length() - (1.4 + tgt.radius()))
+			_start_dash(to.normalized(), gap, clampf(0.2 + gap / 22.0, 0.25, 0.8), func() -> void:
+				for mm in get_tree().get_nodes_in_group("monsters"):
+					if mm.is_alive() and (mm == m or _near_segment(mm.global_position, start, player.global_position, float(A.width) + mm.radius())):
+						var roll := _roll(float(A.coef) * k, true)
+						_deal(mm, roll[0], roll[1], {"stun": float(A.stun)})
+						if mm != m:
+							gameplay.ability_used(id, mm)
+				Hero.res = minf(Hero.stats().res_max, Hero.res + float(A.gain))
+				CombatFx.ring(world, player.global_position, 2.2, col)
+				_swing(col))
+		"shockwave":  # a cone ahead
+			if target and is_instance_valid(target) and target.is_alive():
+				_face(target.global_position)
+			var k := _spend_grudge()
+			var fwd := _facing()
+			for mm in get_tree().get_nodes_in_group("monsters"):
+				if mm.is_alive() and _in_cone(mm, fwd, float(A.radius), float(A.angle)):
+					var roll := _roll(float(A.coef) * k, true)
+					_deal(mm, roll[0], roll[1], {"slow": float(A.slow), "slow_for": float(A.slowFor)})
+					gameplay.ability_used(id, mm)
+			for i in 3:
+				CombatFx.burst(world, player.global_position + fwd * (1.8 + i * 2.2) + Vector3(0, 0.3, 0), col, 14, 2.0 + i)
+			CombatFx.ring(world, player.global_position + fwd * 3.0, 3.0, col)
+		"stoneform", "mountain_wrath", "rapid_reload":
+			buffs[id] = float(A.duration)
+			CombatFx.ring(world, player.global_position, 3.0, col)
+			CombatFx.burst(world, player.global_position + Vector3(0, 1.6, 0), col, 22, 4.0)
+			CombatFx.float_text(world, player.global_position + Vector3(0, 2.8, 0), str(A.name) + "!", col, true)
+		"hearty_ale":
+			_hots.append({"per_sec": float(s.max_hp) * float(A.heal) / float(A.duration), "left": float(A.duration)})
+			buffs[id] = float(A.duration)
+			Hero.res = minf(float(s.res_max), Hero.res + float(A.get("gain", 0.0)))
+			CombatFx.burst(world, player.global_position + Vector3(0, 1.7, 0), col, 16, 2.0)
+			CombatFx.float_text(world, player.global_position + Vector3(0, 2.6, 0), "Hearty Ale!", CombatFx.HEAL, true)
+		# ---------------- the Crossbowman and the Runesmith
+		"piercing_bolt", "explosive_bolt", "thunder_hammer", "lightning_rune":
+			var m := tgt
+			_after(release, func() -> void:
+				if not is_instance_valid(m) or not m.is_alive() or not Hero.alive:
+					return
+				# a bolt leaves the crossbow (in the left hand); a hammer or spark the right hand
+				var from := player.hand_point("Left" if Hero.cls == "ranger" else "Right")
+				if id == "lightning_rune":
+					_zap(m, from, A, col, int(A.jumps), 1.0, [])
+					return
+				var roll := _roll(float(A.coef), true)
+				var ctl := {"stun": float(A.stun)} if A.has("stun") else {}
+				var line := m.global_position - player.global_position
+				CombatFx.projectile(world, from, func() -> Vector3: return m.aim_point() if is_instance_valid(m) else from,
+					col, 30.0 if id == "thunder_hammer" else 44.0, func() -> void:
+						if not is_instance_valid(m):
+							return
+						var at := m.global_position
+						_deal(m, roll[0], roll[1], ctl)
+						if id == "piercing_bolt":
+							_pierce(at, line, m, A, col)
+						elif id == "explosive_bolt":
+							_burst_at(at, m, A, col)
+						elif id == "thunder_hammer":
+							CombatFx.burst(world, at + Vector3(0, 1.0, 0), col, 20, 3.0),
+					"bolt" if id == "thunder_hammer" else "arrow", 0.32 if id == "thunder_hammer" else 0.14))
+		"iron_trap":
+			var at := player.global_position
+			_ground.append({"kind": "trap", "pos": at, "left": float(A.lasts), "A": A, "node": _ground_mark(at, float(A.radius) * 0.6, col, false)})
+			CombatFx.float_text(world, at + Vector3(0, 1.2, 0), "Trap set", col)
+		"rune_of_fire":
+			var at := tgt.global_position if tgt and is_instance_valid(tgt) else player.global_position + _facing() * 6.0
+			at.y = gameplay.ground(at.x, at.z)
+			_ground.append({"kind": "fire", "pos": at, "left": float(A.duration), "tick": 0.0, "A": A, "node": _ground_mark(at, float(A.radius), col, true)})
+		"rune_of_warding":
+			shield = float(s.max_hp) * float(A.shield)
+			buffs[id] = float(A.duration)
+			CombatFx.ring(world, player.global_position, 2.4, col)
+			CombatFx.burst(world, player.global_position + Vector3(0, 1.2, 0), col, 24, 2.5)
+			CombatFx.float_text(world, player.global_position + Vector3(0, 2.6, 0), "Warded", col, true)
 		"blink", "disengage":
 			var dir := _facing()
 			if id == "disengage":
@@ -361,6 +490,161 @@ func _resolve(id: String, tgt: Monster) -> void:
 			_start_dash(dir, absf(float(A.dash)), 0.1 if id == "blink" else 0.35, func() -> void:
 				CombatFx.burst(world, player.global_position + Vector3(0, 1.0, 0), col, 10))
 	gameplay.ability_used(id, tgt)
+
+
+## The Grudge's bonus for a damaging ability (1.0 with none), spending the stacks.
+func _spend_grudge() -> float:
+	if passive().get("id", "") != "grudge" or grudge == 0:
+		return 1.0
+	var k := 1.0 + grudge * float(passive().get("perStack", 0.0))
+	grudge = 0
+	return k
+
+
+## True if p (flat) is within r of the segment a-b.
+func _near_segment(p: Vector3, a: Vector3, b: Vector3, r: float) -> bool:
+	var ab := Vector2(b.x - a.x, b.z - a.z)
+	var ap := Vector2(p.x - a.x, p.z - a.z)
+	var t := clampf(ap.dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+	return (ap - ab * t).length() < r
+
+
+## True if a monster is in the cone ahead (radius metres, angle degrees across).
+func _in_cone(m: Monster, fwd: Vector3, radius: float, angle: float) -> bool:
+	var d := m.global_position - player.global_position
+	d.y = 0
+	if d.length() > radius + m.radius():
+		return false
+	if d.length() < 1.0 + m.radius():
+		return true
+	return rad_to_deg(fwd.angle_to(d.normalized())) < angle / 2.0
+
+
+## Lightning to m, then on to the nearest enemy it hasn't hit yet, left more times.
+func _zap(m: Monster, from: Vector3, A: Dictionary, col: Color, left: int, mult: float, hit: Array) -> void:
+	var roll := _roll(float(A.coef) * mult, true)
+	CombatFx.projectile(gameplay.world, from, func() -> Vector3: return m.aim_point() if is_instance_valid(m) else from,
+		col, 70.0, func() -> void:
+			if not is_instance_valid(m):
+				return
+			_deal(m, roll[0], roll[1])
+			hit.append(m)
+			CombatFx.burst(gameplay.world, m.aim_point(), col, 8, 1.2)
+			if left <= 0:
+				return
+			var next: Monster = null
+			for mm in get_tree().get_nodes_in_group("monsters"):
+				if mm.is_alive() and not mm in hit and mm.global_position.distance_to(m.global_position) < float(A.jumpRange) \
+						and (next == null or mm.global_position.distance_to(m.global_position) < next.global_position.distance_to(m.global_position)):
+					next = mm
+			if next:
+				_zap(next, m.aim_point(), A, col, left - 1, mult * float(A.jumpMult), hit),
+		"bolt", 0.1)
+
+
+## A Piercing Bolt goes on through: every enemy in a line behind the target is hit too.
+func _pierce(at: Vector3, line: Vector3, first: Monster, A: Dictionary, col: Color) -> void:
+	line.y = 0
+	var dir := line.normalized()
+	var end := at + dir * float(A.pierce)
+	for mm in get_tree().get_nodes_in_group("monsters"):
+			if mm.global_position.distance_to(at) < 20.0:
+				print("PIERCE at %s end %s mm %s alive %s first %s near %s" % [at, end, mm.global_position, mm.is_alive(), mm == first, _near_segment(mm.global_position, at, end, float(A.width) + mm.radius())])
+	for mm in get_tree().get_nodes_in_group("monsters"):
+		if mm != first and mm.is_alive() and _near_segment(mm.global_position, at, end, float(A.width) + mm.radius()):
+			var roll := _roll(float(A.coef), true)
+			_deal(mm, roll[0], roll[1])
+			gameplay.ability_used(str(A.id), mm)
+	CombatFx.projectile(gameplay.world, at + Vector3(0, 1.0, 0), func() -> Vector3: return end + Vector3(0, 1.0, 0), col, 44.0, Callable(), "arrow", 0.14)
+
+
+## A Blackpowder Bolt bursts: everything around where it hit takes the blast.
+func _burst_at(at: Vector3, first: Monster, A: Dictionary, col: Color) -> void:
+	for mm in get_tree().get_nodes_in_group("monsters"):
+		if mm != first and mm.is_alive() and mm.global_position.distance_to(at) < float(A.radius) + mm.radius():
+			var roll := _roll(float(A.coef), true)
+			_deal(mm, roll[0], roll[1])
+			gameplay.ability_used(str(A.id), mm)
+	CombatFx.burst(gameplay.world, at + Vector3(0, 0.8, 0), col, 30, float(A.radius))
+	CombatFx.ring(gameplay.world, at, float(A.radius), col)
+
+
+## A flat mark on the ground (a trap, or a burning rune), taken away when it's done.
+func _ground_mark(at: Vector3, radius: float, col: Color, glow: bool) -> Node3D:
+	var mi := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = radius
+	disc.bottom_radius = radius
+	disc.height = 0.04
+	disc.radial_segments = 24
+	mi.mesh = disc
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(col, 0.55 if glow else 0.9)
+	if glow:
+		mat.emission_enabled = true
+		mat.emission = col
+		mat.emission_energy_multiplier = 1.6
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	else:
+		mat.albedo_color = Color("#3a3d42")
+		mat.metallic = 0.8
+		mat.roughness = 0.4
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gameplay.world.add_child(mi)
+	mi.global_position = at + Vector3(0, 0.05, 0)
+	return mi
+
+
+## Buffs, heals over time, sundered armour and what's on the ground, every frame.
+func _tick_effects(delta: float) -> void:
+	for id in buffs.keys():
+		buffs[id] = float(buffs[id]) - delta
+		if buffs[id] <= 0.0:
+			buffs.erase(id)
+			if id == "rune_of_warding":
+				shield = 0.0
+	for h in _hots:
+		var step := minf(delta, float(h.left))
+		Hero.hp = minf(float(Hero.stats().max_hp), Hero.hp + float(h.per_sec) * step)
+		h.left = float(h.left) - delta
+	_hots = _hots.filter(func(h) -> bool: return float(h.left) > 0.0)
+	for m in _sunder.keys():
+		_sunder[m][1] = float(_sunder[m][1]) - delta
+		if not is_instance_valid(m) or float(_sunder[m][1]) <= 0.0:
+			_sunder.erase(m)
+	for g in _ground.duplicate():
+		g.left = float(g.left) - delta
+		var A: Dictionary = g.A
+		var done := float(g.left) <= 0.0
+		if g.kind == "trap":
+			for mm in get_tree().get_nodes_in_group("monsters"):
+				var d: Vector3 = mm.global_position - g.pos
+				d.y = 0
+				if mm.is_alive() and not mm.is_dummy() and d.length() < float(A.radius) + mm.radius() * 0.5:
+					var roll := _roll(float(A.coef), true)
+					_deal(mm, roll[0], roll[1], {"root": float(A.root)})
+					CombatFx.burst(gameplay.world, g.pos + Vector3(0, 0.4, 0), Color("#c8ccd2"), 16, 1.5)
+					CombatFx.float_text(gameplay.world, mm.aim_point() + Vector3(0, 1.0, 0), "Trapped", Color(str(A.color)))
+					done = true
+					break
+		elif g.kind == "fire":
+			g.tick = float(g.tick) - delta
+			if float(g.tick) <= 0.0 and not done:
+				g.tick = 1.0
+				for mm in get_tree().get_nodes_in_group("monsters"):
+					var d: Vector3 = mm.global_position - g.pos
+					d.y = 0
+					if mm.is_alive() and d.length() < float(A.radius) + mm.radius():
+						var roll := _roll(float(A.coef), true)
+						_deal(mm, roll[0], roll[1], {"dot": true})
+						gameplay.ability_used(str(A.id), mm)
+				CombatFx.burst(gameplay.world, g.pos + Vector3(0, 0.3, 0), Color(str(A.color)), 12, float(A.radius))
+		if done:
+			if is_instance_valid(g.node):
+				g.node.queue_free()
+			_ground.erase(g)
 
 
 func _facing() -> Vector3:
@@ -455,13 +739,31 @@ func take_hit(m: Monster, amount: float) -> void:
 	var s := Hero.stats()
 	var red := minf(0.6, float(s.armor) / (float(s.armor) + FieldsData.tune("armor_k") + 8.0 * m.level))
 	var d := amount * (1.0 - red) * float(s.taken)
+	if buffs.has("stoneform"):
+		d *= float(GameData.abilities.stoneform.get("taken", 1.0))
+	var soaked := 0.0
+	if shield > 0.0:  # a Rune of Warding takes it first
+		soaked = minf(shield, d)
+		shield -= soaked
+		d -= soaked
+		if shield <= 0.0:
+			buffs.erase("rune_of_warding")
 	Hero.hp -= d
 	since_combat = 0.0
 	_armed_t = 0.0
 	hot = {}
 	if Hero.cls == "warrior":
 		Hero.res = minf(float(s.res_max), Hero.res + FieldsData.tune("rage_per_hurt"))
-	CombatFx.float_text(gameplay.world, player.global_position + Vector3(0, 1.9, 0), str(roundi(d)), CombatFx.HURT)
+	if passive().get("id", "") == "grudge":
+		grudge = mini(grudge + 1, int(passive().get("max", 5)))
+	if buffs.has("mountain_wrath") and is_instance_valid(m) and m.is_alive():
+		var W: Dictionary = GameData.abilities.mountain_wrath
+		m.take_damage(amount * float(W.get("thorns", 0.0)), false)
+		Hero.res = minf(float(s.res_max), Hero.res + float(W.get("rageOnHit", 0.0)))
+	if d < 0.5 and soaked > 0.0:
+		CombatFx.float_text(gameplay.world, player.global_position + Vector3(0, 1.9, 0), "Absorbed", CombatFx.HEAL)
+	else:
+		CombatFx.float_text(gameplay.world, player.global_position + Vector3(0, 1.9, 0), str(roundi(d)), CombatFx.HURT)
 	player.play_hit()
 	if target == null:
 		select(m)
@@ -526,6 +828,7 @@ func _physics_process(delta: float) -> void:
 		momentum = 0
 	for id in cds.keys():
 		cds[id] = maxf(0.0, cds[id] - delta)
+	_tick_effects(delta)
 	for m in attackers.keys():
 		if not is_instance_valid(m) or not m.in_combat():
 			attackers.erase(m)
@@ -604,6 +907,8 @@ func _auto_attack(delta: float) -> void:
 	if auto_t > 0.0:
 		return
 	auto_t = float(A.get("every", 2.0))
+	if buffs.has("rapid_reload"):
+		auto_t /= float(GameData.abilities.rapid_reload.get("autoSpeed", 1.0))
 	var m := target
 	_face(m.global_position)
 	_armed_t = 0.0

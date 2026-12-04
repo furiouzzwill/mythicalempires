@@ -103,6 +103,14 @@ the body itself (the mesh skinned to the idle's first frame), so it lies on the 
 quiver, on any body. `tools/gear_check.gd` shows it from four sides:
 `godot --path . -s res://tools/gear_check.gd -- out.png class=ranger where=back`.
 
+**A race's own classes:** dwarves play the Warrior with hammer and shield, the Crossbowman and
+the Runesmith, each with abilities of their own (`races.thalindor.classes` in
+`game_data.json`, read through `GameData.class_for`; GAMEPLAY.md lists them). Their moves
+reuse the clips the dwarf bodies borrow. The Crossbowman's crossbow is built from simple
+shapes (`Weapons._standin_crossbow`) until there's a Meshy one (`ranger_crossbow_<mat>_v01.glb`
+drops in by name): held up along the line between the hands when he shoots, across the
+body otherwise, flat across the back out of a fight.
+
 **The archer aims across his body:** Meshy's archery clips stand side-on and shoot 93 degrees
 to the archer's left (`aim` on the move in `HeroAnimator.MOVES`), so while a shot plays he
 turns that far from the target, standing, or twists at the waist on the move

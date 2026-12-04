@@ -580,7 +580,7 @@ func _race_icon(r: Dictionary, size: float) -> Control:
 
 func _refresh(rename: bool = false) -> void:
 	var r: Dictionary = GameData.races[race_id]
-	var cls: Dictionary = GameData.classes[cls_id]
+	var cls: Dictionary = GameData.class_for(race_id, cls_id)
 	var cc := Color(str(cls.get("color", "#ffffff")))
 	var sc := _side_color(side)
 
@@ -588,9 +588,13 @@ func _refresh(rename: bool = false) -> void:
 	_sex_buttons[sex].button_pressed = true
 	for c in _class_buttons:
 		var picked: bool = c == cls_id
+		# a race can have its own take on a class (a dwarf ranger is a Crossbowman)
+		var kit: Dictionary = GameData.class_for(race_id, c)
 		_class_buttons[c].button.button_pressed = picked
+		_class_buttons[c].button.tooltip_text = kit.get("text", "")
+		_class_buttons[c].label.text = kit.get("name", c)
 		_class_buttons[c].label.add_theme_color_override("font_color",
-			Color(str(GameData.classes[c].get("color", "#ffffff"))).lightened(0.25) if picked else UIKit.MUTED)
+			Color(str(kit.get("color", "#ffffff"))).lightened(0.25) if picked else UIKit.MUTED)
 	if rename and (_name_is_generated or _name_edit.text.strip_edges() == ""):
 		_random_name()
 

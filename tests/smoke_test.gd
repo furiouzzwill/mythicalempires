@@ -51,6 +51,18 @@ func _class_models() -> void:
 				check(a._clips.get("walk") == "Walking_Woman", "the female %s walks with her own walk" % cls)
 				check(a._stride > 0.8 and a._stride < 0.97, "the female %s takes shorter steps (stride %.2f)" % [cls, a._stride])
 			body.free()
+	# dwarves play their own kits (the Warrior's hammer and shield, the Crossbowman, the
+	# Runesmith): every one of their abilities has a move on both dwarf bodies
+	var gd := root.get_node("GameData")
+	for sex in ["male", "female"]:
+		for cls in ["warrior", "ranger", "mage"]:
+			var body: Node3D = gs.build_body({"race": "thalindor", "sex": sex, "class": cls})
+			root.add_child(body)
+			var a := HeroAnimator.new()
+			check(a.setup(body.find_child("AnimationPlayer", true, false)), "the %s dwarf %s animates" % [sex, cls])
+			for id in gd.class_for("thalindor", cls).abilities:
+				check(a.play_move(id, false), "the %s dwarf %s plays %s" % [sex, gd.class_for("thalindor", cls).name, id])
+			body.free()
 	# the warrior holds his weapon: the one worn, else his usual axe
 	var gs2 := root.get_node("GameState")
 	var keep: Dictionary = gs2.character.duplicate()

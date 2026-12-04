@@ -28,7 +28,9 @@ static func make_gear(cls: String, slot: String, ilvl: int, rar: int, suffix: St
 	for pair in GameData.items.get("materials", []):
 		if ilvl >= int(pair[0]):
 			mat = pair[1]
-	var bases: Array = GameData.items.get("bases", {}).get(cls, {}).get(slot, ["Gear"])
+	# a race can name its own weapons (a dwarf Crossbowman finds crossbows)
+	var own: Dictionary = GameData.class_for(Hero.race, cls).get("bases", {})
+	var bases: Array = own.get(slot, GameData.items.get("bases", {}).get(cls, {}).get(slot, ["Gear"]))
 	var base: String = bases[clampi(base_index if base_index >= 0 else rng.randi() % bases.size(), 0, bases.size() - 1)]
 	var it := {"slot": slot, "rar": rar, "ilvl": ilvl}
 	if slot == "weapon":

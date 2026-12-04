@@ -40,6 +40,27 @@ func _init() -> void:
 	start_zones = data.get("start_zones", {})
 
 
+## A class as a race plays it: the class itself, with whatever the race changes laid over it
+## (races.<race>.classes.<class> in game_data.json: dwarves have their own abilities, the
+## Crossbowman and the Runesmith their own name, weapon and loot). Health, power, armour and
+## the resource stay the class's.
+func class_for(race_id: String, cls_id: String) -> Dictionary:
+	var key := race_id + "/" + cls_id
+	if _kits.has(key):
+		return _kits[key]
+	var out: Dictionary = classes.get(cls_id, {})
+	var own: Dictionary = races.get(race_id, {}).get("classes", {}).get(cls_id, {})
+	if not own.is_empty():
+		out = out.duplicate()
+		for k in own:
+			out[k] = own[k]
+	_kits[key] = out
+	return out
+
+
+var _kits := {}
+
+
 ## Race ids for one side, in the order they appear in the data: the playable ones (marked
 ## "launch" in game_data.json, three a side for now), or every race with all = true.
 func race_ids_for_side(side: String, all: bool = false) -> Array[String]:

@@ -13,11 +13,14 @@ extends RefCounted
 
 const MODEL_PATH := "res://assets/gear/weapons/%s_%s_%s_v%02d.glb"
 ## How long each type of weapon is, from the bottom of the grip to the top (metres).
-const LENGTH := {"axe": 0.9, "sword": 0.95, "mace": 0.75, "staff": 1.7, "wand": 0.35, "bow": 1.3}
+const LENGTH := {"axe": 0.9, "sword": 0.95, "mace": 0.75, "staff": 1.7, "wand": 0.35, "bow": 1.3, "crossbow": 0.8}
 ## Where the hand closes on it, as a share of the length from the bottom.
-const GRIP := {"axe": 0.16, "sword": 0.175, "mace": 0.2, "staff": 0.52, "wand": 0.13, "bow": 0.5}
+const GRIP := {"axe": 0.16, "sword": 0.175, "mace": 0.2, "staff": 0.52, "wand": 0.13, "bow": 0.5, "crossbow": 0.62}
 ## Which hand holds each type (the right unless listed).
-const HAND := {"bow": "Left"}
+const HAND := {"bow": "Left", "crossbow": "Left"}
+## Types with no Meshy model yet that are built from simple shapes instead (rather than showing
+## the class's usual weapon): a dwarf Crossbowman's crossbow.
+const STANDIN := ["crossbow"]
 ## Out of a fight weapons ride on the back: where the middle of the weapon goes on the upper
 ## back, in the spine's own space (y up the spine, z out of the chest), how far it leans across
 ## (radians; more tips the top over his right shoulder), and flip for hilt-up (a sword hangs
@@ -30,6 +33,7 @@ const STOW := {
 	"sword": {"at": Vector3(0.0, -0.06, -0.16), "lean": 0.38, "flip": true},
 	"axe": {"at": Vector3(0.0, -0.2, -0.16), "lean": 0.38},
 	"mace": {"at": Vector3(0.0, -0.16, -0.16), "lean": 0.38},
+	"crossbow": {"at": Vector3(0.0, -0.08, -0.18), "lean": -0.45, "flat": true},
 }
 ## How far the weapon sits off the back (metres), and the most it tilts in or out to follow
 ## the back's slope (radians).
@@ -40,7 +44,10 @@ const BACK_TILT := 0.35
 ## The weapon type an item shows for a class ("bow", "staff"...).
 static func type_for(cls: String, item: Dictionary = {}) -> String:
 	var path := model_path(cls, item)
-	return path.get_file().get_slice("_", 1) if path != "" else kind_for(cls)
+	if path != "":
+		return path.get_file().get_slice("_", 1)
+	var own: String = look_of(item).type
+	return own if own in STANDIN else kind_for(cls)
 
 
 ## True if this type goes on the back when not fighting.
@@ -77,7 +84,8 @@ static func stow(model: Node3D, cls: String, item: Dictionary = {}) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "Back"
 	# flat against the back (a bow's curve or a blade's flat across it), leaning over a shoulder
-	var turn := Basis(Vector3(0, 0, 1), float(spot.lean)) * Basis(Vector3.UP, PI / 2.0)
+	# (a crossbow's bow already lies across: flat, it needs no quarter turn)
+	var turn := Basis(Vector3(0, 0, 1), float(spot.lean)) * (Basis() if spot.get("flat", false) else Basis(Vector3.UP, PI / 2.0))
 	if spot.get("flip", false):
 		turn = turn * Basis(Vector3(0, 0, 1), PI)
 	holder.transform = Transform3D(turn, spot.at)
@@ -184,7 +192,7 @@ static func _idle_poses(sk: Skeleton3D) -> Array:
 	return glob
 
 
-const IDLE_CLIPS := ["Idle_02", "Idle", "Alert"]
+const IDLE_CLIPS := HeroAnimator.IDLE_CLIPS
 
 
 static func _global_pose(sk: Skeleton3D, b: int, local: Array, glob: Array) -> Transform3D:
@@ -358,6 +366,8 @@ static func attach(model: Node3D, cls: String, item: Dictionary = {}) -> Node3D:
 		return null
 	# take off what was held before, and let a hand that's now empty open again
 	_clear_hands(sk, side)
+	if type == "crossbow":
+		return _hold_crossbow(sk, cls, item)
 	var mount := BoneAttachment3D.new()
 	mount.name = side + "HandWeapon"
 	mount.bone_name = sk.get_bone_name(bone)
@@ -394,6 +404,8 @@ static func build(cls: String, item: Dictionary = {}) -> Node3D:
 		var weapon := _fit(load(path).instantiate(), path.get_file().get_slice("_", 1))
 		weapon.name = path.get_file().get_basename()
 		return weapon
+	if look_of(item).type == "crossbow":
+		return _standin_crossbow()
 	return _standin_axe()
 
 
@@ -414,7 +426,8 @@ static func model_path(cls: String, item: Dictionary = {}) -> String:
 		for i in [at - d, at + d]:
 			if i >= 0 and i < mats.size():
 				order.append(i)
-	for t in [type, kind_for(cls)]:
+	# a type built from shapes for now (a crossbow) doesn't fall back to the class's own weapon
+	for t in ([type] if type in STANDIN else [type, kind_for(cls)]):
 		for i in order:
 			for v in range(9, 0, -1):
 				var path := MODEL_PATH % [cls, t, mats[i], v]
@@ -462,6 +475,112 @@ static func _fit(inst: Node3D, type: String) -> Node3D:
 	inst.scale = Vector3.ONE * s
 	inst.position = -Vector3(mid.x, grip_y, mid.y) * s
 	return holder
+
+
+## A crossbow is held up to the shoulder along the line from the right hand to the left (at
+## full draw in the archery clips, the right hand by the cheek and the left out in front), and
+## along the left forearm when the hands come together.
+static func _hold_crossbow(sk: Skeleton3D, cls: String, item: Dictionary) -> Node3D:
+	if sk.get_node_or_null(GripFist.node_name("Left")) == null:
+		var fist := GripFist.make(sk, "Left")
+		if fist:
+			sk.add_child(fist)
+	var mount := CrossbowHold.new()
+	mount.name = "LeftHandWeapon"
+	mount.left = sk.find_bone("mixamorig_LeftHand")
+	mount.right = sk.find_bone("mixamorig_RightHand")
+	mount.fore = sk.find_bone("mixamorig_LeftForeArm")
+	sk.add_child(mount)
+	var weapon := build(cls, item)
+	mount.add_child(weapon)
+	return weapon
+
+
+class CrossbowHold:
+	extends Node3D
+	var left := -1
+	var right := -1
+	var fore := -1
+
+	func _ready() -> void:
+		var sk := get_parent() as Skeleton3D
+		if sk:
+			sk.skeleton_updated.connect(_follow)
+
+	## After the skeleton's modifiers (the aim's twist included), so it sits in the hands shown.
+	func _follow() -> void:
+		var sk := get_parent() as Skeleton3D
+		if sk == null or left < 0 or right < 0 or fore < 0:
+			return
+		var l := sk.get_bone_global_pose(left).origin
+		var r := sk.get_bone_global_pose(right).origin
+		var f := sk.get_bone_global_pose(fore).origin
+		var aim := l - r
+		var arm := (l - f).normalized()
+		var w := smoothstep(0.35, 0.6, aim.length())
+		var dir := arm.lerp(aim.normalized(), w).normalized()
+		var up := Vector3.UP
+		if absf(dir.dot(up)) > 0.95:
+			up = Vector3(0, 0, 1)
+		var x := dir.cross(up).normalized()
+		var z := x.cross(dir).normalized()
+		var k := sk.get_bone_global_rest(left).basis.get_scale().x
+		var b := Basis(x, dir, z)
+		if k > 0.0001:
+			b = b.scaled(Vector3.ONE / k)
+		transform = Transform3D(b, l)
+
+
+## A stand-in crossbow of simple shapes, standing like every weapon here: the stock along +Y
+## (butt down, the front up), the fore-grip at the origin, the bow across X and the bolt on top
+## (+Z).
+static func _standin_crossbow() -> Node3D:
+	var cb := Node3D.new()
+	cb.name = "StandInCrossbow"
+	var wood := _mat(Color("#5a3b22"), 0.0, 0.75)
+	var dark := _mat(Color("#2b211a"), 0.0, 0.85)
+	var iron := _mat(Color("#7f868e"), 0.85, 0.35)
+	var string_mat := _mat(Color("#d8ccb0"), 0.0, 0.9)
+	var length: float = LENGTH.crossbow
+	var bottom := -length * float(GRIP.crossbow)
+	var top := bottom + length
+	# the stock: a long box, deeper at the butt
+	_box(cb, Vector3(0.05, length * 0.78, 0.07), wood, Vector3(0, bottom + length * 0.39, 0))
+	_box(cb, Vector3(0.055, 0.2, 0.12), wood, Vector3(0, bottom + 0.1, -0.025))
+	_box(cb, Vector3(0.06, 0.03, 0.13), dark, Vector3(0, bottom + 0.005, -0.025))
+	# the trigger guard and the rail on top
+	_box(cb, Vector3(0.015, 0.06, 0.05), iron, Vector3(0, bottom + 0.3, -0.055))
+	_box(cb, Vector3(0.03, length * 0.5, 0.01), dark, Vector3(0, top - length * 0.3, 0.04))
+	# the bow (prod) across the front, swept back a little at the tips, and its iron stirrup
+	for side in [-1.0, 1.0]:
+		var limb := _box(cb, Vector3(0.3, 0.04, 0.03), iron, Vector3(side * 0.15, top - 0.08, 0.02))
+		limb.rotation.z = side * -0.18
+	var stirrup := _cyl(cb, 0.04, 0.04, 0.012, iron, Vector3(0, top + 0.02, 0.02))
+	stirrup.rotation.x = PI / 2.0
+	# the string, drawn back to the nut, and a bolt on the rail
+	for side in [-1.0, 1.0]:
+		var st := _box(cb, Vector3(0.006, 0.006, 0.006), string_mat, Vector3.ZERO)
+		var a := Vector3(side * 0.29, top - 0.13, 0.025)
+		var b := Vector3(0, top - 0.33, 0.045)
+		st.position = (a + b) / 2.0
+		st.scale = Vector3(1, (a - b).length() / 0.006, 1)
+		st.rotation.z = atan2(-(a - b).x, (a - b).y)
+	var bolt := _cyl(cb, 0.008, 0.008, 0.34, wood, Vector3(0, top - 0.17, 0.055))
+	bolt.rotation.x = 0.0
+	var tip := _cyl(cb, 0.0, 0.016, 0.05, iron, Vector3(0, top + 0.02, 0.055))
+	tip.rotation.x = 0.0
+	return cb
+
+
+static func _box(parent: Node3D, size: Vector3, m: Material, pos: Vector3) -> MeshInstance3D:
+	var bm := BoxMesh.new()
+	bm.size = size
+	var mi := MeshInstance3D.new()
+	mi.mesh = bm
+	mi.material_override = m
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
 
 
 static func _standin_axe() -> Node3D:

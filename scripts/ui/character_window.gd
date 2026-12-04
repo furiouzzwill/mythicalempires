@@ -262,7 +262,7 @@ func _take_off(slot: String) -> void:
 func refresh() -> void:
 	var c := GameState.current()
 	var race: Dictionary = GameData.races.get(Hero.race, {})
-	var klass: Dictionary = GameData.classes.get(Hero.cls, {})
+	var klass: Dictionary = GameData.class_for(Hero.race, Hero.cls)
 	_name.text = Hero.char_name
 	_sub.text = "Level %d %s %s" % [Hero.level, race.get("name", ""), klass.get("name", Hero.cls.capitalize())]
 	if race.get("city", "") != "":

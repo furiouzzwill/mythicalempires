@@ -22,7 +22,8 @@ func _run() -> void:
 		else:
 			out = a
 	var gs = root.get_node("GameState")
-	var model: Node3D = gs.model_scene(opt.race, opt.sex, opt["class"]).instantiate()
+	# the body as the game builds it (sized for its race, with any moves it borrows)
+	var model: Node3D = gs.build_body({"race": opt.race, "sex": opt.sex, "class": opt["class"]})
 
 	var vp := SubViewport.new()
 	vp.size = Vector2i(CELL, CELL)
@@ -45,7 +46,7 @@ func _run() -> void:
 	var anim := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	var clip: String = opt.clip
 	if clip == "":
-		for c in ["Idle_02", "Idle", "Alert"]:
+		for c in HeroAnimator.IDLE_CLIPS:
 			if anim.has_animation(c):
 				clip = c
 				break
@@ -55,6 +56,12 @@ func _run() -> void:
 	await process_frame
 	var wp = load("res://scripts/characters/weapons.gd")
 	var item := {"name": opt.item} if opt.item != "" else {}
+	# a race's own weapon for the class (a dwarf Runesmith's hammer), as the game shows it
+	var kit: Dictionary = root.get_node("GameData").class_for(opt.race, opt["class"]).get("weapon", {})
+	if not kit.is_empty():
+		item["base"] = kit.type
+		item["mat"] = wp.look_of(item).mat
+		opt["class"] = kit.get("models", opt["class"])
 	if opt.where == "back":
 		wp.stow(model, opt["class"], item)
 	else:

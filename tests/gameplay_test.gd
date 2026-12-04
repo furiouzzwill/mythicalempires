@@ -44,6 +44,7 @@ func _initialize() -> void:
 	await _city()
 	await _casting()
 	await _carry_and_aim()
+	await _dwarf_kits()
 	await _dying()
 	await _warrior_kit()
 	await _windows()
@@ -483,6 +484,10 @@ func _carry_and_aim() -> void:
 	var sk := func() -> Skeleton3D: return p.model.find_children("*", "Skeleton3D", true, false)[0]
 	c.clear_target()
 	gp.move_player({"pos": Vector3(-50, 0, 120), "yaw": 1.57})
+	var waited := 0.0
+	while c.in_combat() and waited < 20.0:  # anything still chasing gives up first
+		await seconds(0.5)
+		waited += 0.5
 	await seconds(c.SHEATHE_AFTER + 0.5)
 	check(sk.call().get_node_or_null("BackWeapon") != null and sk.call().get_node_or_null("RightHandWeapon") == null,
 		"out of a fight the warrior's sword is on his back")
@@ -550,6 +555,210 @@ func _carry_and_aim() -> void:
 	p.set_weapon(hero.equip.get("weapon", {}))
 	hero.refill()
 	await frames(3)
+
+
+## Dwarves play each class their own way: a hammer-and-shield Warrior with a Grudge, the
+## Crossbowman and the Runesmith, none of them sharing an ability with the Valorian classes.
+func _dwarf_kits() -> void:
+	var c = gp.combat
+	var p = gp.player
+	var gs := root.get_node("GameState")
+	var data := root.get_node("GameData")
+	var keep := {"race": hero.race, "cls": hero.cls, "level": hero.level}
+	for cls in ["warrior", "ranger", "mage"]:
+		var mine: Array = data.class_for("thalindor", cls).abilities
+		var theirs: Array = data.class_for("valoria", cls).abilities
+		check(mine.size() == theirs.size() and mine.all(func(id) -> bool: return not id in theirs),
+			"the dwarf %s has %d abilities of their own: %s" % [cls, mine.size(), mine])
+	check(data.class_for("thalindor", "ranger").name == "Crossbowman" and data.class_for("thalindor", "mage").name == "Runesmith"
+		and data.class_for("valoria", "ranger").name == "Ranger", "dwarves play the Crossbowman and the Runesmith")
+	hero.race = "thalindor"
+	gs.character["race"] = "thalindor"
+	hero.level = 10
+	gp.move_player({"pos": KIT_SPOT, "yaw": 0.0})
+	await frames(3)
+	var o: Vector3 = p.global_position
+
+	# ---- the Warrior
+	await _be(gs, p, "warrior")
+	var a = await _mob(o + Vector3(2.2, 0, 0))
+	c.select(a)
+	check(_use(c, 0) and c._sunder.has(a) and a.hp < a.max_hp, "Hammer Blow hurts and sunders")
+	check(_use(c, 2) and a._stun > 1.5, "Shield Bash stuns")
+	c.grudge = 0
+	for i in 3:
+		c.take_hit(a, 5.0)
+	check(c.grudge == 3, "every hit taken is a Grudge (%d)" % c.grudge)
+	_use(c, 0)
+	check(c.grudge == 0, "the next ability spends the Grudge")
+	var ahead = await _mob(o + Vector3(4.0, 0, 0.5))
+	var behind = await _mob(o + Vector3(-4.0, 0, 0))
+	p.face_point(ahead.global_position)
+	check(_use(c, 3) and ahead._slow > 0.0 and behind._slow == 0.0, "Shockwave slows what's in front, not behind")
+	hero.hp = float(hero.stats().max_hp)
+	var hp0: float = hero.hp
+	c.take_hit(a, 60.0)
+	var plain: float = hp0 - hero.hp
+	hero.hp = hp0
+	check(_use(c, 4), "Stoneform")
+	c.take_hit(a, 60.0)
+	check(hp0 - hero.hp < plain * 0.7, "Stoneform takes the edge off: %.0f instead of %.0f" % [hp0 - hero.hp, plain])
+	hero.hp = float(hero.stats().max_hp) * 0.3
+	var low: float = hero.hp
+	check(_use(c, 5), "Hearty Ale")
+	c.take_hit(a, 5.0)
+	await seconds(2.0)
+	check(hero.hp > low + float(hero.stats().max_hp) * 0.05 and not c._hots.is_empty(), "the ale heals over time, through a hit")
+	var full_hit := await _damage_by(c, 6, true)
+	var low_hit := await _damage_by(c, 6, false)
+	check(low_hit > full_hit * 1.4, "Avenging Blow hits harder when he's hurt: %.0f against %.0f" % [low_hit, full_hit])
+	hero.refill()
+	check(_use(c, 7), "Wrath of the Mountain")
+	var ahp: float = a.hp
+	c.take_hit(a, 40.0)
+	check(a.hp < ahp - 10.0, "an enemy that hits him takes it back (%.0f)" % (ahp - a.hp))
+	var end = await _mob(o + Vector3(12.0, 0, 0))
+	var mid = await _mob(o + Vector3(6.0, 0, 0.4))
+	c.select(end)
+	c.cds.clear()
+	check(_use(c, 1), "Shield Rush")
+	await seconds(1.0)
+	check(mid._stun > 0.0 and end._stun > 0.0, "Shield Rush knocks down everything on the way and the target")
+
+	# ---- the Crossbowman
+	await _be(gs, p, "ranger")
+	check(p.weapon != null and String(p.weapon.name) == "StandInCrossbow", "the Crossbowman carries a crossbow (%s)" % (p.weapon.name if p.weapon else "none"))
+	var t = await _mob(o + Vector3(10.0, 0, 0))
+	var back = await _mob(o + Vector3(15.0, 0, 0.3))
+	c.select(t)
+	check(_use(c, 0), "Piercing Bolt")
+	await seconds(1.6)
+	check(t.hp < t.max_hp and back.hp < back.max_hp, "the bolt goes through into the one behind (%.0f %.0f, %s %s)" % [t.max_hp - t.hp, back.max_hp - back.hp, t.global_position - o, back.global_position - o])
+	check(p.weapon != null and "fore" in p.weapon.get_parent(), "shooting brings the crossbow up to the shoulder")
+	var near = await _mob(o + Vector3(10.0, 0, 2.5))
+	check(_use(c, 1), "Blackpowder Bolt")
+	await seconds(1.6)
+	check(near.hp < near.max_hp, "the blast catches the one beside it")
+	check(_use(c, 2) and c._ground.size() == 1, "Iron Trap is set")
+	var walker = await _mob(o + Vector3(8.0, 0, 8.0))
+	walker._root = 0.0
+	walker.global_position = o
+	await frames(3)
+	check(walker._root > 2.0 and c._ground.is_empty(), "the first one to step on it is caught")
+	check(_use(c, 3), "Rapid Reload")
+	c.auto_t = 0.0
+	await frames(2)
+	check(c.auto_t < 1.6, "Rapid Reload shoots twice as often (next in %.1f s)" % c.auto_t)
+
+	# ---- the Runesmith
+	await _be(gs, p, "mage")
+	check(p.weapon != null and String(p.weapon.name) == "warrior_mace_worn_v01", "the Runesmith carries a hammer")
+	var r1 = await _mob(o + Vector3(9.0, 0, 0))
+	var r2 = await _mob(o + Vector3(9.0, 0, 4.0))
+	c.select(r1)
+	check(_use(c, 0), "Lightning Rune")
+	await seconds(1.2)
+	check(r1.hp < r1.max_hp and r2.hp < r2.max_hp, "the lightning jumps to the next enemy")
+	r1.hp = r1.max_hp
+	check(_use(c, 1) and not c.cast.is_empty(), "Rune of Fire is cast")
+	await seconds(1.3)
+	check(c._ground.size() == 1, "the rune burns on the ground")
+	await seconds(2.2)
+	check(r1.hp < r1.max_hp, "enemies on it burn")
+	check(_use(c, 2) and c.shield > 0.0, "Rune of Warding")
+	var whp: float = hero.hp
+	c.take_hit(r1, 30.0)
+	check(is_equal_approx(hero.hp, whp), "the ward soaks up the hit")
+	r1._stun = 0.0
+	check(_use(c, 3), "Thunder Hammer")
+	await seconds(1.0)
+	check(r1._stun > 0.5, "the hammer stuns")
+
+	_park_mobs()
+	c.attackers.clear()
+	c.clear_target()
+	c.buffs.clear()
+	c.shield = 0.0
+	hero.race = keep.race
+	gs.character["race"] = keep.race
+	hero.level = keep.level
+	await _be(gs, p, keep.cls)
+	await seconds(0.5)
+
+
+## Play as a class (the current race), with a full bar and nothing on cooldown.
+const KIT_SPOT := Vector3(-46, 0, 128)
+
+
+func _be(gs, p, cls: String) -> void:
+	_park_mobs()
+	gp.move_player({"pos": KIT_SPOT, "yaw": 0.0})  # back where the class's checks start (a rush moves him)
+	gp.combat.clear_target()
+	hero.cls = cls
+	gs.character["class"] = cls
+	p.set_model(gs.build_body(gs.character))
+	p.set_weapon(hero.equip.get("weapon", {}))
+	hero.refill()
+	gp.combat.cds.clear()
+	await frames(3)
+
+
+## Moves the kit checks' monsters well out of the way and lets them be used again.
+func _park_mobs() -> void:
+	var i := 0
+	for m in get_nodes_in_group("monsters"):
+		if m.has_meta("kit_test"):
+			m.remove_meta("kit_test")
+			var far: Vector3 = gp.player.global_position + Vector3(250.0, 0, i * 6.0)
+			m.global_position = Vector3(far.x, gp.ground(far.x, far.z), far.z)
+			m.home = m.global_position
+			m.camp_center = m.global_position
+			m.state = m.IDLE
+			m._root = 999.0
+			gp.combat.attackers.erase(m)
+			i += 1
+
+
+## A tough monster held in place at a spot, for the kit checks.
+func _mob(at: Vector3):
+	for m in get_nodes_in_group("monsters"):
+		if m.is_alive() and not m.is_dummy() and not m.has_meta("kit_test") and m.kind in ["thornback_boar", "grey_wolf"]:
+			m.set_meta("kit_test", true)
+			m.global_position = Vector3(at.x, gp.ground(at.x, at.z), at.z)
+			m.home = m.global_position  # home is here now, so it doesn't leash off
+			m.camp_center = m.global_position
+			m.camp_radius = 0.0  # and it doesn't wander off the spot
+			m.state = m.IDLE
+			m._stun = 0.0
+			m._slow = 0.0
+			m.max_hp = 50000.0
+			m.hp = 50000.0
+			m._root = 999.0
+			await frames(1)
+			return m
+	check(false, "a monster to test on")
+	return null
+
+
+## Use an ability right away: full resource, no global cooldown.
+func _use(c, slot: int) -> bool:
+	c.gcd = 0.0
+	hero.res = float(hero.stats().res_max)
+	return c.use_ability(slot)
+
+
+## How much an ability takes off a fresh monster, at full health or nearly dead.
+func _damage_by(c, slot: int, full: bool) -> float:
+	var m = await _mob(gp.player.global_position + Vector3(0, 0, 2.2))
+	c.select(m)
+	c.cds.clear()
+	hero.hp = float(hero.stats().max_hp) * (1.0 if full else 0.1)
+	c.grudge = 0
+	c._rng.seed = 7  # the same roll (and crit or not) both times
+	var before: float = m.hp
+	_use(c, slot)
+	await frames(1)
+	return before - m.hp
 
 
 ## Arrows in flight.

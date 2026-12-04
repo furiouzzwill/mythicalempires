@@ -123,14 +123,26 @@ func set_weapon(item) -> void:
 	if model == null or anim == null:
 		return
 	var it: Dictionary = item if item is Dictionary else {}
-	var cls := str(GameState.current().get("class", ""))
-	var on_back := not _drawn and Weapons.stows(Weapons.type_for(cls, it))
+	var c := GameState.current()
+	var cls := str(c.get("class", ""))
+	# a race's own take on the class can carry another weapon (a dwarf Crossbowman's crossbow,
+	# a Runesmith's hammer, borrowed from the warrior's models): shown in the item's material
+	var shown := it
+	var from := cls
+	var kit: Dictionary = GameData.class_for(str(c.get("race", "")), cls).get("weapon", {})
+	if not kit.is_empty():
+		shown = it.duplicate()
+		shown["base"] = str(kit.get("type", ""))
+		if not shown.has("mat"):
+			shown["mat"] = Weapons.look_of(it).mat
+		from = str(kit.get("models", cls))
+	var on_back := not _drawn and Weapons.stows(Weapons.type_for(from, shown))
 	var key := str(it.get("id", it.get("name", "none"))) + ("/back" if on_back else "/hand")
 	if weapon and is_instance_valid(weapon) and key == _weapon_key:
 		return
 	_weapon_key = key
 	_weapon_item = it
-	weapon = Weapons.stow(model, cls, it) if on_back else Weapons.attach(model, cls, it)
+	weapon = Weapons.stow(model, from, shown) if on_back else Weapons.attach(model, from, shown)
 
 
 func camera() -> Camera3D:
@@ -368,7 +380,7 @@ func _is_moving() -> bool:
 
 ## 1-4: the class's abilities (casting ones wind up for their cast time); Z: weapon out.
 func _preview_key(key: Key) -> void:
-	var cls: Dictionary = GameData.classes.get(GameState.current().get("class", ""), {})
+	var cls: Dictionary = GameData.class_for(str(GameState.current().get("race", "")), str(GameState.current().get("class", "")))
 	var ids: Array = cls.get("abilities", [])
 	var i := int(key) - KEY_1
 	if i >= 0 and i < ids.size():

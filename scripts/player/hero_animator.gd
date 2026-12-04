@@ -12,8 +12,9 @@ extends RefCounted
 ## Which clip plays each part, best first (names as Meshy exports them). Walking backward is
 ## the walk played in reverse, so it moves in the same style as walking forward (Meshy's own
 ## Walk Backward clip comes from a different mover and looks like someone else).
+const IDLE_CLIPS := ["Idle_02", "Idle", "Idle_6", "Idle_4", "Alert"]
 const ROLES := {
-	"idle": ["Idle_02", "Idle", "Idle_6", "Idle_4", "Alert"],
+	"idle": IDLE_CLIPS,
 	"combat": ["Axe_Stance", "Combat_Stance", "Idle_02", "Idle", "Alert"],
 	"walk": ["Walking_Woman", "Walking"],
 	"run": ["Running"],
@@ -70,6 +71,25 @@ const MOVES := {
 	"disengage": {"clip": "Back_Jump", "from": 0.0, "to": 0.93, "speed": 1.15},
 	"volley": {"clip": "Draw_and_Shoot_from_Back", "from": 3.4, "to": 6.5, "speed": 1.8, "release": 5.83, "aim": 52},
 	"arrow": {"clip": "Archery_Shot", "from": 2.05, "to": 4.35, "speed": 1.7, "release": 3.92, "aim": 93},
+	# the dwarf warrior (Ironbreaker's hammer and shield)
+	"hammer_blow": {"clip": "Attack", "from": 0.3, "to": 2.0, "speed": 1.5},
+	"shield_rush": {"clip": "Charged_Slash", "from": 0.2, "to": 1.6, "speed": 1.2},
+	"shield_bash": {"clip": "Double_Combo_Attack", "from": 0.0, "to": 1.0, "speed": 1.4},
+	"shockwave": {"clip": "Charged_Ground_Slam", "from": 0.2, "to": 2.8, "speed": 1.8},
+	"stoneform": {"clip": "Chest_Pound_Taunt", "from": 1.9, "to": 4.5, "speed": 1.6},
+	"hearty_ale": {"clip": "Chest_Pound_Taunt", "from": 0.3, "to": 2.2, "speed": 1.4},
+	"avenging_blow": {"clip": "Triple_Combo_Attack", "from": 1.85, "to": 2.9, "speed": 1.2},
+	"mountain_wrath": {"clip": "Sword_Shout", "from": 0.3, "to": 2.6, "speed": 1.5},
+	# the dwarf Crossbowman: the archery clips, crossbow up to the shoulder
+	"piercing_bolt": {"clip": "Archery_Shot", "from": 2.15, "to": 4.3, "speed": 2.0, "release": 3.92, "aim": 93},
+	"explosive_bolt": {"clip": "Archery_Shot", "from": 2.15, "to": 4.3, "speed": 1.8, "release": 3.92, "aim": 93},
+	"iron_trap": {"clip": "Charged_Ground_Slam", "from": 0.6, "to": 2.2, "speed": 1.6},
+	"rapid_reload": {"clip": "Archery_Shot_1", "from": 0.25, "to": 1.0, "speed": 1.0},
+	# the dwarf Runesmith
+	"lightning_rune": {"clip": "mage_soell_cast", "from": 0.35, "to": 1.6, "speed": 1.25, "release": 0.58},
+	"rune_of_fire": {"clip": "Charged_Spell_Cast", "from": 0.0, "to": 2.6, "release": 1.95},
+	"rune_of_warding": {"clip": "mage_soell_cast_1", "from": 0.25, "to": 2.2, "speed": 1.4},
+	"thunder_hammer": {"clip": "Attack", "from": 0.1, "to": 1.5, "speed": 1.5},
 }
 
 ## Each jump clip's take-off, landing and back-on-its-feet times (seconds), and how fast to
