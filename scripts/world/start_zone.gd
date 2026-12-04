@@ -166,13 +166,15 @@ func _ground_material() -> ShaderMaterial:
 	for layer in defaults:
 		var d: Dictionary = g.get(layer, defaults[layer])
 		var tex: String = d.get("tex", defaults[layer].tex)
-		m.set_shader_parameter("%s_albedo" % layer, load(MaterialLibrary.TEX % [tex, "albedo"]))
-		m.set_shader_parameter("%s_normal" % layer, load(MaterialLibrary.TEX % [tex, "normal"]))
+		m.set_shader_parameter("%s_albedo" % layer, load(MaterialLibrary.tex_path(tex, "albedo")))
+		m.set_shader_parameter("%s_normal" % layer, load(MaterialLibrary.tex_path(tex, "normal")))
 		var mul: Array = d.get("mul", [1, 1, 1])
 		m.set_shader_parameter("%s_mul" % layer, Vector3(float(mul[0]), float(mul[1]), float(mul[2])))
 		m.set_shader_parameter("%s_sat" % layer, float(d.get("sat", 1.0)))
 		if d.has("tile"):
 			m.set_shader_parameter("%s_tile" % layer, float(d.tile))
+	if g.get("rock", {}).get("side", false):
+		m.set_shader_parameter("rock_side", true)
 	var pm: Array = g.get("patch_mul", [0.85, 0.85, 0.85])
 	m.set_shader_parameter("patch_mul", Vector3(float(pm[0]), float(pm[1]), float(pm[2])))
 	if g.has("glow"):
@@ -796,15 +798,37 @@ func _cliff(at: Vector2, h: float, pw: float, ph: float, fw: float, fh: float) -
 	var mi := MeshInstance3D.new()
 	mi.name = "Cliff"
 	mi.mesh = tool.commit()
-	var rock := _mat("rock/#6a6662").duplicate() as StandardMaterial3D
-	rock.vertex_color_use_as_albedo = true
-	mi.material_override = rock
+	mi.material_override = _cliff_mat()
 	add_child(mi)
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	cs.shape = mi.mesh.create_trimesh_shape()
 	body.add_child(cs)
 	mi.add_child(body)
+
+
+## The cliff's rock: plain grey rock, or the zone's own rock when its ground names a picture of
+## a cliff face for it ("rock": {"tex": "thalindor/frost_cliff", "side": true, "tile": 16}), so
+## the cliff and the mountains round the edge are the same stone. Darker in the gullies.
+func _cliff_mat() -> StandardMaterial3D:
+	var r: Dictionary = land.get("ground", {}).get("rock", {})
+	var m: StandardMaterial3D
+	if r.get("side", false):
+		m = StandardMaterial3D.new()
+		var tex: String = r.tex
+		m.albedo_texture = load(MaterialLibrary.tex_path(tex, "albedo"))
+		m.normal_enabled = true
+		m.normal_texture = load(MaterialLibrary.tex_path(tex, "normal"))
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		m.uv1_scale = Vector3.ONE / float(r.get("tile", 16.0))
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		m.roughness = 0.9
+		m.albedo_color = Color(0.84, 0.85, 0.88)  # it faces the sun, so a shade darker to match the slopes
+	else:
+		m = _mat("rock/#6a6662").duplicate() as StandardMaterial3D
+	m.vertex_color_use_as_albedo = true
+	return m
 
 
 ## A giant guardian statue: the Meshy model when there is one, otherwise a dwarf in stone.

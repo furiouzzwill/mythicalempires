@@ -8,6 +8,14 @@ extends RefCounted
 
 const TEX := "res://assets/textures/valoria/%s_%s.jpg"
 
+
+## A texture by name: Valoria's ("rock"), or another set's by folder ("thalindor/frost_cliff").
+## kind is "albedo" or "normal".
+static func tex_path(name: String, kind: String) -> String:
+	if "/" in name:
+		return "res://assets/textures/%s_%s.jpg" % [name, kind]
+	return TEX % [name, kind]
+
 ## name: texture, metres covered by one tile, and optional tint, roughness, metal, glow, two-sided
 const DEFS := {
 	"stone_white": {"tex": "stone_white", "tile": 2.4},

@@ -144,6 +144,11 @@ the dwarves' pieces in `assets/world/thalindor/`:
   carved plinth), banners and braziers. The gate stands open from the start: walking up to it
   takes you into the mountain (`leads_to`) whenever you like. (A zone can still keep its gate
   shut until a quest is handed in with `opens_after`.)
+- **The mountains** round the pass and the cliff the gate is carved into are Will's snowy
+  cliff rock (`textures/thalindor/frost_cliff`). The zone's ground names it as its rock layer
+  with `"side": true`: a picture of a cliff face is laid on the slopes from the side, upright,
+  so the snow stays on the ledges, and the gate's cliff takes the same stone. Any zone's ground
+  can name a texture from another folder this way (`"tex": "thalindor/frost_cliff"`).
 - **The hall of King Durin** (`scenes/thalindor_hall.tscn`, `scripts/world/thalindor_hall.gd`)
   is inside: a gold-ribbed tunnel opens, under Will's Golden Mountain Gate arch
   (`thalindor_arch_v01.glb`, on a landing at the tunnel's mouth), onto a causeway 130 m long

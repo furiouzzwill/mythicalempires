@@ -47,12 +47,14 @@
         ]
       },
       "rock": {
-        "tex": "rock",
-        "sat": 0.5,
+        "tex": "thalindor/frost_cliff",
+        "side": true,
+        "tile": 16,
+        "sat": 0.9,
         "mul": [
-          0.95,
-          0.97,
-          1.05
+          1.0,
+          1.0,
+          1.04
         ]
       },
       "patch_mul": [
