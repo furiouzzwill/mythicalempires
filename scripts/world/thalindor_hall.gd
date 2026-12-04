@@ -487,7 +487,7 @@ func _build_forges() -> void:
 			_piece("anvil", Vector3(lip - 3.2, 0, z + zv), -PI / 2.0, 0.95)
 	else:
 		_kit("anvil", Vector3(anvil_x, 0, z), PI / 2.0, 1.6)
-	# down the left wall: the workbench, a grindstone, the racks and crates
+	# down the left wall: the workbench, a grindstone, the racks and a coal chest
 	var north := z - half
 	if ResourceLoader.exists(KIT % "workbench"):
 		_piece("workbench", Vector3(x0 + 17.6, 0, north + 0.62 * 1.15 + 0.15), 0.0, 1.15)
@@ -496,7 +496,6 @@ func _build_forges() -> void:
 	_grindstone(Vector3(x0 + 20.2, 0, north + 1.0), 0.0)
 	_tool_rack(Vector3(x0 + 10.0, 0, north), Vector3(0, 0, 1), 2.8)
 	_weapon_rack(Vector3(x0 + 3.2, 1.1, north), Vector3(0, 0, 1))
-	_kit("crate", Vector3(x0 + 8.0, 0, north + 1.0), 0.2, 1.0)
 	_coal(Vector3(x0 + 12.0, 0, north), Vector3(0, 0, 1), 1.1)
 	# down the right wall: the weapon racks, an ore cart, the ingot store and a coal chest
 	var south := z + half
