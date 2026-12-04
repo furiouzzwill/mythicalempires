@@ -387,10 +387,10 @@ func _side_hall(side: int) -> float:
 ## The Deep Forges (east), after Will's picture of the Grand Dwarven Forge: three of his
 ## forges side by side on a raised step along the back wall, their stone chimneys running up
 ## into the rock with a gold-framed panel on each and the Thalindor banner on the middle one,
-## tool racks and quenching barrels between them, his bellows at either end and a molten
+## tool racks between them, his bellows at either end and a molten
 ## channel glowing along the step's edge. His great anvil stands in the middle of the floor
 ## (Dorrin Emberhand works it: fp_dorrin in the zone file) with a smaller one before each side
-## forge; his workbench and a grindstone down the left wall, ore, ingots, sacks and barrels
+## forge; his workbench and a grindstone down the left wall, ore, ingots and sacks
 ## down the right, lanterns hanging on chains and a glowing slot in the floor by the door.
 ## Without Will's forge model the forges are Valoria's kit pieces.
 func _build_forges() -> void:
@@ -467,10 +467,9 @@ func _build_forges() -> void:
 		else:
 			_kit("forge", Vector3(back - 1.6, step, fz), -PI / 2.0, 1.5)
 			_kit("forge_hood", Vector3(back - 1.6, step + 1.7, fz), -PI / 2.0, 1.5, false)
-	# between the forges: a tool rack on the wall and a quenching barrel
+	# between the forges: a tool rack against the wall
 	for zv in [-3.9, 3.9]:
 		_tool_rack(Vector3(back - 0.15, step, z + zv), Vector3(-1, 0, 0), 2.5)
-		_kit("barrel", Vector3(back - 3.9, step, z + zv), 0.0, 1.0)
 	_banner(Vector3(fx + 0.3 * k - 0.55 * k - 0.1, step + 4.0 * k + 0.2, z), -PI / 2.0, 2.6)
 	# the bellows at either end, blowing toward the forges
 	for zs in [-1, 1]:
@@ -486,10 +485,9 @@ func _build_forges() -> void:
 		_hammer(Vector3(anvil_x - 0.95, 0, z + 0.9), 0.4)
 		for zv in [-7.8, 7.8]:
 			_piece("anvil", Vector3(lip - 3.2, 0, z + zv), -PI / 2.0, 0.95)
-			_kit("barrel", Vector3(lip - 3.0, 0, z + zv + signf(zv) * 1.5), 0.0, 0.8)
 	else:
 		_kit("anvil", Vector3(anvil_x, 0, z), PI / 2.0, 1.6)
-	# down the left wall: the workbench, a grindstone, a rack of tools, crates and barrels
+	# down the left wall: the workbench, a grindstone, the racks and crates
 	var north := z - half
 	if ResourceLoader.exists(KIT % "workbench"):
 		_piece("workbench", Vector3(x0 + 17.6, 0, north + 0.62 * 1.15 + 0.15), 0.0, 1.15)
@@ -497,15 +495,13 @@ func _build_forges() -> void:
 		_kit("workbench", Vector3(x0 + 17.6, 0, north + 1.4), 0.0, 1.0)
 	_grindstone(Vector3(x0 + 20.2, 0, north + 1.0), 0.0)
 	_tool_rack(Vector3(x0 + 10.0, 0, north), Vector3(0, 0, 1), 2.8)
-	_weapon_rack(Vector3(x0 + 3.2, 1.7, north), Vector3(0, 0, 1))
+	_weapon_rack(Vector3(x0 + 3.2, 1.1, north), Vector3(0, 0, 1))
 	for p in [[8.0, 1.0, 0.2], [12.1, 1.0, -0.3]]:
 		_kit("crate", Vector3(x0 + p[0], 0, north + p[1]), p[2], 1.0)
-	for p in [[2.0, 1.0], [3.2, 1.4], [4.0, 0.8]]:
-		_kit("barrel", Vector3(x0 + p[0], 0, north + p[1]), 0.0, 1.0)
-	# down the right wall: ore in crates and a cart, ingots, sacks and barrels, a tool rack
+	# down the right wall: ore in crates and a cart, ingots, sacks, the weapon racks
 	var south := z + half
 	_weapon_rack(Vector3(x0 + 10.0, 1.1, south), Vector3(0, 0, -1))
-	_weapon_rack(Vector3(x0 + 3.2, 1.7, south), Vector3(0, 0, -1))
+	_weapon_rack(Vector3(x0 + 3.2, 1.1, south), Vector3(0, 0, -1))
 	var cart := _kit("cart", Vector3(x0 + 12.0, 0, south - 2.0), PI * 0.5, 1.0)
 	_ore(Vector3(x0 + 12.0, KitBuilding.model_aabb(cart).end.y * 0.75, south - 2.0), 0.6, 14)
 	var table := _kit("crate", Vector3(x0 + 16.4, 0, south - 1.0), 0.0, 1.2)
@@ -518,8 +514,6 @@ func _build_forges() -> void:
 	for p in [[19.0, 1.0], [20.4, 1.0]]:
 		var c := _kit("crate", Vector3(x0 + p[0], 0, south - p[1]), 0.1, 1.0)
 		_ore(Vector3(x0 + p[0], KitBuilding.model_aabb(c).end.y, south - p[1]), 0.45, 9)
-	for p in [[2.0, 1.0], [3.0, 1.8], [4.2, 1.0]]:
-		_kit("barrel", Vector3(x0 + p[0], 0, south - p[1]), 0.0, 1.0)
 	# lanterns on chains, and a glowing slot in the floor by the door
 	for u in [8.0, 20.0]:
 		for zs in [-1, 1]:
