@@ -129,8 +129,8 @@ the dwarves' pieces in `assets/world/thalindor/`:
   crates, barrels, cart, anvil and the quartermaster's stall, placed from the fire.
 - **The Gates of Thalindor** are carved into a cliff that closes off the end of the pass
   (`gate.kit.cliff`): a smooth carved face round a tall doorway in a stepped gold frame, a
-  giant guardian statue either side (`statue.model` when it exists, a dwarf in stone until
-  then), banners and braziers. The stone doors stay shut until the zone's last quest is
+  giant guardian statue either side (Stonebeard the Mountain King, `statue.model`, on his own
+  carved plinth), banners and braziers. The stone doors stay shut until the zone's last quest is
   handed in (`opens_after`, fp_q4: "The gates open for those who earn it"), then swing in.
   Walk through them into the mountain (`leads_to`).
 - **The hall of King Durin** (`scenes/thalindor_hall.tscn`, `scripts/world/thalindor_hall.gd`)
@@ -140,8 +140,8 @@ the dwarves' pieces in `assets/world/thalindor/`:
   statue each side and the Thalindor crest in gold on the wall behind. King Durin Stoneheart
   (`ThroneKing`, press F) and two royal guards stand there; a side walkway leads to the shut
   doors of the Deep Forges and the Market Halls, for later. Walk back into the doors to go
-  out. Meshy models drop in by name when they exist: `thalindor_statue_v01.glb`,
-  `thalindor_throne_v01.glb`, `npcs/durin_v01.glb`, `npcs/thalindor_guard_v01.glb`.
+  out. The same statue stands either side of the dais. Meshy models drop in by name when they
+  exist: `thalindor_throne_v01.glb`, `npcs/durin_v01.glb`, `npcs/thalindor_guard_v01.glb`.
 - **A frozen stream** crosses the pass (`land.streams`: the ground cuts an icy bed that
   follows the lie of the land) and the road crosses it on the Fantasy Stone Bridge
   (`land.bridges`). Its steps are too steep to climb, so the hero walks on a hidden walkway

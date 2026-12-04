@@ -232,12 +232,13 @@
           16
         ],
         "statue": {
-          "height": 24,
+          "height": 22,
+          "offset": 12.2,
           "model": "res://assets/world/thalindor/thalindor_statue_v01.glb"
         },
         "banner": {
           "model": "res://assets/world/thalindor/thalindor_banner_v01.glb",
-          "scale": 2.2
+          "scale": 1.6
         },
         "brazier": {
           "model": "res://assets/world/thalindor/thalindor_brazier_v01.glb",

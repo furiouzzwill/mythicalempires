@@ -283,7 +283,7 @@ func _build_throne() -> void:
 			_box(Vector3(0.5, 0.9, 2.0), throne_at + Vector3(side * 1.35, 1.6, 0), _mat("stone_grey/#5d645f"))
 	# a guardian statue each side of the dais, facing the hall
 	for side in [-1, 1]:
-		_statue(Vector3(side * 13.5, 0, -105.0), 16.0)
+		_statue(Vector3(side * 14.0, 0, -105.0), 14.0)
 	for side in [-1, 1]:
 		_brazier(Vector3(side * 8.0, 0, dais_front + 7.5))
 		_brazier(Vector3(side * 5.2, 3.0, -104.0))
@@ -436,8 +436,12 @@ func _banner(at: Vector3, yaw: float, k: float) -> void:
 
 ## A giant guardian: Will's statue model when there is one, otherwise a dwarf carved in stone.
 func _statue(at: Vector3, h: float) -> void:
-	if ResourceLoader.exists(KIT % "statue"):
-		_fit(KIT % "statue", at, h, 0.0)
+	if ResourceLoader.exists(KIT % "statue"):  # Stonebeard the Mountain King, on his own plinth
+		var m := _fit(KIT % "statue", at, h, 0.0)
+		m.name = "Guardian"
+		var box := KitBuilding.model_aabb(m)
+		var s := _box(box.size * Vector3(0.85, 1.0, 0.85), at + Vector3(0, box.size.y * 0.5, 0), _gold(), true)
+		s.visible = false
 		return
 	var body := PlaceholderHumanoid.build(GameData.races.get("thalindor", {}), "warrior")
 	var size := KitBuilding.model_aabb(body).size.y

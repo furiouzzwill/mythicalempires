@@ -551,14 +551,19 @@ func _build_mountain_gate(g: Node3D) -> void:
 		way_in.name = "IntoTheMountain"
 	# giant guardians either side of the doorway, on plinths
 	var statue: Dictionary = kit.get("statue", {})
+	var carved: bool = ResourceLoader.exists(statue.get("model", ""))  # the model stands on its own plinth
 	for side in [-1, 1]:
-		var at := Vector3(side * (pw * 0.5 + 11.0), 0, 2.0)
-		_box(g, Vector3(9.0, 3.0, 9.0), at + Vector3(0, 1.0, 0), trim, true)
-		_box(g, Vector3(9.2, 0.2, 9.2), at + Vector3(0, 2.6, 0), gold)
-		_guardian(g, at + Vector3(0, 2.5, 0), float(statue.get("height", 26.0)), statue.get("model", ""))
+		var at := Vector3(side * (pw * 0.5 + float(statue.get("offset", 11.0))), 0, 2.0)
+		if not carved:
+			_box(g, Vector3(9.0, 3.0, 9.0), at + Vector3(0, 1.0, 0), trim, true)
+			_box(g, Vector3(9.2, 0.2, 9.2), at + Vector3(0, 2.6, 0), gold)
+			at.y = 2.5
+		else:
+			at.y = _ground_at(g.transform * at) - base - 0.15
+		_guardian(g, at, float(statue.get("height", 26.0)), statue.get("model", ""))
 	if kit.has("banner"):
 		for side in [-1, 1]:
-			_hang_banner(g, Transform3D(Basis.IDENTITY, Vector3(side * (pw * 0.5 + 5.6), 0, -2.6)), Vector3.ZERO, kit.banner, ph + 4.0)
+			_hang_banner(g, Transform3D(Basis.IDENTITY, Vector3(side * (pw * 0.5 + 4.7), 0, -2.6)), Vector3.ZERO, kit.banner, ph + 4.0)
 	if kit.has("brazier"):
 		for side in [-1, 1]:
 			var p := Vector3(side * (pw * 0.5 + 2.2), 0, 1.5)
@@ -669,7 +674,16 @@ func _guardian(parent: Node3D, at: Vector3, h: float, model: String) -> void:
 		var k := h / maxf(0.01, box.size.y)
 		m.scale = Vector3.ONE * k
 		m.position = at - Vector3(0, box.position.y * k, 0)
+		m.name = "Guardian"
 		parent.add_child(m)
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = box.size * k * Vector3(0.85, 1.0, 0.85)
+		cs.shape = bs
+		cs.position = at + Vector3(0, bs.size.y * 0.5, 0)
+		body.add_child(cs)
+		parent.add_child(body)
 		return
 	var body := PlaceholderHumanoid.build(GameData.races.get(zone.get("race", ""), {}), "warrior")
 	var size := KitBuilding.model_aabb(body).size.y
