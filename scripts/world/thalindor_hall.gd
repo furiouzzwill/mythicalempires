@@ -376,14 +376,13 @@ func _build_lights() -> void:
 
 # ---------------------------------------------------------------- pieces
 
-## A giant square pillar from the deep to the ceiling: a raised band down each face, gold
-## rings, and a stepped collar at the causeway's height.
+## A giant square pillar of dark stone brick from the deep to the ceiling, with gold rings
+## and a stepped collar at the causeway's height.
 func _pillar(at: Vector3, w: float) -> void:
 	var stone := _mat("t:brick/3")
 	var h := TOP - DEEP
 	var y := (TOP + DEEP) * 0.5
-	# each face a column of carved panels, one panel as wide as the face
-	_box(Vector3(w, h, w), Vector3(at.x, y, at.z), _carved(w))
+	_box(Vector3(w, h, w), Vector3(at.x, y, at.z), stone)
 	for ring in [-12.0, 1.6, 14.0, 28.0]:
 		_box(Vector3(w + 0.6, 0.5, w + 0.6), Vector3(at.x, ring, at.z), _gold())
 	for k in 3:
