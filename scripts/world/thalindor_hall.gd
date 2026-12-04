@@ -479,29 +479,30 @@ func _build_forges() -> void:
 	# the bellows at either end, blowing toward the forges
 	for zs in [-1, 1]:
 		if ResourceLoader.exists(KIT % "bellows"):
-			_piece("bellows", Vector3(fx - 0.2, step, z + zs * (half - 1.55)), -zs * PI / 2.0, 1.0)
+			_piece("bellows", Vector3(fx - 0.2, step, z + zs * (half - 1.55)), -zs * PI / 2.0, 0.85)
 		else:
 			_kit("bellows", Vector3(back - 3.2, step, z + zs * (half - 1.5)), -PI / 2.0, 1.2)
 	# the great anvil in the middle of the floor and a smaller one before each side forge
 	var anvil_x := x0 + 14.0
 	if ResourceLoader.exists(KIT % "anvil"):
-		var great := _piece("anvil", Vector3(anvil_x, 0, z), -PI / 2.0, 1.5)
+		# sized to a dwarf: the great anvil's face at his belt (the model is 1.1 m tall)
+		var great := _piece("anvil", Vector3(anvil_x, 0, z), -PI / 2.0, 0.8)
 		great.name = "GreatAnvil"
-		_hammer(Vector3(anvil_x - 0.95, 0, z + 0.9), 0.4)
+		_hammer(Vector3(anvil_x - 0.62, 0, z + 0.4), 0.45)
 		for zv in [-7.8, 7.8]:
-			_piece("anvil", Vector3(lip - 3.2, 0, z + zv), -PI / 2.0, 0.95)
+			_piece("anvil", Vector3(lip - 3.2, 0, z + zv), -PI / 2.0, 0.65)
 	else:
 		_kit("anvil", Vector3(anvil_x, 0, z), PI / 2.0, 1.6)
 	# down the left wall: the workbench, a grindstone, the racks and a coal chest
 	var north := z - half
 	if ResourceLoader.exists(KIT % "workbench"):
-		_piece("workbench", Vector3(x0 + 17.6, 0, north + 0.62 * 1.15 + 0.15), 0.0, 1.15)
+		_piece("workbench", Vector3(x0 + 17.6, 0, north + 0.62 * 0.88 + 0.15), 0.0, 0.88)  # top at 0.8 m
 	else:
 		_kit("workbench", Vector3(x0 + 17.6, 0, north + 1.4), 0.0, 1.0)
-	_grindstone(Vector3(x0 + 20.2, 0, north + 1.0), 0.0)
+	_grindstone(Vector3(x0 + 20.0, 0, north + 1.0), 0.0)
 	_tool_rack(Vector3(x0 + 10.0, 0, north), Vector3(0, 0, 1), 2.8)
 	_weapon_rack(Vector3(x0 + 3.2, 1.1, north), Vector3(0, 0, 1))
-	_coal(Vector3(x0 + 12.0, 0, north), Vector3(0, 0, 1), 1.1)
+	_coal(Vector3(x0 + 12.0, 0, north), Vector3(0, 0, 1), 0.85)
 	# down the right wall: the weapon racks, an ore cart, the ingot store and a coal chest
 	var south := z + half
 	_weapon_rack(Vector3(x0 + 10.0, 1.1, south), Vector3(0, 0, -1))
@@ -509,7 +510,7 @@ func _build_forges() -> void:
 	var cart := _kit("cart", Vector3(x0 + 12.0, 0, south - 2.0), PI * 0.5, 1.0)
 	_ore(Vector3(x0 + 12.0, KitBuilding.model_aabb(cart).end.y * 0.75, south - 2.0), 0.6, 14)
 	if ResourceLoader.exists(KIT % "ingot_store"):  # Will's ingot store: iron, copper and gold
-		var store := _piece("ingot_store", Vector3(x0 + 16.5, 0, south - 0.9 * 1.3 - 0.1), PI, 1.3)
+		var store := _piece("ingot_store", Vector3(x0 + 16.5, 0, south - 0.9 * 0.95 - 0.1), PI, 0.95)
 		store.name = "IngotStore"
 	else:
 		var table := _kit("crate", Vector3(x0 + 16.4, 0, south - 1.0), 0.0, 1.2)
@@ -518,7 +519,7 @@ func _build_forges() -> void:
 			var row := i / 4
 			var bar_mat: Material = _gold() if i % 3 == 1 else _mat("#7a7774")
 			_box(Vector3(0.6, 0.14, 0.2), Vector3(x0 + 16.4 + ((i % 4) - 1.5) * 0.24 * (1.0 if row % 2 == 0 else 0.0), ty + 0.07 + row * 0.14, south - 1.0 + ((i % 4) - 1.5) * 0.24 * (0.0 if row % 2 == 0 else 1.0)), bar_mat)
-	_coal(Vector3(x0 + 19.6, 0, south), Vector3(0, 0, -1), 1.2)
+	_coal(Vector3(x0 + 19.2, 0, south), Vector3(0, 0, -1), 0.85)
 	# lanterns on chains, and a glowing slot in the floor by the door
 	for u in [8.0, 20.0]:
 		for zs in [-1, 1]:
@@ -661,6 +662,7 @@ func _hammer(at: Vector3, lean: float) -> void:
 	var root := Node3D.new()
 	root.position = at
 	root.rotation = Vector3(0, PI * 0.25, lean)
+	root.scale = Vector3.ONE * 0.7  # a dwarf's hammer
 	add_child(root)
 	_box(Vector3(0.5, 0.22, 0.22), Vector3(0, 0.11, 0), _mat("#4a4644"), false, root)
 	var handle := MeshInstance3D.new()
@@ -679,6 +681,7 @@ func _grindstone(at: Vector3, yaw: float) -> void:
 	var root := Node3D.new()
 	root.position = at
 	root.rotation.y = yaw
+	root.scale = Vector3.ONE * 0.75  # a dwarf's grindstone
 	add_child(root)
 	var wood := _mat("#7a5230")
 	for zs in [-1, 1]:
@@ -1348,6 +1351,7 @@ func _apply_test_args() -> void:
 		"forges_stores": [Vector3(HALL + 20.0, 1.2, WALKWAY_Z + 8.5), PI, -0.12, 4.5],
 		"tavern": [Vector3(-(HALL + 2.0 + SIDE_DEEP - 6.0), 1.0, WALKWAY_Z - 6.3), PI * 0.5, -0.05, 3.2],
 		"smith": [Vector3(HALL + 2.0 + 14.0 - 2.0, 1.0, WALKWAY_Z - 1.0), PI * 1.5, -0.1, 4.0],
+		"anvil": [Vector3(HALL + 2.0 + 14.0 - 1.2, 0.7, WALKWAY_Z), PI * 1.5, -0.05, 2.6],
 		"king": [Vector3(0, 5.0, -104.6), 0.0, 0.06, 3.4],
 		"guards": [Vector3(0, 0.0, -90.0), 0.0, 0.1, 6.0],
 		"hilda": [Vector3(-47.0, 0.8, -31.5), 0.0, 0.0, 3.0],
