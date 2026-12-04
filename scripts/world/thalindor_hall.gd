@@ -49,6 +49,11 @@ const THRONE_SCALE := 1.4
 ## The crest on the back wall: its bottom CREST_LOW up, CREST_TALL metres tall.
 const CREST_LOW := 11.5
 const CREST_TALL := 13.0
+## The Deep Forges: the step the forges stand on (FORGE_DEEP from the back wall), and the
+## forges' scale (Will's model is 4 m tall).
+const FORGE_STEP := 0.35
+const FORGE_DEEP := 6.0
+const FORGE_SCALE := 1.35
 ## The two halls off the side walkway: SIDE_DEEP metres back through each side wall, SIDE_WIDE
 ## along it, SIDE_TALL to their ceilings; the doorway into each is DOOR_W by DOOR_H.
 const SIDE_DEEP := 30.0
@@ -379,60 +384,303 @@ func _side_hall(side: int) -> float:
 	return x0
 
 
-## The Deep Forges (east): forges glowing along the back wall over a molten channel, anvils,
-## bellows and quenching troughs before them, weapon racks down the walls. Dorrin Emberhand,
-## the blacksmith, works the middle anvil (he's in the zone file: fp_dorrin).
+## The Deep Forges (east), after Will's picture of the Grand Dwarven Forge: three of his
+## forges side by side on a raised step along the back wall, their stone chimneys running up
+## into the rock with a gold-framed panel on each and the Thalindor banner on the middle one,
+## tool racks and quenching barrels between them, his bellows at either end and a molten
+## channel glowing along the step's edge. His great anvil stands in the middle of the floor
+## (Dorrin Emberhand works it: fp_dorrin in the zone file) with a smaller one before each side
+## forge; his workbench and a grindstone down the left wall, ore, ingots, sacks and barrels
+## down the right, lanterns hanging on chains and a glowing slot in the floor by the door.
+## Without Will's forge model the forges are Valoria's kit pieces.
 func _build_forges() -> void:
 	var x0 := _side_hall(1)
 	var z := WALKWAY_Z
 	var back := x0 + SIDE_DEEP
-	# the molten channel along the back, and the forges' glow
+	var half := SIDE_WIDE * 0.5
+	var step := FORGE_STEP
 	var molten := StandardMaterial3D.new()
 	molten.albedo_color = Color(0.3, 0.08, 0.02)
 	molten.emission_enabled = true
 	molten.emission = Color(1.0, 0.42, 0.1)
 	molten.emission_energy_multiplier = 2.6
-	_box(Vector3(1.6, 0.06, SIDE_WIDE - 4.0), Vector3(back - 6.0, 0.03, z), molten)
-	for zv in [-7.0, 0.0, 7.0]:
-		_kit("forge", Vector3(back - 1.6, 0, z + zv), -PI / 2.0, 1.5)
-		_kit("forge_hood", Vector3(back - 1.6, 1.7, z + zv), -PI / 2.0, 1.5, false)
-		_box(Vector3(2.6, SIDE_TALL - 3.4, 2.4), Vector3(back - 1.4, 3.4 + (SIDE_TALL - 3.4) * 0.5, z + zv), _mat("t:brick/3"))
-		var fire := OmniLight3D.new()
-		fire.light_color = Color(1.0, 0.5, 0.18)
-		fire.light_energy = 2.8
-		fire.omni_range = 10.0
-		fire.position = Vector3(back - 2.6, 1.6, z + zv)
-		add_child(fire)
-	for zv in [-4.0, 4.0]:
-		_kit("anvil", Vector3(back - 9.0, 0, z + zv), PI / 2.0, 1.3)
-	for zv in [-10.5, 10.5]:
-		_kit("bellows", Vector3(back - 3.2, 0, z + zv), -PI / 2.0, 1.2)
-		_kit("quench_trough", Vector3(back - 9.0, 0, z + zv * 0.8), PI / 2.0, 1.4)
-	for u in [9.0, 17.0]:
+	var iron := _mat("#3a3634")
+	# the raised step along the back, gold-edged, a molten channel before it
+	var lip := back - FORGE_DEEP
+	_box(Vector3(FORGE_DEEP, step, SIDE_WIDE - 0.4), Vector3(back - FORGE_DEEP * 0.5, step * 0.5, z), _mat("t:ashlar/2"), true)
+	_box(Vector3(0.14, 0.08, SIDE_WIDE - 0.36), Vector3(lip, step - 0.02, z), _gold())
+	_ramp(Vector3(lip - 1.4, 0, z), Vector3(lip + 0.05, step, z), SIDE_WIDE - 0.4)
+	_box(Vector3(0.8, 0.06, SIDE_WIDE - 2.0), Vector3(lip - 0.7, 0.03, z), molten)
+	for e in [-1, 1]:
+		_box(Vector3(0.14, 0.1, SIDE_WIDE - 2.0), Vector3(lip - 0.7 + e * 0.47, 0.05, z), iron)
+	for zs in [-1, 1]:
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(1.0, 0.45, 0.15)
+		glow.light_energy = 1.2
+		glow.omni_range = 7.0
+		glow.position = Vector3(lip - 0.7, 0.6, z + zs * 7.0)
+		add_child(glow)
+	# the three forges, their chimneys up into the rock
+	var k := FORGE_SCALE
+	var fx := back - 0.15 - 1.36 * k  # the model's back is 1.36 m behind its middle
+	for zv in [-7.8, 0.0, 7.8]:
+		var fz: float = z + zv
+		if ResourceLoader.exists(KIT % "forge"):
+			var f := _piece("forge", Vector3(fx, step, fz), -PI / 2.0, k)
+			f.name = "Forge"
+			# the model's chimney (1.35 x 1.1 m, 0.3 m behind its middle) carried up to the rock
+			var cx := fx + 0.3 * k
+			var top := step + 4.0 * k - 0.15
+			var w := 1.35 * k
+			var d := 1.1 * k
+			_box(Vector3(d, SIDE_TALL - top, w), Vector3(cx, (SIDE_TALL + top) * 0.5, fz), _mat("t:brick/2"))
+			for y in [top + 0.25, SIDE_TALL - 1.2]:
+				_box(Vector3(d + 0.24, 0.3, w + 0.24), Vector3(cx, y, fz), _gold())
+			if zv != 0.0:  # a gold-framed panel on the side chimneys (the banner hangs on the middle one)
+				_box(Vector3(0.06, 2.6, 0.8), Vector3(cx - d * 0.5 - 0.03, top + 2.2, fz), _gold())
+				_box(Vector3(0.08, 2.3, 0.56), Vector3(cx - d * 0.5 - 0.05, top + 2.2, fz), _mat("t:brick/2"))
+				_box(Vector3(0.1, 0.5, 0.18), Vector3(cx - d * 0.5 - 0.06, top + 2.2, fz), _gold())
+			# fire in the hearth (its mouth is 1 m in front of the middle, 0.35 m to its left)
+			var flame: Material = CombatFx.glow_mat(Color("#ff6a18"), 2.2, 0.85)
+			var core: Material = CombatFx.glow_mat(Color("#ffb040"), 2.6, 0.9)
+			for i in 3:
+				for layer in 2:
+					var cone := MeshInstance3D.new()
+					var cm := CylinderMesh.new()
+					cm.top_radius = 0.0
+					cm.bottom_radius = (0.26 - absi(i - 1) * 0.06) * (1.0 - layer * 0.45)
+					cm.height = (0.85 - absi(i - 1) * 0.25) * (1.0 - layer * 0.35)
+					cm.radial_segments = 7
+					cone.mesh = cm
+					cone.material_override = flame if layer == 0 else core
+					cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					cone.position = Vector3(fx - 0.55 * k - layer * 0.08, step + 0.6 * k + cm.height * 0.5, fz - 0.35 * k + (i - 1) * 0.28 * k)
+					add_child(cone)
+			_sparks(Vector3(fx - 0.55 * k, step + 0.62 * k, fz - 0.35 * k), Vector3(0.25, 0.05, 0.42) * k)
+			var fire := FlickerLight.new()
+			fire.light_color = Color(1.0, 0.5, 0.18)
+			fire.base_energy = 3.0
+			fire.omni_range = 10.0
+			fire.flicker = 0.7
+			fire.position = Vector3(fx - 1.6 * k, step + 1.2 * k, fz - 0.35 * k)
+			add_child(fire)
+		else:
+			_kit("forge", Vector3(back - 1.6, step, fz), -PI / 2.0, 1.5)
+			_kit("forge_hood", Vector3(back - 1.6, step + 1.7, fz), -PI / 2.0, 1.5, false)
+	# between the forges: a tool rack on the wall and a quenching barrel
+	for zv in [-3.9, 3.9]:
+		_kit("weapon_rack", Vector3(back - 0.45, step, z + zv), -PI / 2.0, 0.8)
+		_kit("barrel", Vector3(back - 3.9, step, z + zv), 0.0, 1.0)
+	_banner(Vector3(fx + 0.3 * k - 0.55 * k - 0.1, step + 4.0 * k + 0.2, z), -PI / 2.0, 2.6)
+	# the bellows at either end, blowing toward the forges
+	for zs in [-1, 1]:
+		if ResourceLoader.exists(KIT % "bellows"):
+			_piece("bellows", Vector3(fx - 0.2, step, z + zs * (half - 1.55)), -zs * PI / 2.0, 1.0)
+		else:
+			_kit("bellows", Vector3(back - 3.2, step, z + zs * (half - 1.5)), -PI / 2.0, 1.2)
+	# the great anvil in the middle of the floor and a smaller one before each side forge
+	var anvil_x := x0 + 14.0
+	if ResourceLoader.exists(KIT % "anvil"):
+		var great := _piece("anvil", Vector3(anvil_x, 0, z), -PI / 2.0, 1.5)
+		great.name = "GreatAnvil"
+		_hammer(Vector3(anvil_x - 0.95, 0, z + 0.9), 0.4)
+		for zv in [-7.8, 7.8]:
+			_piece("anvil", Vector3(lip - 3.2, 0, z + zv), -PI / 2.0, 0.95)
+			_kit("barrel", Vector3(lip - 3.0, 0, z + zv + signf(zv) * 1.5), 0.0, 0.8)
+	else:
+		_kit("anvil", Vector3(anvil_x, 0, z), PI / 2.0, 1.6)
+	# down the left wall: the workbench, a grindstone, a rack of tools, crates and barrels
+	var north := z - half
+	if ResourceLoader.exists(KIT % "workbench"):
+		_piece("workbench", Vector3(x0 + 17.6, 0, north + 0.62 * 1.15 + 0.15), 0.0, 1.15)
+	else:
+		_kit("workbench", Vector3(x0 + 17.6, 0, north + 1.4), 0.0, 1.0)
+	_grindstone(Vector3(x0 + 20.2, 0, north + 1.0), 0.0)
+	_kit("weapon_rack", Vector3(x0 + 10.0, 0, north + 0.5), 0.0, 0.9)
+	for p in [[8.0, 1.0, 0.2], [12.1, 1.0, -0.3]]:
+		_kit("crate", Vector3(x0 + p[0], 0, north + p[1]), p[2], 1.0)
+	for p in [[2.0, 1.0], [3.2, 1.4], [4.0, 0.8]]:
+		_kit("barrel", Vector3(x0 + p[0], 0, north + p[1]), 0.0, 1.0)
+	# down the right wall: ore in crates and a cart, ingots, sacks and barrels, a tool rack
+	var south := z + half
+	_kit("weapon_rack", Vector3(x0 + 10.0, 0, south - 0.5), PI, 0.9)
+	var cart := _kit("cart", Vector3(x0 + 12.0, 0, south - 2.0), PI * 0.5, 1.0)
+	_ore(Vector3(x0 + 12.0, KitBuilding.model_aabb(cart).end.y * 0.75, south - 2.0), 0.6, 14)
+	var table := _kit("crate", Vector3(x0 + 16.4, 0, south - 1.0), 0.0, 1.2)
+	var ty := KitBuilding.model_aabb(table).end.y * 1.2
+	for i in 10:  # bars of iron and gold stacked on it
+		var row := i / 4
+		var bar_mat: Material = _gold() if i % 3 == 1 else _mat("#7a7774")
+		_box(Vector3(0.6, 0.14, 0.2), Vector3(x0 + 16.4 + ((i % 4) - 1.5) * 0.24 * (1.0 if row % 2 == 0 else 0.0), ty + 0.07 + row * 0.14, south - 1.0 + ((i % 4) - 1.5) * 0.24 * (0.0 if row % 2 == 0 else 1.0)), bar_mat)
+	_kit("sacks", Vector3(x0 + 18.0, 0, south - 1.6), 0.4, 1.0)
+	for p in [[19.0, 1.0], [20.4, 1.0]]:
+		var c := _kit("crate", Vector3(x0 + p[0], 0, south - p[1]), 0.1, 1.0)
+		_ore(Vector3(x0 + p[0], KitBuilding.model_aabb(c).end.y, south - p[1]), 0.45, 9)
+	for p in [[2.0, 1.0], [3.0, 1.8], [4.2, 1.0]]:
+		_kit("barrel", Vector3(x0 + p[0], 0, south - p[1]), 0.0, 1.0)
+	# lanterns on chains, and a glowing slot in the floor by the door
+	for u in [8.0, 20.0]:
 		for zs in [-1, 1]:
-			_kit("weapon_rack", Vector3(x0 + u, 0, z + zs * (SIDE_WIDE * 0.5 - 0.9)), 0.0 if zs < 0 else PI, 1.0)
-	_kit("workbench", Vector3(x0 + 4.0, 0, z - SIDE_WIDE * 0.5 + 1.4), 0.0, 1.0)
-	for p in [[x0 + 25.5, -12.5], [x0 + 26.5, -11.4], [x0 + 3.0, 12.5], [x0 + 25.0, 12.6]]:
-		_kit("barrel", Vector3(p[0], 0, z + p[1]), 0.0, 1.0)
-	_kit("crate", Vector3(x0 + 5.0, 0, z + 12.3), 0.3, 1.0)
-	_kit("cart", Vector3(x0 + 6.0, 0, z + 9.0), PI * 0.35, 1.0)
-	_kit("crate", Vector3(x0 + 4.6, 0, z + 10.8), 0.1, 1.0)
-	# finished bars stacked by each anvil, gold and iron
-	var iron := _mat("#6d6a66")
-	for zv in [-4.0, 4.0]:
-		for k in 4:
-			var bar_mat: Material = _gold() if (k + int(zv)) % 3 == 0 else iron
-			_box(Vector3(0.7, 0.14, 0.22), Vector3(back - 10.8, 0.07 + (k / 2) * 0.14, z + zv + 1.3 + (k % 2) * 0.26), bar_mat)
-	# the master anvil on its stone step in the middle of the floor
-	_box(Vector3(4.0, 0.4, 4.0), Vector3(x0 + 13.0, 0.2, z), _mat("t:ashlar/2"), true)
-	_box(Vector3(4.1, 0.08, 4.1), Vector3(x0 + 13.0, 0.3, z), _gold())
-	_kit("anvil", Vector3(x0 + 13.0, 0.4, z), 0.0, 1.6)
-	var hot := OmniLight3D.new()
-	hot.light_color = Color(1.0, 0.55, 0.2)
-	hot.light_energy = 1.4
-	hot.omni_range = 7.0
-	hot.position = Vector3(x0 + 13.0, 2.2, z)
-	add_child(hot)
+			_lantern(Vector3(x0 + u, SIDE_TALL, z + zs * 6.0), 4.6)
+	var fill := OmniLight3D.new()  # the forges' warmth across the floor
+	fill.light_color = Color(1.0, 0.62, 0.32)
+	fill.light_energy = 1.1
+	fill.omni_range = 16.0
+	fill.position = Vector3(x0 + 13.0, 5.0, z)
+	add_child(fill)
+	_box(Vector3(0.36, 0.05, 9.0), Vector3(x0 + 5.0, 0.025, z), molten)
+	for e in [-1, 1]:
+		_box(Vector3(0.12, 0.08, 9.2), Vector3(x0 + 5.0 + e * 0.24, 0.04, z), iron)
+	for e in [-1, 1]:
+		_box(Vector3(0.6, 0.08, 0.12), Vector3(x0 + 5.0, 0.04, z + e * 4.6), iron)
+
+
+## Flame licks and sparks rising from a fire: glowing specks born across a box of
+## half-extents `spread` at `at`, drifting up and fading from gold to red.
+func _sparks(at: Vector3, spread: Vector3) -> void:
+	var p := CPUParticles3D.new()
+	p.amount = 36
+	p.lifetime = 0.9
+	p.position = at
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = spread
+	p.direction = Vector3.UP
+	p.spread = 14.0
+	p.initial_velocity_min = 0.5
+	p.initial_velocity_max = 1.3
+	p.gravity = Vector3(0, 0.9, 0)
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.2
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0, 1.0))
+	shrink.add_point(Vector2(1, 0.15))
+	p.scale_amount_curve = shrink
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1.0, 0.85, 0.45, 1.0))
+	ramp.set_color(1, Color(1.0, 0.2, 0.05, 0.0))
+	ramp.add_point(0.45, Color(1.0, 0.5, 0.12, 0.9))
+	p.color_ramp = ramp
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.22, 0.3)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	quad.material = m
+	p.mesh = quad
+	add_child(p)
+
+
+## A lantern hanging from `top` on a chain `drop` metres long: iron cap and base round a glass
+## that glows, with a flickering light.
+func _lantern(top: Vector3, drop: float) -> void:
+	var iron := _mat("#2e2a27")
+	var chain := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.03
+	cm.bottom_radius = 0.03
+	cm.height = drop
+	cm.radial_segments = 4
+	chain.mesh = cm
+	chain.material_override = iron
+	chain.position = top - Vector3(0, drop * 0.5, 0)
+	add_child(chain)
+	var c := top - Vector3(0, drop + 0.6, 0)
+	if not _mats.has("lantern_glass"):
+		_mats["lantern_glass"] = CombatFx.glow_mat(Color("#ff8a2a"), 1.6, 0.95)
+	var parts := [[0.08, 0.44, 0.36, 0.42, iron], [0.34, 0.34, 0.74, 0.0, _mats["lantern_glass"]], [0.42, 0.4, 0.12, -0.43, iron], [0.0, 0.18, 0.2, -0.59, iron]]
+	for p in parts:
+		var mi := MeshInstance3D.new()
+		var cy := CylinderMesh.new()
+		cy.top_radius = p[0]
+		cy.bottom_radius = p[1]
+		cy.height = p[2]
+		cy.radial_segments = 6
+		if p[0] == 0.0:  # the point underneath, upside down
+			cy.top_radius = p[1]
+			cy.bottom_radius = 0.0
+		mi.mesh = cy
+		mi.material_override = p[4]
+		mi.position = c + Vector3(0, p[3], 0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+	for i in 6:  # the iron bars round the glass
+		var a := i * TAU / 6.0 + TAU / 12.0
+		_box(Vector3(0.06, 0.8, 0.06), c + Vector3(cos(a) * 0.35, 0, sin(a) * 0.35), iron)
+	var light := FlickerLight.new()
+	light.light_color = Color(1.0, 0.68, 0.32)
+	light.base_energy = 1.6
+	light.omni_range = 9.0
+	light.flicker = 0.4
+	light.position = c
+	add_child(light)
+
+
+## A smith's hammer leaning against something: iron head on the ground, handle up at `lean`.
+func _hammer(at: Vector3, lean: float) -> void:
+	var root := Node3D.new()
+	root.position = at
+	root.rotation = Vector3(0, PI * 0.25, lean)
+	add_child(root)
+	_box(Vector3(0.5, 0.22, 0.22), Vector3(0, 0.11, 0), _mat("#4a4644"), false, root)
+	var handle := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.045
+	cm.bottom_radius = 0.05
+	cm.height = 0.95
+	handle.mesh = cm
+	handle.material_override = _mat("#6b4526")
+	handle.position = Vector3(0, 0.22 + 0.47, 0)
+	root.add_child(handle)
+
+
+## A grindstone in a wooden frame with a crank, turned yaw.
+func _grindstone(at: Vector3, yaw: float) -> void:
+	var root := Node3D.new()
+	root.position = at
+	root.rotation.y = yaw
+	add_child(root)
+	var wood := _mat("#7a5230")
+	for zs in [-1, 1]:
+		for xs in [-1, 1]:
+			_box(Vector3(0.12, 0.9, 0.12), Vector3(xs * 0.55, 0.45, zs * 0.28), wood, false, root)
+		_box(Vector3(1.3, 0.1, 0.1), Vector3(0, 0.62, zs * 0.28), wood, false, root)
+	var wheel := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.48
+	cm.bottom_radius = 0.48
+	cm.height = 0.18
+	cm.radial_segments = 20
+	wheel.mesh = cm
+	wheel.material_override = _mat("#b9b2a6")
+	wheel.rotation.x = PI / 2.0
+	wheel.position = Vector3(0, 0.95, 0)
+	root.add_child(wheel)
+	_box(Vector3(0.06, 0.06, 0.8), Vector3(0, 0.95, 0), _mat("#3a3634"), false, root)
+	_box(Vector3(0.06, 0.3, 0.06), Vector3(0, 0.82, 0.42), _mat("#3a3634"), false, root)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.3, 1.4, 0.7)
+	cs.shape = shape
+	cs.position.y = 0.7
+	body.add_child(cs)
+	root.add_child(body)
+
+
+## A heap of dark ore lumps, `n` of them within `r` of `at`.
+func _ore(at: Vector3, r: float, n: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(at)
+	var mats := [_mat("#3b3836"), _mat("#55504b"), _mat("#2c2a29")]
+	for i in n:
+		var a := rng.randf() * TAU
+		var d := sqrt(rng.randf()) * r
+		var sz := rng.randf_range(0.14, 0.26)
+		var lump := _box(Vector3(sz, sz * 0.8, sz * 1.1), at + Vector3(cos(a) * d, sz * 0.4 + (r - d) * 0.35, sin(a) * d), mats[i % 3])
+		lump.rotation = Vector3(rng.randf() * PI, rng.randf() * PI, rng.randf() * PI)
 
 
 ## The Market Halls (west): stalls down both sides with a merchant among them, and the Stone
@@ -489,12 +737,22 @@ func _build_market() -> void:
 
 ## A piece of Valoria's interior set (forge, anvil, stall, bar...) at pos, turned yaw, scaled.
 func _kit(asset: String, pos: Vector3, yaw: float, k: float, collide := true) -> Node3D:
-	var inst: Node3D = KitBuilding.scene(asset).instantiate()
+	return _place(KitBuilding.scene(asset), pos, yaw, k, collide, true)
+
+
+## One of Will's Thalindor pieces (KIT % name), placed like _kit.
+func _piece(name_: String, pos: Vector3, yaw: float, k: float, collide := true) -> Node3D:
+	return _place(load(KIT % name_), pos, yaw, k, collide, false)
+
+
+func _place(scene: PackedScene, pos: Vector3, yaw: float, k: float, collide: bool, valoria: bool) -> Node3D:
+	var inst: Node3D = scene.instantiate()
 	inst.position = pos
 	inst.rotation.y = yaw
 	inst.scale = Vector3.ONE * k
 	add_child(inst)
-	MaterialLibrary.apply_to_scene(inst)
+	if valoria:
+		MaterialLibrary.apply_to_scene(inst)
 	if collide:
 		var box := KitBuilding.model_aabb(inst)
 		var body := StaticBody3D.new()
@@ -1021,7 +1279,9 @@ func _apply_test_args() -> void:
 		"throne": [Vector3(0, 0, -80), 0.0, 0.12, 6.0],
 		"dais": [Vector3(0, 3.4, -100), 0.0, 0.08, 9.0],
 		"chasm": [Vector3(20, 0, -30.2), PI, -0.6, 7.0],
-		"forges": [Vector3(HALL + 17.0, 0, WALKWAY_Z), PI * 0.5 + PI, -0.12, 11.0],
+		"forges": [Vector3(HALL + 16.0, 1.0, WALKWAY_Z), PI * 0.5 + PI, -0.2, 11.5],
+		"forges_left": [Vector3(HALL + 19.0, 1.0, WALKWAY_Z - 4.0), 0.0, -0.2, 7.0],
+		"forges_right": [Vector3(HALL + 19.0, 1.0, WALKWAY_Z + 4.0), PI, -0.2, 7.0],
 		"market": [Vector3(-(HALL + 17.0), 0, WALKWAY_Z), PI * 0.5, -0.12, 11.0],
 	}
 	if spots.has(view):

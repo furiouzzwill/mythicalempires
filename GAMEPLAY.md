@@ -157,10 +157,16 @@ the dwarves' pieces in `assets/world/thalindor/`:
   flame in its dish and a flickering light (`_sconce`). King Durin Stoneheart
   (`ThroneKing`, press F) and two royal guards stand there. The hall is the dwarves' home
   once the gates open, and a side walkway leads through doorways in the walls into two
-  halls cut back into the rock: **the Deep Forges** (east: forges glowing along the back
-  wall over a molten channel, anvils with bars stacked by them, the master anvil on its
-  step, bellows, quenching troughs and weapon racks) where Dorrin Emberhand the blacksmith
-  sells weapons and armour, and **the Market Halls** (west: stalls down a carpeted lane, a
+  halls cut back into the rock: **the Deep Forges** (east, built after Will's picture,
+  `assets/concept/thalindor_deep_forges_v01.jpg`: three of his Dwarven Blacksmith Forges on a
+  gold-edged step along the back wall with fire and sparks in their hearths, their chimneys
+  carried up into the rock with gold-framed panels and the Thalindor banner on the middle one,
+  tool racks and quenching barrels between them, his Forge Bellows at either end and a
+  molten channel along the step; his Dwarven Anvil in the middle of the floor with a hammer
+  against it and a smaller one before each side forge; his Dwarven Workbench and a grindstone
+  down the left wall, ore, ingots, sacks and barrels down the right, lanterns on chains and a
+  glowing slot in the floor by the door; `FORGE_SCALE`, `FORGE_STEP`, `FORGE_DEEP`) where
+  Dorrin Emberhand the blacksmith works the great anvil and sells weapons and armour, and **the Market Halls** (west: stalls down a carpeted lane, a
   merchant, Hilda Stonepurse, and at the far end the Stone Flagon, with its bar, kegs, long
   tables and fireplace, kept by Orla Deepcask). They are vendors from the zone file marked
   `"in": "thalindor_hall"`: the game's gameplay layer runs in the hall, places only those

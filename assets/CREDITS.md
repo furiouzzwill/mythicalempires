@@ -47,3 +47,8 @@ One row per asset (or pack) that came from a tool, store or another person.
 | `world/thalindor/thalindor_stairs_v01.glb` | Meshy (Stone Staircase), textures shrunk with `tools/shrink_glb.py` | Will | Meshy output, owned under the Meshy plan's terms | 2026-12-04 |
 | `world/thalindor/thalindor_sconce_v01.glb` | Meshy (Dwarven Wall Sconce), textures shrunk with `tools/shrink_glb.py` | Will | Meshy output, owned under the Meshy plan's terms | 2026-12-04 |
 | `world/thalindor/thalindor_crest_v01.glb` | Meshy (Dwarven Crest Emblem), textures shrunk with `tools/shrink_glb.py` | Will | Meshy output, owned under the Meshy plan's terms | 2026-12-04 |
+| `world/thalindor/thalindor_forge_v01.glb` | Meshy (Dwarven Blacksmith Forge), textures shrunk with `tools/shrink_glb.py` | Will | Meshy output, owned under the Meshy plan's terms | 2026-12-04 |
+| `world/thalindor/thalindor_anvil_v01.glb` | Meshy (Dwarven Anvil), cut from 1.64M to 12.8k triangles with `tools/decimate_glb.gd`, textures shrunk with `tools/shrink_glb.py` | Will | Meshy output, owned under the Meshy plan's terms | 2026-12-04 |
+| `world/thalindor/thalindor_workbench_v01.glb` | Meshy (Dwarven Workbench), cut from 2.71M to 21.2k triangles with `tools/decimate_glb.gd`, textures shrunk with `tools/shrink_glb.py` | Will | Meshy output, owned under the Meshy plan's terms | 2026-12-04 |
+| `world/thalindor/thalindor_bellows_v01.glb` | Meshy (Forge Bellows), textures shrunk with `tools/shrink_glb.py` | Will | Meshy output, owned under the Meshy plan's terms | 2026-12-04 |
+| `concept/thalindor_deep_forges_v01.jpg` | Will's reference picture of the Grand Dwarven Forge (ChatGPT) | Will | Will's own | 2026-12-04 |

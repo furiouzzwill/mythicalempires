@@ -246,6 +246,12 @@ func _hall() -> void:
 				check(gp.npcs[id].def.has("vendor"), "hall: %s sells things" % id)
 		check(not gp.npcs.has("fp_haldrek") and not gp.npcs.has("fp_torvik"), "hall: the pass's people stay outside")
 		check(scene.get_tree().get_nodes_in_group("monsters").is_empty(), "hall: no beasts inside")
+		if ResourceLoader.exists("res://assets/world/thalindor/thalindor_forge_v01.glb"):
+			var forges := scene.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Forge"))
+			check(forges.size() == 3, "hall: three of Will's forges in the Deep Forges: %d" % forges.size())
+			check(scene.get_node_or_null("GreatAnvil") != null, "hall: the great anvil in the middle of the floor")
+			var anvil: Vector3 = scene.get_node("GreatAnvil").global_position
+			check(gp.npcs.fp_dorrin.global_position.distance_to(anvil) < 3.5, "hall: Dorrin works the great anvil")
 		var forge: Vector3 = gp.npcs.fp_dorrin.global_position
 		check(forge.x > 40.0 and absf(forge.y) < 0.5, "hall: the blacksmith is in the Deep Forges: %s" % forge)
 		# walk from the causeway down the side walkway into the forges: floor all the way
