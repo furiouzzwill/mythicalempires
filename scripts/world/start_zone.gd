@@ -500,6 +500,7 @@ func _build_kit_gate(g: Node3D, w: float) -> void:
 ## "opens_after" is handed in. Walk through them to go to "leads_to" (the hall inside).
 ##   cliff:  {height, face: [width, height] of the smooth carved part}
 ##   portal: [width, height] of the doorway    statue: {height}  (a Meshy model or a stand-in)
+##   gate_model: {model, width}: a gate model set against the rock in place of the doorway
 func _build_mountain_gate(g: Node3D) -> void:
 	var kit: Dictionary = gate.kit
 	var cliff: Dictionary = kit.cliff
@@ -507,15 +508,76 @@ func _build_mountain_gate(g: Node3D) -> void:
 	var ph := float(kit.get("portal", [10, 16])[1])
 	var face: Array = cliff.get("face", [40, 46])
 	var front := g.position.z - 3.0  # the carved face
-	_cliff(Vector2(g.position.x, front), float(cliff.get("height", 80)), pw, ph, float(face[0]), float(face[1]))
+	var model: String = kit.get("gate_model", {}).get("model", "")
+	var has_model := model != "" and ResourceLoader.exists(model)
+	# a gate model set against the rock needs no hole in it; the built doorway does
+	_cliff(Vector2(g.position.x, front), float(cliff.get("height", 80)), 0.0 if has_model else pw, ph, float(face[0]), float(face[1]))
 	var base := g.position.y
 	var stone := _mat("stone_block/#8d938c")
 	var trim := _mat("stone_grey/#6a706b")
+	if has_model:
+		_gate_from_model(g, kit.gate_model)
+	else:
+		_built_doorway(g, pw, ph, stone, trim)
+	# giant guardians either side of the doorway, on plinths
+	var statue: Dictionary = kit.get("statue", {})
+	var carved: bool = ResourceLoader.exists(statue.get("model", ""))  # the model stands on its own plinth
+	for side in [-1, 1]:
+		var at := Vector3(side * (pw * 0.5 + float(statue.get("offset", 11.0))), 0, 2.0)
+		if not carved:
+			_box(g, Vector3(9.0, 3.0, 9.0), at + Vector3(0, 1.0, 0), trim, true)
+			_box(g, Vector3(9.2, 0.2, 9.2), at + Vector3(0, 2.6, 0), _mat("#d4a84a"))
+			at.y = 2.5
+		else:
+			at.y = _ground_at(g.transform * at) - base - 0.15
+		_guardian(g, at, float(statue.get("height", 26.0)), statue.get("model", ""))
+	if kit.has("banner") and not has_model:  # the gate model has its own crest
+		for side in [-1, 1]:
+			_hang_banner(g, Transform3D(Basis.IDENTITY, Vector3(side * (pw * 0.5 + 4.7), 0, -2.6)), Vector3.ZERO, kit.banner, ph + 4.0)
+	if kit.has("brazier"):
+		for side in [-1, 1]:
+			var p := Vector3(side * 7.6, 0, 3.0) if has_model else Vector3(side * (pw * 0.5 + 2.2), 0, 1.5)
+			p.y = _ground_at(g.transform * p) - base
+			_brazier(g, p, kit.brazier)
+	# shut until the zone's last task is done
+	if kit.has("opens_after"):
+		if Hero.quest_state(kit.opens_after) == "done":
+			_open_gate(false)
+		Hero.quest_event.connect(func(kind: String, id: String, _detail: String) -> void:
+			if kind == "turned_in" and id == kit.opens_after:
+				_open_gate(true))
+
+
+## Will's gate model (gate.kit.gate_model: {model, width}) set flat against the carved face,
+## its doors part of the stone: they don't swing, but once the gate is open, walking up to
+## them takes you inside, and a warm light shows in the doorway.
+func _gate_from_model(g: Node3D, spec: Dictionary) -> void:
+	var box := _model_box(spec.model)
+	var k := float(spec.get("width", 22.5)) / box.size.x
+	var gm := _meshy(g, spec.model, Transform3D(Basis.from_scale(Vector3.ONE * k), Vector3(0, -0.15 - box.position.y * k, -3.0 - box.position.z * k)), "mesh")
+	gm.name = "GateModel"
+	var doors_z := -3.0 + (box.size.z * 0.35) * k  # the doors sit back between the buttresses
+	if gate.kit.has("leads_to"):
+		var way_in := KitBuilding.trigger(g, Vector3(0, 2.5, doors_z + 1.0), Vector3(box.size.x * 0.4 * k, 5.0, 2.6), _on_gate_entered)
+		way_in.name = "IntoTheMountain"
+	var glow := OmniLight3D.new()
+	glow.name = "DoorGlow"
+	glow.light_color = Color("#ffb060")
+	glow.light_energy = 0.0
+	glow.omni_range = 12.0
+	glow.position = Vector3(0, 4.0, doors_z + 2.5)
+	g.add_child(glow)
+	_gate_leaves.append(glow)
+
+
+## A doorway built here: a passage into the rock in a stepped gold frame, and two stone
+## doors that swing in when the gate opens.
+func _built_doorway(g: Node3D, pw: float, ph: float, stone: Material, trim: Material) -> void:
 	var gold := StandardMaterial3D.new()
 	gold.albedo_color = Color("#d4a84a")
 	gold.metallic = 0.85
 	gold.roughness = 0.32
-	# the doorway goes 10 m into the rock, the doors 4 m in
+	# the doorway goes 12 m into the rock, the doors 4 m in
 	var depth := 12.0
 	for side in [-1, 1]:
 		_box(g, Vector3(2.0, ph + 2.0, depth), Vector3(side * (pw * 0.5 + 1.0), (ph + 2.0) * 0.5 - 1.0, -3.0 - depth * 0.5), trim, true)
@@ -546,45 +608,23 @@ func _build_mountain_gate(g: Node3D) -> void:
 		_box(hinge, Vector3(0.22, ph - 1.2, 0.1), Vector3(-side * 0.3, (ph - 0.2) * 0.5, 0.45), gold)
 		_gate_leaves.append(hinge)
 	# through the open doors: into the mountain
-	if kit.has("leads_to"):
+	if gate.kit.has("leads_to"):
 		var way_in := KitBuilding.trigger(g, Vector3(0, 2.5, dz - 3.0), Vector3(pw, 5.0, 2.0), _on_gate_entered)
 		way_in.name = "IntoTheMountain"
-	# giant guardians either side of the doorway, on plinths
-	var statue: Dictionary = kit.get("statue", {})
-	var carved: bool = ResourceLoader.exists(statue.get("model", ""))  # the model stands on its own plinth
-	for side in [-1, 1]:
-		var at := Vector3(side * (pw * 0.5 + float(statue.get("offset", 11.0))), 0, 2.0)
-		if not carved:
-			_box(g, Vector3(9.0, 3.0, 9.0), at + Vector3(0, 1.0, 0), trim, true)
-			_box(g, Vector3(9.2, 0.2, 9.2), at + Vector3(0, 2.6, 0), gold)
-			at.y = 2.5
-		else:
-			at.y = _ground_at(g.transform * at) - base - 0.15
-		_guardian(g, at, float(statue.get("height", 26.0)), statue.get("model", ""))
-	if kit.has("banner"):
-		for side in [-1, 1]:
-			_hang_banner(g, Transform3D(Basis.IDENTITY, Vector3(side * (pw * 0.5 + 4.7), 0, -2.6)), Vector3.ZERO, kit.banner, ph + 4.0)
-	if kit.has("brazier"):
-		for side in [-1, 1]:
-			var p := Vector3(side * (pw * 0.5 + 2.2), 0, 1.5)
-			p.y = _ground_at(g.transform * p) - base
-			_brazier(g, p, kit.brazier)
-	# shut until the zone's last task is done
-	if kit.has("opens_after"):
-		if Hero.quest_state(kit.opens_after) == "done":
-			_open_gate(false)
-		Hero.quest_event.connect(func(kind: String, id: String, _detail: String) -> void:
-			if kind == "turned_in" and id == kit.opens_after:
-				_open_gate(true))
 
 
-## Swing the gate's doors open, inward.
+## Swing the gate's doors open, inward (or light up a gate model's doorway).
 func _open_gate(slowly: bool) -> void:
 	if gate_open:
 		return
 	gate_open = true
+	for n in _gate_leaves:
+		if n is OmniLight3D:
+			(n as OmniLight3D).light_energy = 3.0
 	for i in _gate_leaves.size():
 		var leaf := _gate_leaves[i]
+		if leaf is OmniLight3D:
+			continue
 		var to := deg_to_rad(82.0) * (1.0 if leaf.position.x < 0.0 else -1.0)
 		if slowly and is_inside_tree():
 			var t := create_tween()
@@ -592,12 +632,16 @@ func _open_gate(slowly: bool) -> void:
 		else:
 			leaf.rotation.y = to
 	if slowly and hud:
-		hud.show_zone(gate.get("name", "The Gate"), "The doors open.")
+		hud.show_zone(gate.get("name", "The Gate"), "The doors open to you.")
 
 
 func _on_gate_entered(body: Node3D) -> void:
-	if body == player and gate_open and not GameState.is_travelling():
+	if body != player or GameState.is_travelling():
+		return
+	if gate_open:
 		GameState.travel(gate.kit.leads_to)
+	elif hud:
+		hud.show_zone(gate.get("name", "The Gate"), "Shut. The gatewarden decides who passes.")
 
 
 ## A cliff across the end of the pass: rough rock, bending forward at the sides into the

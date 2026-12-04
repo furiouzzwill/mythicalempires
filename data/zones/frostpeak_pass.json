@@ -245,7 +245,11 @@
           "scale": 1.0
         },
         "opens_after": "fp_q4",
-        "leads_to": "res://scenes/thalindor_hall.tscn"
+        "leads_to": "res://scenes/thalindor_hall.tscn",
+        "gate_model": {
+          "model": "res://assets/world/thalindor/thalindor_gate_v01.glb",
+          "width": 22.5
+        }
       }
     },
     "paths": [

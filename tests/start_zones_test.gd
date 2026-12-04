@@ -161,7 +161,7 @@ func _kit_checks(race_id: String, scene: Node3D, z: Dictionary) -> void:
 		var g: Vector3 = gate.global_position
 		var q := PhysicsRayQueryParameters3D.create(g + Vector3(1.5, 2, 8), g + Vector3(1.5, 2, -14))
 		var hit := space.intersect_ray(q)
-		var leaf := not hit.is_empty() and _under(hit.collider, "GateLeaf")
+		var leaf := not hit.is_empty() and (_under(hit.collider, "GateLeaf") or _under(hit.collider, "GateModel"))
 		check(not hit.is_empty() and (leaf or not z.land.gate.kit.has("cliff")), "%s: the gate's doors are shut (%s)" % [race_id, "nothing" if hit.is_empty() else str(hit.collider.get_path())])
 		if z.land.gate.kit.has("cliff"):
 			check(scene.get_node_or_null("Cliff") != null, "%s: the gate is carved into a cliff" % race_id)
@@ -197,7 +197,9 @@ func _hall() -> void:
 	var p: Vector3 = scene.player.global_position
 	check(p.z > 30.0 and absf(p.y) < 1.0, "hall: the hero starts in the gate tunnel: %s" % p)
 	var space: PhysicsDirectSpaceState3D = scene.get_world_3d().direct_space_state
-	for spot in [Vector3(0, 0, 36), Vector3(0, 0, 0), Vector3(5, 0, -60), Vector3(20, 0, -28), Vector3(0, 0, -92), Vector3(0, 1.5, -99), Vector3(0, 3, -105)]:
+	if ResourceLoader.exists("res://assets/world/thalindor/thalindor_arch_v01.glb"):
+		check(scene.get_node_or_null("Arch") != null, "hall: the gate arch stands over the tunnel's mouth")
+	for spot in [Vector3(0, 0, 36), Vector3(0, 0, 15), Vector3(0, 0, 0), Vector3(5, 0, -60), Vector3(20, 0, -28), Vector3(0, 0, -92), Vector3(0, 1.5, -99), Vector3(0, 3, -105)]:
 		var q := PhysicsRayQueryParameters3D.create(spot + Vector3(0, 4, 0), spot + Vector3(0, -6, 0))
 		q.exclude = [scene.player.get_rid()]
 		var hit := space.intersect_ray(q)

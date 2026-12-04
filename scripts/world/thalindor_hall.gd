@@ -9,7 +9,7 @@ extends Node3D
 ## thalindor_throne_v01.glb, assets/characters/npcs/durin_v01.glb (the king) and
 ## thalindor_guard_v01.glb (his guards). The braziers and banners are already Meshy's.
 ##
-## Test hooks, after "--": --view=entrance|hall|throne|chasm, --hideplayer, --shot=<png>
+## Test hooks, after "--": --view=entrance|arch|hall|throne|chasm, --hideplayer, --shot=<png>
 
 const PASS := "res://scenes/zones/frostpeak_pass.tscn"
 ## Where you come out: in front of the gate, facing back down the pass.
@@ -27,6 +27,10 @@ const DEEP := -45.0
 const BAY := 16.0
 const PILLARS := [13.0, 25.0]
 const WALKWAY_Z := -28.0  # the side walkway to the forges and the market
+## Will's open gate arch (Golden Mountain Gate) where the tunnel opens onto the hall, on a
+## landing this deep; without it, a stepped gold frame round the tunnel's mouth.
+const ARCH_SCALE := 1.1
+const LANDING := 10.5
 
 var player: Player
 var hud: WorldHud
@@ -146,12 +150,14 @@ func _build_hall() -> void:
 	var length := FRONT - PLATFORM
 	var mid := (FRONT + PLATFORM) * 0.5
 	var height := TOP - DEEP
+	var arch := ResourceLoader.exists(KIT % "arch")
+	var start := FRONT - LANDING if arch else FRONT  # where the causeway's low walls begin
 	# the causeway, its carpet and its low walls (a gap for the side walkway)
 	_box(Vector3(WALK * 2.0, 3.0, length), Vector3(0, -1.5, mid), stone, true)
 	_box(Vector3(4.0, 0.04, length + 4.0), Vector3(0, 0.02, mid - 2.0), _mat("cloth_blue/#6f86c4"))
 	for side in [-1, 1]:
 		_box(Vector3(0.16, 0.045, length + 4.0), Vector3(side * 2.1, 0.025, mid - 2.0), _gold())
-		for run in [[FRONT, WALKWAY_Z + 3.0], [WALKWAY_Z - 3.0, PLATFORM]]:
+		for run in [[start, WALKWAY_Z + 3.0], [WALKWAY_Z - 3.0, PLATFORM]]:
 			_parapet(Vector3(side * (WALK + 0.3), 0, run[0]), Vector3(side * (WALK + 0.3), 0, run[1]))
 		# piers under the causeway's edges, down into the deep
 		var z := FRONT - BAY * 0.5
@@ -186,7 +192,10 @@ func _build_hall() -> void:
 		_box(Vector3(w, height, 2.0), Vector3(side * (5.0 + w * 0.5), (TOP + DEEP) * 0.5, FRONT + 1.0), stone, true)
 	_box(Vector3(10.0, TOP - 14.0, 2.0), Vector3(0, (TOP + 14.0) * 0.5, FRONT + 1.0), stone)
 	_box(Vector3(10.0, -DEEP, 2.0), Vector3(0, DEEP * 0.5 - 1.0, FRONT + 1.0), stone)
-	_stepped_frame(Vector3(0, 0, FRONT - 0.2), 10.0, 14.0, 0.0)
+	if arch:
+		_build_arch()
+	else:
+		_stepped_frame(Vector3(0, 0, FRONT - 0.2), 10.0, 14.0, 0.0)
 	# the back wall and the mountain crest of Thalindor above the throne
 	_box(Vector3(HALL * 2.0, height, 2.0), Vector3(0, (TOP + DEEP) * 0.5, BACK - 1.0), stone)
 	for p in [[0.0, 16.0, 15.0, 24.0], [-9.5, 10.0, 10.0, 20.0], [9.5, 10.0, 10.0, 20.0]]:
@@ -214,7 +223,8 @@ func _build_hall() -> void:
 		for side in [-1, 1]:
 			var z := FRONT - 8.0
 			while z > PLATFORM + 4.0:
-				_pillar(Vector3(side * x, 0, z), 5.0 if x < 20.0 else 4.0)
+				if not (arch and x < 20.0 and z > start):  # the arch's landing takes the first
+					_pillar(Vector3(side * x, 0, z), 5.0 if x < 20.0 else 4.0)
 				z -= BAY
 	# the side walkway to the forges (east) and the market (west), each to a shut door
 	for side in [-1, 1]:
@@ -238,15 +248,40 @@ func _build_hall() -> void:
 	# braziers down the causeway, and the dwarves' banners on the inner pillars
 	var z := FRONT - 4.0
 	while z > PLATFORM:
-		if absf(z - WALKWAY_Z) > 4.0:
+		if absf(z - WALKWAY_Z) > 4.0 and z < start:
 			for side in [-1, 1]:
 				_brazier(Vector3(side * (WALK - 1.3), 0, z))
 		z -= BAY
 	for side in [-1, 1]:
 		var pz := FRONT - 8.0
 		while pz > PLATFORM + 4.0:
-			_banner(Vector3(side * (PILLARS[0] - 2.7 - 0.55), 4.0, pz), -side * PI / 2.0, 2.4)
+			if pz < start:
+				_banner(Vector3(side * (PILLARS[0] - 2.7 - 0.55), 4.0, pz), -side * PI / 2.0, 2.4)
 			pz -= BAY * 2.0
+
+
+## The gate arch standing over the tunnel's mouth, facing into the hall, on a landing wide
+## enough for its feet, walled at the chasm's edge.
+func _build_arch() -> void:
+	var stone := _mat("stone_block/#7d857e")
+	var probe: Node3D = load(KIT % "arch").instantiate()
+	var box: AABB = KitBuilding.model_aabb(probe)
+	probe.free()
+	var depth := box.size.z * ARCH_SCALE
+	var half := box.size.x * ARCH_SCALE * 0.5 + 1.0
+	var mid := FRONT - LANDING * 0.5
+	_box(Vector3(half * 2.0, 3.0 - DEEP, LANDING), Vector3(0, (DEEP - 3.0) * 0.5, mid), stone, true)
+	for side in [-1, 1]:
+		_parapet(Vector3(side * (WALK + 0.3), 0, FRONT - LANDING), Vector3(side * half, 0, FRONT - LANDING))
+		_parapet(Vector3(side * half, 0, FRONT - LANDING), Vector3(side * half, 0, FRONT))
+	var m := _fit(KIT % "arch", Vector3(0, 0, FRONT - depth * 0.5 - 0.05), box.size.y * ARCH_SCALE, PI)
+	m.name = "Arch"
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		cs.shape = (mi as MeshInstance3D).mesh.create_trimesh_shape()
+		body.add_child(cs)
+		mi.add_child(body)
 
 
 ## The throne platform at the end: steps up to the dais, the throne, a statue each side.
@@ -584,6 +619,7 @@ func _apply_test_args() -> void:
 	var view := _arg("view")
 	var spots := {
 		"entrance": [Vector3(0, 0, 24), 0.0, -0.05, 8.0],
+		"arch": [Vector3(0, 0, -14), PI, 0.12, 9.0],
 		"hall": [Vector3(0, 0, 14), 0.0, 0.3, 3.0],
 		"throne": [Vector3(0, 0, -80), 0.0, 0.12, 6.0],
 		"chasm": [Vector3(20, 0, -30.2), PI, -0.6, 7.0],

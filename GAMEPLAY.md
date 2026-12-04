@@ -128,13 +128,17 @@ the dwarves' pieces in `assets/world/thalindor/`:
   Stone Braziers burning inside each gap and at the keep's door. `kit.props` adds Valoria's
   crates, barrels, cart, anvil and the quartermaster's stall, placed from the fire.
 - **The Gates of Thalindor** are carved into a cliff that closes off the end of the pass
-  (`gate.kit.cliff`): a smooth carved face round a tall doorway in a stepped gold frame, a
+  (`gate.kit.cliff`): Will's Dwarven Mountain Gate (`gate_model`, its gold-banded doors part
+  of the stone) set flat against a smooth carved face, or without it a tall doorway in a
+  stepped gold frame with stone doors that swing, and a
   giant guardian statue either side (Stonebeard the Mountain King, `statue.model`, on his own
   carved plinth), banners and braziers. The stone doors stay shut until the zone's last quest is
-  handed in (`opens_after`, fp_q4: "The gates open for those who earn it"), then swing in.
-  Walk through them into the mountain (`leads_to`).
+  handed in (`opens_after`, fp_q4: "The gates open for those who earn it"); after that,
+  walking up to them takes you into the mountain (`leads_to`).
 - **The hall of King Durin** (`scenes/thalindor_hall.tscn`, `scripts/world/thalindor_hall.gd`)
-  is inside: a gold-ribbed tunnel opens onto a causeway 130 m long over chasms glowing with
+  is inside: a gold-ribbed tunnel opens, under Will's Golden Mountain Gate arch
+  (`thalindor_arch_v01.glb`, on a landing at the tunnel's mouth), onto a causeway 130 m long
+  over chasms glowing with
   the forges far below, between rows of giant square pillars that rise out of the deep into
   the dark, with shafts of light falling from above. Steps lead up to the throne, a guardian
   statue each side and the Thalindor crest in gold on the wall behind. King Durin Stoneheart
