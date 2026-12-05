@@ -16,9 +16,11 @@ var lower: Vector2
 var upper: Vector2
 var west: Vector2 # center Z, clear width
 var east: Vector2
+var streets: Array
 var runs: Array[PackedVector2Array] = []
 var stone: StandardMaterial3D
 var pave: StandardMaterial3D
+var lane_count := 0
 
 
 func _init(art: Kit) -> void:
@@ -27,7 +29,8 @@ func _init(art: Kit) -> void:
 	pave = Hall.make_texture("cobblestone_street", Vector3.ONE, Color("#ada596"))
 
 
-func configure(data: Dictionary) -> void:
+func configure(data: Dictionary, lanes: Array) -> void:
+	streets = lanes
 	lower = _point(data.min)
 	upper = _point(data.max)
 	west = _point(data.west_gate)
@@ -61,6 +64,26 @@ func build_chunk(key: Vector2i, parent: Node3D, ground: Ground) -> void:
 		_gate(parent, ground, w, west.y, true)
 	if Ground.key_at(e) == key:
 		_gate(parent, ground, e, east.y, false)
+
+	for corner: Vector2 in [lower, Vector2(upper.x, lower.y), upper, Vector2(lower.x, upper.y)]:
+		if Ground.key_at(corner) == key:
+			_watchtower(parent, ground, corner)
+
+
+func _watchtower(parent: Node3D, ground: Ground, at: Vector2) -> void:
+	var p := Node3D.new()
+	p.name = "CornerWatch"
+	parent.add_child(p, true)
+	p.global_position = Vector3(at.x, ground.surface_height(at), at.y)
+	kit.box(p, Vector3(0, 0.58, 0), Vector3(2.85, 2.20, 2.85), STONE, true).material_override = stone
+	kit.box(p, Vector3(0, 2.68, 0), Vector3(2.47, 3.03, 2.47), TIMBER, true)
+	kit.box(p, Vector3(0, 4.30, 0), Vector3(3.0, 0.35, 3.0), TRIM)
+	for x: float in [-1.33, 1.33]:
+		for z: float in [-1.33, 1.33]:
+			kit.box(p, Vector3(x, 5.07, z), Vector3(0.18, 1.63, 0.18), TRIM)
+	for side: float in [-1.0, 1.0]:
+		kit.box(p, Vector3(side * 0.88, 6.08, 0), Vector3(1.95, 0.20, 3.37), ROOF,
+			false, Vector3(0, 0, -side * 0.45))
 
 
 func _wall(parent: Node3D, ground: Ground, a: Vector2, b: Vector2) -> void:
@@ -125,7 +148,14 @@ func _gate(parent: Node3D, ground: Ground, at: Vector2, width: float, front: boo
 	var head := 4.65
 	kit.box(p, Vector3(0, head, 0), Vector3(1.23, 0.56, width + 0.25), TRIM)
 	kit.box(p, Vector3(0, head + 0.35, 0), Vector3(1.5, 0.17, width + 0.39), ROOF)
-	kit.title(p, Vector3(-0.74 if front else 0.74, head + 0.73, 0),
+	if front:
+		kit.box(p, Vector3(0, 5.25, 0), Vector3(2.6, 0.62, width + 3.7), TIMBER)
+		for side: float in [-1.0, 1.0]:
+			kit.box(p, Vector3(side * 1.12, 6.1, 0), Vector3(2.57, 0.25, width + 4.25), ROOF,
+				false, Vector3(0, 0, -side * 0.38))
+			for z: float in [-width * 0.32, 0.0, width * 0.32]:
+				kit.box(p, Vector3(side * 1.32, 5.34, z), Vector3(0.06, 0.37, 0.25), TRIM)
+	kit.title(p, Vector3(-1.55 if front else 0.74, head + 0.73, 0),
 		"Western Landing" if front else "Waystone Gate", 43 if front else 34)
 
 
@@ -147,20 +177,28 @@ func _lamp(p: Node3D, at: Vector3) -> void:
 
 
 func build_streets(parent: Node3D, ground: Ground) -> void:
-	_lane(parent, ground, [Vector2(123, -8.1), Vector2(132.7, -7.8)], 4.8)
-	_lane(parent, ground, [Vector2(148.7, -6.15), Vector2(162, -6.0), Vector2(175, -4.0), Vector2(182, -10.6)], 4.4)
-	_lane(parent, ground, [Vector2(149.2, -3.2), Vector2(150.1, 1.1), Vector2(154, 3.55), Vector2(173.5, 3.6)], 2.78)
-	for x: float in [154, 160, 166, 172]:
-		_lane(parent, ground, [Vector2(x, 4.55), Vector2(x, 6.03)], 1.13)
-	for p: Vector2 in [Vector2(129, -11.8), Vector2(151, 0), Vector2(156, 4.65),
-		Vector2(163, 4.65), Vector2(169, 4.65), Vector2(177.65, -7.0)]:
+	for street: Dictionary in streets:
+		var points: Array[Vector2] = []
+		for at: Array in street.points:
+			points.append(_point(at))
+		_lane(parent, ground, points, float(street.width))
+	for p: Vector2 in [Vector2(130, -11.7), Vector2(144, -10.6), Vector2(154, -3.5),
+		Vector2(169, -4.5), Vector2(159, -18), Vector2(179.7, -20),
+		Vector2(143.9, 16.0), Vector2(156, 21.4), Vector2(174, 14.0),
+		Vector2(186, 17.3), Vector2(197.5, 12.5), Vector2(198, -8.3), Vector2(205, -17.4)]:
 		var local := Vector3(p.x, ground.surface_height(p), p.y) - parent.global_position
 		kit.box(parent, local + Vector3.UP * 1.36, Vector3(0.18, 2.73, 0.18), TIMBER)
 		_lamp(parent, local + Vector3.UP * 2.77)
 
 
+func doorstep(parent: Node3D, ground: Ground, house: Vector2, toward_lane: Vector2, length: float) -> void:
+	_lane(parent, ground, [house + toward_lane * 2.1, house + toward_lane * length], 1.35)
+
+
 func _lane(parent: Node3D, ground: Ground, points: Array, width: float) -> void:
 	var surface := SurfaceTool.new()
+	lane_count = (lane_count + 1) % 32
+	var lift := 0.062 + float(lane_count) * 0.001
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(1, points.size()):
 		var a: Vector2 = points[i - 1]
@@ -178,8 +216,17 @@ func _lane(parent: Node3D, ground: Ground, points: Array, width: float) -> void:
 				for at: Vector2 in [u + r0, v + r0, u + r1, v + r0, v + r1, u + r1]:
 					surface.set_normal(Vector3.UP)
 					surface.set_uv(at * 0.34)
-					surface.add_vertex(Vector3(at.x, ground.surface_height(at) + 0.064, at.y)
+					surface.add_vertex(Vector3(at.x, ground.surface_height(at) + lift, at.y)
 						- parent.global_position)
+	for i in range(1, points.size() - 1):
+		var center: Vector2 = points[i]
+		for j in range(12):
+			var a := center + Vector2.from_angle(float(j) * TAU / 12.0) * width * 0.5
+			var b := center + Vector2.from_angle(float(j + 1) * TAU / 12.0) * width * 0.5
+			for at: Vector2 in [center, a, b]:
+				surface.set_normal(Vector3.UP)
+				surface.set_uv(at * 0.34)
+				surface.add_vertex(Vector3(at.x, ground.surface_height(at) + lift, at.y) - parent.global_position)
 	var lane := MeshInstance3D.new()
 	lane.mesh = surface.commit()
 	lane.material_override = pave

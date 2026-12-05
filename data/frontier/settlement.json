@@ -1,21 +1,39 @@
 {
   "label": "Western Landing",
-  "town_hall": [155, -15],
-  "tavern": [133, -20],
-  "trading_post": [145, -20],
-  "market": [144, -0.1],
-  "tannery": [147, 11],
+  "town_hall": [182, -7],
+  "tavern": [137, -17],
+  "trading_post": [151, -19],
+  "market": [160, -1.1],
+  "tannery": [174, -24],
   "enclosure": {
-    "min": [124, -28],
-    "max": [181, 15.5],
+    "min": [124, -41],
+    "max": [209, 24],
     "west_gate": [-8.1, 6.7],
-    "east_gate": [-9.8, 8.5]
+    "east_gate": [-23, 7.8]
   },
-  "housing_row": [[154, 8], [160, 8], [166, 8], [172, 8]],
   "quest": {
     "label": "A Light for the Lost",
     "watch": "Welcome to Western Landing. The steward at Town Hall is taking down the names of everyone who made it ashore.",
     "steward": "The storm brought ships from both Realms down. Some survivors are still out there. Relight the old waystone, then see whether anyone reached the fort.",
     "complete": "The route is marked again. Western Landing has a way to guide the next survivors home."
-  }
+  },
+  "homes": [
+    {"at": [150, 12], "yaw": 0, "name": "Fern Cottage"},
+    {"at": [162, 13], "yaw": 0, "name": "Cooper's House"},
+    {"at": [180, 20.8], "yaw": 180, "name": "Hearthside House"},
+    {"at": [194, 18.9], "yaw": 180, "name": "Waystone Cottage"}
+  ],
+  "streets": [
+    {"width": 5.4, "points": [[121, -8.1], [134, -8.1], [146, -7], [157, -7], [176, -7]]},
+    {"width": 2.6, "points": [[137, -8], [137, -13]]},
+    {"width": 2.8, "points": [[151, -7], [151, -15.9]]},
+    {"width": 3.5, "points": [[157, -7], [157, -17.5], [164, -20], [178, -20]]},
+    {"width": 2.25, "points": [[173, -20], [174, -22.5]]},
+    {"width": 4.5, "points": [[164, -7], [171, 1], [187, 2], [197, -4], [200, -16], [209, -23], [212, -24]]},
+    {"width": 3.2, "points": [[142, -7.4], [142, 2.5], [144, 12], [146, 18], [162, 19], [175, 16], [192, 15], [198, 9], [197, -4]]},
+    {"width": 3.0, "points": [[171, 1], [170, 8], [169, 17.4]]}
+  ],
+  "green": [175, 10.5],
+  "gardens": [[146, 12], [156, 11], [175.7, 20.5], [199, 20]],
+  "trees": [[130, -26], [146, -29], [186, -30], [201, -15], [139, 20], [155, 21.5], [167, 21.5], [180, 10], [203, 16], [190, 22]]
 }

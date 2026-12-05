@@ -12,7 +12,7 @@
     "coin": "Coins",
     "buckler": "Trail Buckler"
   },
-  "forge": [137, 2],
+  "forge": [164, -23],
   "nodes": [
     {"id": "shore_pine", "at": [63,-32], "item": "wood", "yield": 2, "regrow": 45},
     {"id": "loose_stone", "at": [75,-26], "item": "stone", "yield": 2, "regrow": 45},

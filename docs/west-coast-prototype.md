@@ -86,15 +86,22 @@ service rules remain testable without continuing the story quest.
 
 ### Walled town and streets
 
-Western Landing is enclosed by a terrain-following timber palisade on a stone
-base. Enter through the open west gate from the beach; the east gate leads to
-the waystone and fort. The arrival objective appears inside the boundary, not
-while still out on the approach. The palisade has collision; the gate openings
-are clear. The town square connects to the gates and front doors via stone
-lanes. Porches, window boxes, kitchen gardens, trees and warm lights dress the
-housing lane. None of these changes adds siege, rent or ownership rules.
+Western Landing occupies an 85 × 65 m graded shelf, enclosed by a
+collidable timber palisade with corner lookouts and an open roofed west gate.
+The beach approach and optional ridge trail stay outside the walls. The east
+gate still leads toward the waystone and fort.
 
-The perimeter and gate widths are in `data/frontier/settlement.json`.
-`coast_enclosure.gd` builds walls by terrain chunk and uses the same height
-sampler for street meshes. Use `-- --coast-view=gate --coast-shot=/tmp/gate.png`
-for a captured gate view, or set `--coast-view=overview` for the whole layout.
+- **Market Street:** Wayfarer's Rest just inside the west gate, then Trading
+  Post and storage, market stalls and the watch, with Town Hall visible ahead.
+- **Crafting Yard:** A short side street off the market puts the forge and
+  tannery next to each other.
+- **Hearth Lane:** Four staggered walk-in homes around the village green,
+  with a well, gardens and a loop back past the hall.
+
+Gate widths, street centerlines, and house positions/facings are in
+`data/frontier/settlement.json`. `coast_enclosure.gd` builds walls by terrain
+chunk and samples the same ground used by player collision for the roads.
+Ownership, rental, auction and siege rules are unchanged. Run the smoke test
+above to walk both gates, the housing loop, the ridge trail and existing
+services. Capture the layout with `-- --coast-view=overview --coast-shot=/tmp/town.png`,
+or use `market-street`, `home-row` or `tannery` for street-level views.

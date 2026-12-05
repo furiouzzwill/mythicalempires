@@ -86,20 +86,22 @@ func _run() -> void:
 		await process_frame
 	_expect(world.gather_props.rusted_seam.visible, "Ore returns when the cooldown expires")
 	_expect(not world.crafting.craft("definitely_missing"), "Unknown recipe cannot modify inventory")
+	_expect((world.enclosure.upper - world.enclosure.lower).is_equal_approx(Vector2(85, 65)),
+		"Expanded wall footprint is 85 by 65 meters")
 	_expect(await _walk(Vector2(121.8, -8.1)), "Reached the outside of the west gate")
 	_expect(not world.settlement_found, "Town name stays unknown until crossing its boundary")
 	_expect(await _walk(Vector2(126.2, -8.1)), "Walked through the open west gate")
 	_expect(await _walk(world.points.town), "Reached the first story settlement on foot")
 	await process_frame
 	_expect(world.settlement_found and world.tracker.visible, "Town objective appears only after discovery")
-	_expect(await _walk(Vector2(126.7, -16.3)), "Reached the west wall beside the gate")
+	_expect(await _walk_route([Vector2(128.5, -8.1), Vector2(128.5, -16.3)]), "Reached the west wall beside the gate")
 	world.player.autopilot = Vector3.LEFT
 	for i in range(81):
 		await physics_frame
 	world.player.autopilot = Vector3.ZERO
 	_expect(world.player.global_position.x > 124.0 and world.player.global_position.x < 125.3,
 		"The west wall blocks entry outside the gate")
-	_expect(await _walk(world.points.town), "Returned to the square from the wall")
+	_expect(await _walk_route([Vector2(128.5, -8.1), world.points.town]), "Returned to the square from the wall")
 	await _press(KEY_F)
 	_expect(world.stage == 0 and world.hall_referred, "The watch directs travelers to Town Hall without starting the story")
 	var outside: Vector3 = world.hall_point(Vector3(0, 0, 6.6))
@@ -121,7 +123,8 @@ func _run() -> void:
 			quit(1)
 			return
 	_expect(world.housing_sites.size() == 4, "Four homes laid out along the housing lane")
-	_expect(await _walk(world.crafting.forge), "Reached the settlement forge on foot")
+	_expect(await _walk_route([Vector2(166, -7), Vector2(157, -7), Vector2(157, -17),
+		Vector2(164, -20), world.crafting.forge]), "Reached the settlement forge on foot")
 	await _press(KEY_F)
 	_expect(world.forge_menu.visible and not world.recipe_buttons.iron_shortblade.disabled,
 		"Forge opens and recognizes gathered materials")
@@ -137,14 +140,14 @@ func _run() -> void:
 		and int(world.crafting.stock.get("stone", -1)) == 0, "Gathered stone makes a second useful recipe")
 	await _press(KEY_ESCAPE)
 	_expect(not world.forge_menu.visible and world.player.is_physics_processing(), "Close returns control to the player")
-	_expect(await _walk(world.service_sites.market), "Walked from forge to market stalls")
+	_expect(await _walk_route([Vector2(164, -20), Vector2(157, -17), Vector2(157, -6), world.service_sites.market]), "Walked from forge to market stalls")
 	await _press(KEY_F)
 	_expect(world.active_service == "market" and world.service_buttons.buy.visible, "Market offers the NPC vendor menu")
 	world.service_buttons.buy.pressed.emit()
 	_expect(int(world.crafting.stock.get("rations", 0)) == 3 and int(world.crafting.stock.get("coin", 0)) == 2,
 		"Vendor exchange debits coins and adds one ration")
 	await _press(KEY_ESCAPE)
-	_expect(await _walk(world.service_sites.tannery), "Reached the tannery yard on foot")
+	_expect(await _walk_route([Vector2(157, -7), Vector2(157, -17), Vector2(164, -20), Vector2(174, -20), world.service_sites.tannery]), "Reached the tannery yard on foot")
 	await _press(KEY_F)
 	_expect(world.active_service == "tannery" and world.recipe_buttons.rough_leather.visible
 		and not world.recipe_buttons.iron_shortblade.visible, "Tannery exposes the appropriate recipe only")
@@ -152,17 +155,22 @@ func _run() -> void:
 	_expect(int(world.crafting.stock.get("leather", 0)) == 1 and int(world.crafting.stock.get("hide", 0)) == 1,
 		"Tannery converts cache rawhide into leather")
 	await _press(KEY_ESCAPE)
-	for plot: Vector2 in world.housing_sites:
-		if not await _walk(plot + Vector2(0, -3.4)) or not await _walk(plot):
-			_expect(false, "Walked through the front door of " + str(plot))
-			quit(1)
-			return
+	_expect(await _walk_route([Vector2(174, -20), Vector2(164, -20), Vector2(157, -17),
+		Vector2(157, -7), Vector2(142, -7), Vector2(142, 2.5), Vector2(144, 12), Vector2(146, 18)]),
+		"Walked from Crafting Yard around the market to Hearth Lane")
+	var house_lane := [Vector2(150, 18.5), Vector2(162, 19), Vector2(180, 16), Vector2(194, 15)]
+	for i in range(world.housing_sites.size()):
+		var plot: Vector2 = world.housing_sites[i]
+		var door := plot + Vector2(0, 3.6 if i < 2 else -3.6)
+		_expect(await _walk_route([house_lane[i], door, plot]), "Walked through home %d's front door" % (i + 1))
 		_expect(world._district_inside(plot), "Entered an actual housing interior")
-		if not await _walk(plot + Vector2(0, -3.4)):
-			_expect(false, "Walked back out of the home")
-			quit(1)
-			return
-	_expect(await _walk(Vector2(145, -7.4)) and await _walk(Vector2(145, -15.8)) and await _walk(Vector2(145, -18.5)), "Entered trading post through its doorway")
+		_expect(await _walk_route([door, house_lane[i]]), "Walked back out of the home")
+	_expect(await _walk_route([Vector2(198, 9), Vector2(197, -4), Vector2(187, 2),
+		Vector2(171, 1), Vector2(164, -7), Vector2(151, -7)]),
+		"Residential lane loops past Town Hall back to Market Street")
+	var trade: Vector2 = world.district_sites.trading_post
+	_expect(await _walk_route([trade + Vector2(0, 4.4), trade + Vector2(0, 1.5)]),
+		"Entered Trading Post through its doorway")
 	_expect(await _walk(world.service_sites.trade), "Reached the trading counter")
 	await _press(KEY_F)
 	_expect(world.active_service == "trade" and world.service_blurb.text.contains("not connected"),
@@ -178,8 +186,9 @@ func _run() -> void:
 	_expect(int(world.crafting.stock.get("leather", 0)) == 1 and world.crafting.stored.is_empty(),
 		"Withdrawal returns materials without duplication")
 	await _press(KEY_ESCAPE)
-	_expect(await _walk(Vector2(145, -18.5)) and await _walk(Vector2(145, -15.8)), "Exited the Trading Post")
-	_expect(await _walk(Vector2(133, -15.1)) and await _walk(world.service_sites.inn),
+	_expect(await _walk_route([trade + Vector2(0, 1.5), Vector2(trade.x, -8)]), "Exited the Trading Post")
+	var tavern: Vector2 = world.district_sites.tavern
+	_expect(await _walk_route([Vector2(tavern.x, -8), tavern + Vector2(0, 5), world.service_sites.inn]),
 		"Walked through the tavern doorway to the innkeeper")
 	await _press(KEY_F)
 	_expect(world.active_service == "inn", "Inn opens its own rest menu")
@@ -188,7 +197,7 @@ func _run() -> void:
 	await _press(KEY_ESCAPE)
 	await _press(KEY_R)
 	var inn_here: Vector3 = world.player.global_position
-	_expect(not world._district_inside(Vector2(inn_here.x, inn_here.z)) and absf(inn_here.x - 133) < 0.2,
+	_expect(not world._district_inside(Vector2(inn_here.x, inn_here.z)) and absf(inn_here.x - tavern.x) < 0.2,
 		"Recall returns outside the inn")
 	_expect(await _walk(world.points.town), "Returned to the plaza")
 	var targets := {"shrine": 2, "fort": 3}
@@ -198,7 +207,7 @@ func _run() -> void:
 			_expect(false, "Reached trail waypoint %d" % i)
 			quit(1)
 			return
-		if is_equal_approx(point.x, 194.0):
+		if is_equal_approx(point.x, 214.0):
 			_expect(world.player.global_position.x > world.enclosure.upper.x, "Walked out through the east gate")
 		for id: String in targets:
 			if point.is_equal_approx(world.points[id]):
@@ -218,6 +227,13 @@ func _run() -> void:
 	_expect(world.stage == 3, "Recall retains route progress")
 	print("Western Landing smoke: ", "PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
+
+
+func _walk_route(route: Array) -> bool:
+	for target: Vector2 in route:
+		if not await _walk(target):
+			return false
+	return true
 
 
 func _walk(to: Vector2) -> bool:

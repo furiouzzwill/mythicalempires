@@ -7,7 +7,7 @@ const CELLS := 16
 const KEEP_RING := RADIUS + 1
 const APPROACH := [Vector2(18, -67), Vector2(28, -53), Vector2(36, -41),
 	Vector2(53, -37), Vector2(73, -30), Vector2(87, -25), Vector2(106, -15),
-	Vector2(124, -7), Vector2(141, -6)]
+	Vector2(124, -8.1), Vector2(157, -7)]
 # peak x/z, east-west and north-south falloff, then rise in meters.
 const PEAKS := [
 	[Vector2(76, -75), Vector2(38, 36), 31.0],
@@ -23,6 +23,8 @@ const PEAKS := [
 var landmark_requested: Callable
 var route: PackedVector2Array
 var ridge_route: PackedVector3Array # x, target elevation, z
+var settlement_bounds: Rect2
+var settlement_height := 5.4
 var pads: Array[Vector4] = [] # x, z, radius, elevation
 var chunks: Dictionary[Vector2i, Node3D] = {}
 var pending: Array[Vector2i] = []
@@ -151,6 +153,11 @@ func height(at: Vector2) -> float:
 	for pad in pads:
 		var d := at.distance_to(Vector2(pad.x, pad.y))
 		h = lerpf(h, pad.w, 1.0 - smoothstep(pad.z * 0.70, pad.z, d))
+	# The town sits on a graded shelf. Fade back into the hills outside the wall
+	# so the existing ridge and wilderness route remain distinct.
+	if settlement_bounds.has_area():
+		var outside := (at - at.clamp(settlement_bounds.position, settlement_bounds.end)).length()
+		h = lerpf(h, settlement_height, 1.0 - smoothstep(1.0, 7.5, outside))
 	return h
 
 

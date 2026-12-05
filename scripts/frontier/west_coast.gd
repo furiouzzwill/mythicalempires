@@ -41,6 +41,7 @@ const SERVICE_NAMES := {
 }
 var hall_site: Vector2
 var housing_sites: Array[Vector2] = []
+var town_layout: Dictionary
 var hall_referred := false
 var settlement_quest: Dictionary
 const HALL_YAW := -PI * 0.5
@@ -93,9 +94,12 @@ func _ready() -> void:
 	ridge_site = Vector2(summit.x, summit.z)
 	ground.pads.append(Vector4(summit.x, summit.z, 8.5, summit.y))
 	var settlement := JSON.parse_string(FileAccess.get_file_as_string("res://data/frontier/settlement.json")) as Dictionary
+	town_layout = settlement
 	hall_site = _xz(settlement.town_hall)
 	settlement_quest = settlement.quest
-	enclosure.configure(settlement.enclosure)
+	enclosure.configure(settlement.enclosure, settlement.streets)
+	ground.settlement_bounds = Rect2(enclosure.lower, enclosure.upper - enclosure.lower)
+	ground.settlement_height = PAD.town.y
 	for id: String in ["tavern", "trading_post", "market", "tannery"]:
 		var site := _xz(settlement[id])
 		district_sites[id] = site
@@ -108,8 +112,8 @@ func _ready() -> void:
 	service_sites["trade"] = district_sites.trading_post + Vector2(District.TRADE_COUNTER.x, District.TRADE_COUNTER.z)
 	service_sites["storage"] = district_sites.trading_post + Vector2(District.STORAGE_CRATE.x, District.STORAGE_CRATE.z)
 	ground.pads.append(Vector4(hall_site.x, hall_site.y, 12.4, PAD.town.y))
-	for plot: Array in settlement.housing_row:
-		var at := _xz(plot)
+	for plot: Dictionary in settlement.homes:
+		var at := _xz(plot.at)
 		housing_sites.append(at)
 		ground.pads.append(Vector4(at.x, at.y, 6.4, PAD.town.y))
 	ground.landmark_requested = _detail_chunk
@@ -135,7 +139,7 @@ func _ready() -> void:
 	if shot != "":
 		var view := _arg("coast-view")
 		if view == "gate":
-			var at := Vector2(115.0, enclosure.west.x)
+			var at := Vector2(enclosure.lower.x - 9.0, enclosure.west.x)
 			ground.update_center(at)
 			ground.step()
 			player.global_position = Vector3(at.x, ground.surface_height(at) + 0.65, at.y)
@@ -144,32 +148,42 @@ func _ready() -> void:
 			player.face(-PI / 2.0)
 			_message_time = 0.0
 		elif view == "overview":
-			var at := Vector2(147.0, -4.0)
+			var at := (enclosure.lower + enclosure.upper) * 0.5
 			ground.update_center(at)
 			ground.step()
 			player.global_position = Vector3(at.x, ground.surface_height(at) + 0.65, at.y)
 			var preview := Camera3D.new()
 			preview.fov = 57.0
 			add_child(preview)
-			preview.global_position = Vector3(118, 39, 28)
-			preview.look_at(Vector3(151, 5, -7))
+			# Fill the visible stream window before an elevated debug capture.
+			while not ground.pending.is_empty():
+				ground.step()
+			$CoastEnvironment.environment.fog_density = 0.0016
+			preview.global_position = Vector3(126, 101, 30)
+			preview.look_at(Vector3(at.x, 4.8, at.y))
 			preview.current = true
 			hall_referred = true
 			_message_time = 0.0
-		elif view in ["district", "tannery", "trade", "lane", "home-row"]:
-			var at := Vector2(146, 0) if view == "district" else district_sites.tannery + Vector2(0, -6)
+		elif view in ["district", "tannery", "trade", "lane", "home-row", "market-street"]:
+			var at := points.town + Vector2(-2, 2) if view == "district" else district_sites.tannery + Vector2(-4, 5.5)
 			if view == "trade":
 				at = district_sites.trading_post + Vector2(0, 1.7)
 			elif view == "lane":
-				at = Vector2(153, 3.1)
+				at = Vector2(167, 15)
 			elif view == "home-row":
-				at = Vector2(160, 2.5)
+				at = Vector2(145, 19)
+			elif view == "market-street":
+				at = Vector2(133, -8)
 			ground.update_center(at)
 			ground.step()
 			player.global_position = Vector3(at.x, ground.surface_height(at) + 0.7, at.y)
 			player.cam_distance = 4.4 if view == "lane" else (7.4 if view != "trade" else 3.3)
 			player.cam_pitch = -0.15
-			player.face(-2.82 if view == "home-row" else (-2.03 if view in ["district", "lane"] else (PI if view == "tannery" else 0.0)))
+			var facing := {
+				"home-row": -1.7, "market-street": -PI * 0.5, "district": -2.03,
+				"lane": -1.0, "tannery": -0.69, "trade": 0.0,
+			}
+			player.face(facing[view])
 			hall_referred = true
 			_message_time = 0.0
 		elif view == "hall" or view == "hall-inside":
@@ -449,17 +463,25 @@ func _return_to_checkpoint(reason: String) -> void:
 func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 	enclosure.build_chunk(key, parent, ground)
 	_clue_detail(key, parent)
-	for garden_at: Vector2 in [Vector2(150.2, 12.2), Vector2(176.4, 10.1)]:
-		if Ground.key_at(garden_at) == key:
-			district.garden(_ground_prop(parent, garden_at, "KitchenGarden"))
-	for tree_at: Vector2 in [Vector2(128, -23.1), Vector2(174, -22.0), Vector2(158.0, 13.4)]:
-		if Ground.key_at(tree_at) == key:
+	for position_data: Array in town_layout.gardens:
+		var at := _xz(position_data)
+		if Ground.key_at(at) == key:
+			district.garden(_ground_prop(parent, at, "KitchenGarden"))
+	for position_data: Array in town_layout.trees:
+		var at := _xz(position_data)
+		if Ground.key_at(at) == key:
 			var path := "res://assets/world/valoria/meshy/oak_a.glb"
 			if ResourceLoader.exists(path):
-				var root := _ground_prop(parent, tree_at, "TownOak")
+				var tree := _ground_prop(parent, at, "TownOak")
 				var canopy := (load(path) as PackedScene).instantiate() as Node3D
-				canopy.scale = Vector3.ONE * 0.59
-				root.add_child(canopy)
+				var scale_factor := 0.54 + 0.025 * float(int(at.x) % 7)
+				canopy.scale = Vector3.ONE * scale_factor
+				canopy.rotation.y = at.x
+				tree.add_child(canopy)
+	var green := _xz(town_layout.green)
+	if Ground.key_at(green) == key:
+		district.village_green(_ground_prop(parent, green, "VillageGreen"))
+	_dress_streets(key, parent)
 	if Ground.key_at(hall_site) == key:
 		var hall_root := _ground_prop(parent, hall_site, "TownHall")
 		hall_root.rotation.y = HALL_YAW
@@ -478,12 +500,13 @@ func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 		var plot := housing_sites[n]
 		if Ground.key_at(plot) == key:
 			var home := _ground_prop(parent, plot, "Home%d" % [n + 1])
-			home.rotation.y = PI
-			district.house(home, n)
-			var fence_at := plot + Vector2(0, 3.6)
-			district.fence(_ground_prop(parent, fence_at, "BackFence"))
-			if n == 0:
-				art.way_sign(home, Vector3(2.91, 0, 2.08), "Housing lane")
+			var plot_data: Dictionary = town_layout.homes[n]
+			home.rotation_degrees.y = float(plot_data.yaw)
+			district.house(home, n, str(plot_data.name))
+			var toward_street := Vector2(0, cos(home.rotation.y))
+			var fence := _ground_prop(parent, plot - toward_street * 3.3, "BackFence")
+			district.fence(fence)
+			enclosure.doorstep(parent, ground, plot, toward_street, [5.9, 5.7, 5.4, 3.9][n])
 	if Ground.key_at(crafting.forge) == key:
 		art.forge(_ground_prop(parent, crafting.forge, "CraftingForge"))
 	for id: String in crafting.nodes:
@@ -528,6 +551,34 @@ func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 		n.global_position = Vector3(p.x, ground.height(p), p.y)
 		art.way_sign(n, Vector3.ZERO, "Coast Road")
 	vegetation.grow(parent, ground, key, _clear_for_navigation)
+
+
+func _dress_streets(key: Vector2i, parent: Node3D) -> void:
+	var fronts := [
+		[Vector2(143.4, -16.2), "Baker", 1, 0.0],
+		[Vector2(133.5, -0.3), "Harbor Supplies", 2, PI],
+		[Vector2(138, 13.4), "", 3, PI * 0.5],
+		[Vector2(181, -24), "Timber Shed", 1, 0.0],
+		[Vector2(188.7, -20.7), "", 0, -PI * 0.5],
+	]
+	for entry: Array in fronts:
+		var at: Vector2 = entry[0]
+		if Ground.key_at(at) == key:
+			var front := _ground_prop(parent, at, "TownFront")
+			front.rotation.y = entry[3]
+			district.merchant_front(front, entry[1], entry[2])
+	for sign_data: Array in [
+		[Vector2(148.5, -11.9), "Market Street", 0.0],
+		[Vector2(159.2, -14.7), "Crafting Yard", 0.0],
+		[Vector2(145.4, 1.2), "Hearth Lane", PI],
+		[Vector2(172.5, 7.7), "Village Green", PI * 0.5],
+		[Vector2(199, -20.1), "Waystone Gate", PI * 0.5],
+	]:
+		var at: Vector2 = sign_data[0]
+		if Ground.key_at(at) == key:
+			var sign_root := _ground_prop(parent, at, "StreetSign")
+			sign_root.rotation.y = sign_data[2]
+			art.way_sign(sign_root, Vector3.ZERO, sign_data[1])
 
 
 func _clear_for_navigation(at: Vector2) -> bool:
@@ -609,6 +660,7 @@ func _light_and_water() -> void:
 	env.fog_light_color = Color("#b9c8cc")
 	env.fog_density = 0.0042
 	var world_env := WorldEnvironment.new()
+	world_env.name = "CoastEnvironment"
 	world_env.environment = env
 	add_child(world_env)
 	var sun := DirectionalLight3D.new()
@@ -835,6 +887,8 @@ static func _arg(key: String) -> String:
 
 func _screenshot(path: String) -> void:
 	await get_tree().create_timer(2.5).timeout
+	if _arg("coast-view") == "overview":
+		notice.get_parent().get_parent().hide()
 	await RenderingServer.frame_post_draw
 	var error := get_viewport().get_texture().get_image().save_png(path)
 	get_tree().quit(0 if error == OK else 1)
