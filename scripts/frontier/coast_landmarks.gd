@@ -1,0 +1,164 @@
+extends RefCounted
+## Lightweight greybox landmarks. Colliders are explicit, not tied to final art.
+
+const TIMBER := Color("#604733")
+const OAK := Color("#826044")
+const PLASTER := Color("#cfbd95")
+const SLATE := Color("#3c535f")
+const STONE := Color("#828982")
+const GOLD := Color("#cdab5f")
+const BLUE := Color("#2b526e")
+var materials: Dictionary[Color, StandardMaterial3D] = {}
+
+
+func mat(tint: Color) -> StandardMaterial3D:
+	if not materials.has(tint):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = tint
+		m.roughness = 0.92
+		materials[tint] = m
+	return materials[tint]
+
+
+func box(parent: Node3D, at: Vector3, size: Vector3, tint: Color, solid := false, angles := Vector3.ZERO) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var shape := BoxMesh.new()
+	shape.size = size
+	m.mesh = shape
+	m.material_override = mat(tint)
+	m.position = at
+	m.rotation = angles
+	parent.add_child(m)
+	if solid:
+		var body := StaticBody3D.new()
+		var coll := CollisionShape3D.new()
+		var b := BoxShape3D.new()
+		b.size = size
+		coll.shape = b
+		body.add_child(coll)
+		m.add_child(body)
+	return m
+
+
+func cone(parent: Node3D, at: Vector3, radius: float, height: float, tint: Color, cut := 0.0) -> void:
+	var n := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = cut
+	c.bottom_radius = radius
+	c.height = height
+	c.radial_segments = 8
+	c.rings = 0
+	n.mesh = c
+	n.position = at
+	n.material_override = mat(tint)
+	parent.add_child(n)
+
+
+func title(parent: Node3D, at: Vector3, caption: String, size := 38) -> void:
+	var banner := Label3D.new()
+	banner.text = caption
+	banner.font = UIKit.display(700)
+	banner.font_size = size
+	banner.pixel_size = 0.011
+	banner.outline_size = 8
+	banner.modulate = Color("#ffdf93")
+	banner.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	banner.position = at
+	banner.visibility_range_end = 44.0
+	parent.add_child(banner)
+
+
+func wreck(p: Node3D) -> void:
+	var hull := Node3D.new()
+	hull.rotation = Vector3(0.05, -0.35, -0.19)
+	hull.position = Vector3(-8, -0.6, -6)
+	p.add_child(hull)
+	box(hull, Vector3(0, 0, 0), Vector3(3.5, 0.38, 12), TIMBER)
+	for i in range(6):
+		for side: float in [-1.0, 1.0]:
+			var h := 0.85 + cos(i * 0.4) * 0.4
+			box(hull, Vector3(side * (1.9 - absf(i - 2.5) * 0.20), h * 0.5, -5.0 + i * 2.0),
+				Vector3(0.22, h, 2.04), OAK, false, Vector3(0, 0, -side * 0.21))
+	var mast := box(hull, Vector3(0.4, 2.0, 1.2), Vector3(0.37, 5.0, 0.37), TIMBER, false, Vector3(0.21, 0, -0.32))
+	box(mast, Vector3(0.7, 1.25, 0), Vector3(2.0, 1.2, 0.06), Color("#dbcda8"))
+	for i in range(7):
+		box(p, Vector3(-3.0 + sin(i * 8.0) * 3.0, -0.10, -3.0 + i * 1.25),
+			Vector3(0.36, 0.16, 1.5), OAK, false, Vector3(0, i * 0.86, 0))
+	way_sign(p, Vector3(4, 0, -2.5), "Road to the settlement")
+
+
+func _house(parent: Node3D, at: Vector3, w: float, depth: float, facing: float) -> void:
+	var h := Node3D.new()
+	h.position = at
+	h.rotation.y = facing
+	parent.add_child(h)
+	box(h, Vector3(0, 0.34, 0), Vector3(w + 0.2, 0.68, depth + 0.2), STONE, true)
+	box(h, Vector3(0, 2.1, 0), Vector3(w, 3.1, depth), PLASTER, true)
+	box(h, Vector3(0, 1.3, depth / 2 + 0.05), Vector3(1.26, 2.35, 0.16), TIMBER)
+	for x: float in [-w * 0.28, w * 0.28]:
+		box(h, Vector3(x, 2.35, depth / 2 + 0.11), Vector3(0.9, 1.1, 0.13), SLATE)
+		box(h, Vector3(x, 2.35, depth / 2 + 0.19), Vector3(0.10, 1.1, 0.06), TIMBER)
+	for side: float in [-1.0, 1.0]:
+		box(h, Vector3(side * w / 4.0, 4.32, 0), Vector3(w * 0.60, 0.22, depth + 0.75), SLATE,
+			false, Vector3(0, 0, -side * 0.38))
+		box(h, Vector3(side * (w / 2 - 0.13), 2.2, depth / 2 + 0.06), Vector3(0.25, 3.18, 0.2), TIMBER)
+	box(h, Vector3(w * 0.22, 4.30, -depth * 0.20), Vector3(0.85, 2.0, 0.85), STONE)
+
+
+func town(p: Node3D) -> void:
+	_house(p, Vector3(0, 0, -13), 7.5, 6.1, 0.0)
+	_house(p, Vector3(12, 0, -12), 7.0, 5.6, 0.0)
+	_house(p, Vector3(7, 0, 12), 8.0, 6.4, PI)
+	_house(p, Vector3(-8, 0, 10), 6.2, 5.6, PI)
+	way_sign(p, Vector3(-4.6, 0, -3.6), "Settlement · check in here")
+	for x: float in [-19.0, 20.0]:
+		box(p, Vector3(x, 1.5, -7), Vector3(0.18, 3, 0.18), TIMBER)
+		box(p, Vector3(x + 0.38, 2.38, -7), Vector3(0.62, 1.05, 0.08), BLUE)
+	cone(p, Vector3(8.5, 0.54, -4), 1.42, 1.1, STONE, 1.42)
+	cone(p, Vector3(8.5, 1.11, -4), 1.13, 0.05, Color("#435c60"), 1.13)
+
+
+func shrine(p: Node3D) -> void:
+	cone(p, Vector3(0, 0.27, 0), 2.4, 0.54, STONE, 2.4)
+	cone(p, Vector3(0, 0.70, 0), 1.64, 0.36, STONE, 1.64)
+	for x: float in [-1.21, 1.21]:
+		box(p, Vector3(x, 1.79, 0), Vector3(0.40, 2.2, 0.45), STONE)
+	box(p, Vector3(0, 2.95, 0), Vector3(2.92, 0.37, 0.55), STONE)
+	box(p, Vector3(0, 2.08, 0), Vector3(0.48, 0.48, 0.48), Color("#86cfc7"),
+		false, Vector3(0.56, 0.51, 0.58))
+	var glow := OmniLight3D.new()
+	glow.position.y = 2.0
+	glow.light_color = Color("#8ce8ce")
+	glow.light_energy = 1.14
+	glow.omni_range = 4.0
+	p.add_child(glow)
+	title(p, Vector3(0, 3.92, 0), "Waystone Shrine")
+
+
+func fort(p: Node3D) -> void:
+	for z: float in [-10.0, 10.0]:
+		for x: float in [-9.4, 9.4]:
+			box(p, Vector3(x, 2.2, z), Vector3(4.5, 4.6, 4.5), STONE, true)
+			for offset: float in [-1.6, 0.0, 1.6]:
+				box(p, Vector3(x + offset, 4.76, z - 1.92), Vector3(0.85, 0.85, 0.65), STONE)
+				box(p, Vector3(x + offset, 4.76, z + 1.92), Vector3(0.85, 0.85, 0.65), STONE)
+		box(p, Vector3(0, 1.35, z), Vector3(17, 2.7, 0.65), STONE, true)
+	box(p, Vector3(9.5, 1.35, 0), Vector3(0.65, 2.7, 17), STONE, true)
+	for z: float in [-6.85, 6.85]:
+		box(p, Vector3(-9.5, 1.35, z), Vector3(0.65, 2.7, 5.5), STONE, true)
+	box(p, Vector3(-9.5, 3.5, 0), Vector3(1.1, 0.58, 8.3), TIMBER)
+	box(p, Vector3(1.8, 2.0, 0), Vector3(0.16, 4.0, 0.16), TIMBER)
+	box(p, Vector3(1.8, 3.05, 0.72), Vector3(0.12, 1.36, 1.42), BLUE)
+	title(p, Vector3(-10, 5.2, 0), "Coastal Fort")
+
+
+func way_sign(p: Node3D, at: Vector3, label: String) -> void:
+	box(p, at + Vector3(0, 0.70, 0), Vector3(0.18, 1.45, 0.18), TIMBER)
+	box(p, at + Vector3(0, 1.25, 0), Vector3(1.3, 0.30, 0.13), OAK)
+	title(p, at + Vector3(0, 1.9, 0), label, 29)
+
+
+func pine(p: Node3D, at: Vector3, scale_by: float) -> void:
+	cone(p, at + Vector3.UP * 0.9 * scale_by, 0.17 * scale_by, 1.8 * scale_by, TIMBER, 0.12 * scale_by)
+	cone(p, at + Vector3.UP * 2.65 * scale_by, 1.28 * scale_by, 3.15 * scale_by, Color("#324d43"))
+	cone(p, at + Vector3.UP * 3.62 * scale_by, 0.93 * scale_by, 2.5 * scale_by, Color("#3b5747"))

@@ -1,0 +1,311 @@
+extends Node3D
+## Playable first slice of the Crossing. Kept out of the existing race quests,
+## saves, and economy until the coastal progression and ownership rules are agreed.
+
+const Ground = preload("res://scripts/frontier/territory_ground.gd")
+const Landmarks = preload("res://scripts/frontier/coast_landmarks.gd")
+const TERRITORY := "res://data/frontier/west_coast.json"
+const ORDER := ["wreck", "town", "shrine", "fort"]
+const LABELS := {"wreck": "Shipwreck Beach", "town": "Coastal Settlement", "shrine": "Waystone Shrine", "fort": "Coastal Fort"}
+const PAD := {"wreck": Vector2(11, 3.25), "town": Vector2(29, 5.4), "shrine": Vector2(8, 7.75), "fort": Vector2(21, 9.2)}
+const ACTION := ["Check in at the settlement", "Attune the waystone", "Survey the fort banner"]
+
+var ground: Ground
+var art := Landmarks.new()
+var points: Dictionary[String, Vector2] = {}
+var player: Player
+var stage := 0
+var checkpoint := "wreck"
+var tracker: Label
+var prompt: Label
+var notice: PanelContainer
+var _message := ""
+var _message_time := 0.0
+
+
+func _ready() -> void:
+	var data := JSON.parse_string(FileAccess.get_file_as_string(TERRITORY)) as Dictionary
+	ground = Ground.new()
+	ground.name = "StreamedCoast"
+	for key: String in ORDER:
+		var p := _xz(data.landmarks[key])
+		var dimensions: Vector2 = PAD[key]
+		points[key] = p
+		ground.pads.append(Vector4(p.x, p.y, dimensions.x, dimensions.y))
+	for at: Array in data.trail:
+		ground.route.append(_xz(at))
+	ground.landmark_requested = _detail_chunk
+	add_child(ground)
+	_light_and_water()
+	ground.update_center(points.wreck)
+	# Make the feet chunk plus its immediate neighbors available before physics.
+	for i in range(9):
+		ground.step()
+	player = Player.new()
+	player.name = "Traveler"
+	player.ability_keys = false
+	player.cam_pitch = -0.22
+	player.cam_distance = 7.3
+	player.position = spot("wreck") + Vector3.UP * 0.55
+	add_child(player)
+	player.set_model(GameState.build_body(GameState.current()))
+	player.face(-PI * 0.5)
+	_hud(str(data.label))
+	_say("Your ship broke up in the storm. Follow the marked road inland.")
+	var shot := _arg("coast-shot")
+	if shot != "":
+		var view := _arg("coast-view")
+		if points.has(view):
+			player.global_position = spot(view) + Vector3(-16.0, 1.0, 0)
+		_screenshot(shot)
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(player):
+		return
+	var p := player.global_position
+	var at := Vector2(p.x, p.z)
+	if p.y < -2.0 or p.x < Ground.shore(p.z) - 6.0:
+		_return_to_checkpoint("The surf pushed you back to shore.")
+		at = points[checkpoint]
+	elif p.x > 340.0 or absf(p.z) > 103.0:
+		_return_to_checkpoint("That trail continues beyond this prototype.")
+		at = points[checkpoint]
+	ground.update_center(at)
+	ground.step()
+	_message_time = maxf(0.0, _message_time - delta)
+	if stage < ACTION.size():
+		var id: String = ORDER[stage + 1]
+		tracker.text = "%s   ·   %d m" % [ACTION[stage], roundi(at.distance_to(points[id]))]
+	else:
+		tracker.text = "Crossing route complete   ·   Fort surveyed"
+	var near := nearby_id()
+	if _message_time > 0.0:
+		prompt.text = _message
+	elif near != "":
+		prompt.text = "F  •  %s" % LABELS[near]
+	else:
+		prompt.text = ""
+	notice.visible = not prompt.text.is_empty()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact"):
+		if interact_nearest():
+			get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R:
+		if checkpoint == "shrine":
+			_return_to_checkpoint("Returned to your attuned waystone.")
+		else:
+			_say("Attune a waystone before recalling.")
+		get_viewport().set_input_as_handled()
+
+
+func nearby_id() -> String:
+	if not is_instance_valid(player):
+		return ""
+	var p := player.global_position
+	var at := Vector2(p.x, p.z)
+	for id: String in ["town", "shrine", "fort"]:
+		if at.distance_to(points[id]) <= 3.4 and absf(p.y - spot(id).y) <= 2.75:
+			return id
+	return ""
+
+
+func interact_nearest() -> bool:
+	var id := nearby_id()
+	if id == "":
+		return false
+	match id:
+		"town":
+			if stage == 0:
+				stage = 1
+				_say("Settlement Watch: You made it. Attune the old waystone up the trail, then check the fort.")
+			else:
+				_say("Settlement Watch: The waystone is up the north road.")
+		"shrine":
+			if stage == 0:
+				_say("Check in with the settlement watch first.")
+			elif stage == 1:
+				checkpoint = "shrine"
+				stage = 2
+				_say("Waystone attuned. Press R to recall here. Follow the trail to the fort.")
+			else:
+				_say("This waystone is attuned. Press R to recall here.")
+		"fort":
+			if stage < 2:
+				_say("Check in at the settlement and attune the waystone first.")
+			elif stage == 2:
+				stage = 3
+				_say("Fort surveyed. Territory ownership is not enabled in this prototype.")
+			else:
+				_say("Fort surveyed. Territory ownership is not enabled in this prototype.")
+	return true
+
+
+func spot(id: String) -> Vector3:
+	var p := points[id]
+	return Vector3(p.x, ground.height(p), p.y)
+
+
+func _return_to_checkpoint(reason: String) -> void:
+	ground.update_center(points[checkpoint])
+	ground.step()
+	player.global_position = spot(checkpoint) + Vector3.UP * 0.55
+	player.velocity = Vector3.ZERO
+	_say(reason)
+
+
+func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
+	for id: String in ORDER:
+		if Ground.key_at(points[id]) != key:
+			continue
+		var n := Node3D.new()
+		n.name = id.capitalize()
+		parent.add_child(n)
+		n.global_position = spot(id)
+		match id:
+			"wreck":
+				art.wreck(n)
+			"town":
+				art.town(n)
+				var path := "res://assets/characters/npcs/tobin_v01.glb"
+				if ResourceLoader.exists(path):
+					var lookout := (load(path) as PackedScene).instantiate() as Node3D
+					lookout.position = Vector3(0, 0, -1.7)
+					n.add_child(lookout)
+				art.title(n, Vector3(0, 2.9, -1.7), "Settlement Watch", 34)
+			"shrine":
+				art.shrine(n)
+			"fort":
+				art.fort(n)
+	for i in range(1, ground.route.size() - 1):
+		var p := ground.route[i] + Vector2(0, 5)
+		if Ground.key_at(p) != key or _near_landmark(p, 13.0):
+			continue
+		var n := Node3D.new()
+		parent.add_child(n)
+		n.global_position = Vector3(p.x, ground.height(p), p.y)
+		art.way_sign(n, Vector3.ZERO, "Coast Road")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(key) + 61531
+	for i in range(20):
+		var p := Vector2(key * Ground.CHUNK) + Vector2(rng.randf_range(1, 47), rng.randf_range(1, 47))
+		if p.x - Ground.shore(p.y) < 37.0 or ground.trail_distance(p) < 7.5 or _near_landmark(p, 31.0):
+			continue
+		var size := rng.randf_range(0.73, 1.45)
+		var at := Vector3(p.x, ground.height(p), p.y) - parent.global_position
+		if i % 4 == 0:
+			art.box(parent, at + Vector3.UP * 0.39, Vector3(1.8, 0.92, 1.2) * size,
+				Color("#727b70"), false, Vector3(0, rng.randf_range(0, TAU), 0.24))
+		else:
+			art.pine(parent, at, size)
+
+
+func _near_landmark(at: Vector2, distance: float) -> bool:
+	for point: Vector2 in points.values():
+		if at.distance_squared_to(point) < distance * distance:
+			return true
+	return false
+
+
+func _light_and_water() -> void:
+	var env := Environment.new()
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color("#657eaa")
+	sky_mat.sky_horizon_color = Color("#c3ced2")
+	sky_mat.ground_horizon_color = Color("#a8b3b4")
+	sky_mat.ground_bottom_color = Color("#546e62")
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#d7e2ef")
+	env.ambient_light_energy = 0.55
+	env.fog_enabled = true
+	env.fog_light_color = Color("#b9c8cc")
+	env.fog_density = 0.0025
+	var world_env := WorldEnvironment.new()
+	world_env.environment = env
+	add_child(world_env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-44, -32, 0)
+	sun.light_energy = 0.98
+	sun.light_color = Color("#f6ddac")
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 98
+	add_child(sun)
+	var ocean := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(810, 900)
+	ocean.mesh = plane
+	ocean.position = Vector3(-385, -0.04, 0)
+	var sea := ShaderMaterial.new()
+	var shader := Shader.new()
+	shader.code = """shader_type spatial;
+	varying vec2 sea_pos;
+	void vertex() { sea_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
+	void fragment() {
+		float wave = sin(sea_pos.x * 0.74 + sin(sea_pos.y * 0.18) + TIME * 0.8);
+		float glint = sin(sea_pos.y * 0.56 - sea_pos.x * 0.24 + TIME * 0.32);
+		ALBEDO = mix(vec3(0.12, 0.27, 0.33), vec3(0.35, 0.54, 0.56), (wave + glint + 2.0) * 0.25);
+		ROUGHNESS = 0.55;
+	}"""
+	sea.shader = shader
+	ocean.material_override = sea
+	add_child(ocean)
+
+
+func _hud(territory_label: String) -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var root := Control.new()
+	root.theme = UIKit.make_theme()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(root)
+	var panel := UIKit.panel(15)
+	panel.position = Vector2(28, 24)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(panel)
+	var labels := VBoxContainer.new()
+	panel.add_child(labels)
+	labels.add_child(UIKit.label("THE CROSSING   /   " + territory_label.to_upper(), 25, UIKit.GOLD, UIKit.display(700)))
+	tracker = UIKit.label(ACTION[0], 21, UIKit.TEXT)
+	labels.add_child(tracker)
+	labels.add_child(UIKit.label("WASD  Move   ·   Drag  Camera   ·   F  Interact   ·   R  Recall", 17, UIKit.MUTED))
+	notice = UIKit.panel(12)
+	notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(notice)
+	notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	notice.offset_bottom = -52
+	notice.offset_top = -110
+	notice.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	prompt = UIKit.label("", 25, UIKit.GOLD_LIGHT)
+	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	notice.add_child(prompt)
+	notice.visible = false
+
+
+func _say(message: String) -> void:
+	_message = message
+	_message_time = 5.0
+
+
+static func _xz(value: Array) -> Vector2:
+	return Vector2(float(value[0]), float(value[1]))
+
+
+static func _arg(key: String) -> String:
+	for value in OS.get_cmdline_user_args():
+		if value.begins_with("--" + key + "="):
+			return value.split("=", true, 1)[1]
+	return ""
+
+
+func _screenshot(path: String) -> void:
+	await get_tree().create_timer(2.5).timeout
+	await RenderingServer.frame_post_draw
+	var error := get_viewport().get_texture().get_image().save_png(path)
+	get_tree().quit(0 if error == OK else 1)
