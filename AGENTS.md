@@ -25,6 +25,29 @@ vendors. `web/` is the old browser version, kept for reference only: don't build
   Gloomspire capitals, The Ember Heart, Noxmarsh Fen, The Shattered Crags): ask Will before
   treating it as the plan.
 
+## The main world: set up like New World
+
+Will wants the main world laid out the way Amazon's New World lays out Aeternum:
+
+- **One continent, no loading screens between regions.** It's split into **territories**,
+  each with its own look, monsters and level range: the low-level ones on the outer coasts
+  (the race start zones lead into them), getting harder toward the middle, with the hardest
+  regions in the heart of the continent.
+- **A settlement in each territory**: a town with crafting stations, a trading post,
+  storage, an inn to respawn at, a town board of jobs, and vendors. Players move between
+  towns over land, with **shrines** for fast travel and an inn to recall to.
+- **Territories are owned and fought over.** Each has a **fort**. The two sides (the Good
+  Realms and the Dark Realms, where New World has three factions) raise their influence in a
+  territory, then go to war over its fort; the winners run its town (taxes, upgrades).
+- **Open world between towns:** gathering nodes, monster camps, points of interest, world
+  events and dungeons (New World's expeditions), with PvP opt-in in the open world.
+- **Not decided yet, ask Will:** whether territories are owned by a whole side or by guilds
+  on a side (New World uses guilds, called companies); how big the continent is and how many
+  territories; whether the two capitals (Valoria and Gloomspire) are territories of their own
+  that can't be attacked; and how the start zones join the continent (by road over the land,
+  or by travel). Build the first territory small, test it, and show Will before building the
+  next.
+
 ## How the world is built
 
 - **Zones are data.** Each start zone is a file in `data/zones/` (land, sky, ground textures,
