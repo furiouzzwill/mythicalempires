@@ -21,6 +21,10 @@ the character flow, saves, faction ownership, or the existing economy.
 The prototype covers roughly 300 meters of coast and inland terrain. Terrain and landmarks stream in
 48-meter chunks around the player. Chunk height, lighting normals, and road color
 derive from shared world coordinates rather than from separate per-chunk seeds.
+The cove opens into a pine pass flanked by two ridges. Existing Godot pine,
+rock, and grass assets dress the approach. Chunk-local placement seeds keep
+the foliage stable after streaming out and back; the walkable corridor and
+clue clearings stay open. Trunks have colliders, while shrubs are decorative.
 The prototype's visible quest progress and checkpoint are session-only.
 
 ```sh

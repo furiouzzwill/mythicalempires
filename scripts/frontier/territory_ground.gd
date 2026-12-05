@@ -5,6 +5,20 @@ const CHUNK := 48
 const RADIUS := 2
 const CELLS := 16
 const KEEP_RING := RADIUS + 1
+const APPROACH := [Vector2(18, -67), Vector2(28, -53), Vector2(36, -41),
+	Vector2(53, -37), Vector2(73, -30), Vector2(87, -25), Vector2(106, -15),
+	Vector2(124, -7), Vector2(141, -6)]
+# peak x/z, east-west and north-south falloff, then rise in meters.
+const PEAKS := [
+	[Vector2(76, -75), Vector2(38, 36), 31.0],
+	[Vector2(111, -87), Vector2(45, 39), 49.0],
+	[Vector2(162, -78), Vector2(47, 40), 43.0],
+	[Vector2(205, -89), Vector2(50, 42), 56.0],
+	[Vector2(74, 22), Vector2(41, 42), 32.0],
+	[Vector2(112, 52), Vector2(52, 45), 49.0],
+	[Vector2(168, 60), Vector2(62, 49), 59.0],
+	[Vector2(218, 66), Vector2(53, 44), 47.0],
+]
 
 var landmark_requested: Callable
 var route: PackedVector2Array
@@ -12,12 +26,36 @@ var pads: Array[Vector4] = [] # x, z, radius, elevation
 var chunks: Dictionary[Vector2i, Node3D] = {}
 var pending: Array[Vector2i] = []
 var center := Vector2i(1000000, 1000000)
-var terrain_mat := StandardMaterial3D.new()
+var terrain_mat := ShaderMaterial.new()
 
 
 func _init() -> void:
-	terrain_mat.vertex_color_use_as_albedo = true
-	terrain_mat.roughness = 0.97
+	var ground_shader := Shader.new()
+	ground_shader.code = """shader_type spatial;
+	varying vec3 world_p;
+	varying vec3 world_n;
+	void vertex() {
+		world_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		world_n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	}
+	uniform sampler2D meadow : source_color, filter_linear_mipmap, repeat_enable;
+	uniform sampler2D shale : source_color, filter_linear_mipmap, repeat_enable;
+	void fragment() {
+		float rock = smoothstep(0.19, 0.61, 1.0 - world_n.y);
+		// Triplanar rock mapping avoids stretched textures on the mountain faces.
+		vec3 w = pow(abs(normalize(world_n)), vec3(4.0));
+		w /= max(dot(w, vec3(1.0)), 0.0001);
+		vec3 r = texture(shale, world_p.yz * 0.17).rgb * w.x
+			+ texture(shale, world_p.xz * 0.17).rgb * w.y
+			+ texture(shale, world_p.xy * 0.17).rgb * w.z;
+		vec3 g = texture(meadow, world_p.xz * 0.23).rgb;
+		float detail = mix(dot(g, vec3(0.24, 0.67, 0.09)), dot(r, vec3(0.3, 0.58, 0.12)), rock);
+		ALBEDO = COLOR.rgb * mix(0.72, 1.27, detail);
+		ROUGHNESS = 0.97;
+	}"""
+	terrain_mat.shader = ground_shader
+	terrain_mat.set_shader_parameter("meadow", load("res://assets/textures/valoria/grass_meadow_albedo.jpg"))
+	terrain_mat.set_shader_parameter("shale", load("res://assets/textures/valoria/rock_albedo.jpg"))
 
 
 static func key_at(xz: Vector2) -> Vector2i:
@@ -47,6 +85,40 @@ static func bluff(at: Vector2) -> float:
 	return across * lerpf(0.15, 1.0, minf(gully, shoulder)) * span
 
 
+static func approach_distance(at: Vector2) -> float:
+	var best := INF
+	for i in range(1, APPROACH.size()):
+		var nearest := Geometry2D.get_closest_point_to_segment(at, APPROACH[i - 1], APPROACH[i])
+		best = minf(best, at.distance_to(nearest))
+	return best
+
+
+static func mountains(at: Vector2) -> float:
+	var result := 0.0
+	for peak: Array in PEAKS:
+		var summit: Vector2 = peak[0]
+		var span: Vector2 = peak[1]
+		var rise: float = peak[2]
+		var v := (at - summit) / span
+		var d := v.length()
+		var spur := sin(atan2(v.y, v.x) * 4.0 + summit.x) * minf(d, 1.0) * 0.13
+		result = maxf(result, rise * pow(maxf(0.0, 1.0 - d + spur), 1.12))
+	var from_path := smoothstep(7.0, 24.0, approach_distance(at))
+	return result * from_path * smoothstep(35.0, 67.0, at.x)
+
+
+func surface_height(at: Vector2) -> float:
+	# Interpolate exactly the same triangles the terrain mesh draws.
+	var step_size := float(CHUNK) / CELLS
+	var base := (at / step_size).floor() * step_size
+	var uv := (at - base) / step_size
+	var east := height(base + Vector2(step_size, 0.0))
+	var south := height(base + Vector2(0.0, step_size))
+	if uv.x + uv.y <= 1.0:
+		return height(base) * (1.0 - uv.x - uv.y) + east * uv.x + south * uv.y
+	return height(base + Vector2.ONE * step_size) * (uv.x + uv.y - 1.0) + east * (1.0 - uv.y) + south * (1.0 - uv.x)
+
+
 func height(at: Vector2) -> float:
 	var coast := at.x - shore(at.y)
 	var h := -3.0 + smoothstep(-12.0, 27.0, coast) * 6.4
@@ -54,7 +126,7 @@ func height(at: Vector2) -> float:
 	h += inland * (2.7 + sin(at.x * 0.042) * 1.55 + cos(at.y * 0.07) * 1.7)
 	h += smoothstep(14.0, 53.0, trail_distance(at)) * inland * (2.4 + sin(at.x * 0.07 + at.y * 0.036) * 2.2)
 	h += smoothstep(170.0, 310.0, at.x) * 2.9
-	h += bluff(at) * 8.8
+	h += bluff(at) * 8.8 + mountains(at)
 	for pad in pads:
 		var d := at.distance_to(Vector2(pad.x, pad.y))
 		h = lerpf(h, pad.w, 1.0 - smoothstep(pad.z * 0.70, pad.z, d))
@@ -133,9 +205,13 @@ func _make_chunk(key: Vector2i) -> void:
 func _color(at: Vector2, h: float) -> Color:
 	var variation := (sin(at.x * 0.61 + at.y * 1.21) + sin(at.x * 0.16 - at.y * 0.22)) * 0.043
 	var sand := Color("#b09a70").lightened(variation)
-	var heath := Color("#546a46").lightened(variation)
+	var heath := Color("#486344").lightened(variation)
 	var road := Color("#937750").lightened(variation)
 	var c := sand.lerp(heath, smoothstep(11.0, 33.0, at.x - shore(at.y)))
 	c = c.lerp(Color("#73776d").lightened(variation), smoothstep(0.28, 0.87, bluff(at)) * 0.86)
+	c = c.lerp(Color("#6b7069").lightened(variation), smoothstep(6.0, 22.0, mountains(at)) * 0.92)
+	c = c.lerp(Color("#a4aaa1"), smoothstep(32.0, 62.0, h) * 0.57)
+	var scuff := (1.0 - smoothstep(1.0, 5.0, approach_distance(at))) * smoothstep(49.0, 106.0, at.x)
+	c = c.lerp(Color("#7f7951"), scuff * 0.35)
 	c = c.lerp(road, (1.0 - smoothstep(2.1, 5.0, trail_distance(at))) * smoothstep(1.0, 3.6, h))
 	return c

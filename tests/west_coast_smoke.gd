@@ -25,6 +25,11 @@ func _run() -> void:
 	_expect(not world.settlement_found and not world.tracker.visible, "No settlement name, quest, or distance at spawn")
 	_expect(world.header.text.contains("UNKNOWN SHORE"), "Starting location is unidentified")
 	_expect(world.ground.trail_distance(world.points.wreck) > 40.0, "No marked road starts at the wreck")
+	var valley: float = world.ground.height(Vector2(106, -15))
+	_expect(world.ground.height(Vector2(111, -87)) - valley > 20.0, "North ridge rises above the approach")
+	_expect(world.ground.height(Vector2(112, 52)) - valley > 20.0, "South ridge rises above the approach")
+	_expect(absf(world.ground.surface_height(Vector2(96.0, -23.0))
+		- world.ground.surface_height(Vector2(95.999, -23.0))) < 0.02, "Terrain stays continuous across chunk boundaries")
 	_expect(world.player.model != null, "Existing hero controller and model")
 	var start_chunk: Vector2i = world.ground.key_at(world.points.wreck)
 	await _press(KEY_F)
@@ -44,6 +49,8 @@ func _run() -> void:
 			await _press(KEY_F)
 			_expect(world._message.contains("Bootprints") and world.stage == 0, "Campsite hints at tracks toward town")
 	_expect(not world.settlement_found and not world.tracker.visible, "Exploration stays unmarked before reaching town")
+	_expect(not world.ground.find_children("*", "MultiMeshInstance3D", true, false).is_empty(),
+		"Vegetation streams into the valley ahead of the player")
 	_expect(await _walk(world.points.town), "Reached the town on foot")
 	await process_frame
 	_expect(world.settlement_found and world.tracker.visible, "Town objective appears only after discovery")

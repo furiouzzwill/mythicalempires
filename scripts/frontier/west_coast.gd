@@ -3,6 +3,7 @@ extends Node3D
 ## saves, and economy until the coastal progression and ownership rules are agreed.
 
 const Ground = preload("res://scripts/frontier/territory_ground.gd")
+const Vegetation = preload("res://scripts/frontier/coast_vegetation.gd")
 const Landmarks = preload("res://scripts/frontier/coast_landmarks.gd")
 const TERRITORY := "res://data/frontier/west_coast.json"
 const ORDER := ["wreck", "town", "shrine", "fort"]
@@ -24,6 +25,7 @@ const ACTION := ["Check in at the settlement", "Attune the waystone", "Survey th
 
 var ground: Ground
 var art := Landmarks.new()
+var vegetation := Vegetation.new()
 var points: Dictionary[String, Vector2] = {}
 var clue_points: Dictionary[String, Vector2] = {}
 var player: Player
@@ -74,7 +76,16 @@ func _ready() -> void:
 	var shot := _arg("coast-shot")
 	if shot != "":
 		var view := _arg("coast-view")
-		if view != "wreck" and points.has(view):
+		if view == "pass" or view == "approach":
+			var at := Vector2(59, -35) if view == "pass" else Vector2(118, -11)
+			ground.update_center(at)
+			ground.step()
+			player.global_position = Vector3(at.x, ground.surface_height(at) + 0.9, at.y)
+			player.cam_distance = 9.3
+			player.cam_pitch = -0.13
+			player.face(-1.74)
+			_message_time = 0.0
+		elif view != "wreck" and points.has(view):
 			player.global_position = spot(view) + Vector3(-16.0, 1.0, 0)
 		_screenshot(shot)
 
@@ -223,19 +234,16 @@ func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 		parent.add_child(n)
 		n.global_position = Vector3(p.x, ground.height(p), p.y)
 		art.way_sign(n, Vector3.ZERO, "Coast Road")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(key) + 61531
-	for i in range(20):
-		var p := Vector2(key * Ground.CHUNK) + Vector2(rng.randf_range(1, 47), rng.randf_range(1, 47))
-		if p.x - Ground.shore(p.y) < 37.0 or ground.trail_distance(p) < 7.5 or _near_landmark(p, 24.0):
-			continue
-		var size := rng.randf_range(0.73, 1.45)
-		var at := Vector3(p.x, ground.height(p), p.y) - parent.global_position
-		if i % 4 == 0:
-			art.box(parent, at + Vector3.UP * 0.39, Vector3(1.8, 0.92, 1.2) * size,
-				Color("#727b70"), false, Vector3(0, rng.randf_range(0, TAU), 0.24))
-		else:
-			art.pine(parent, at, size)
+	vegetation.grow(parent, ground, key, _clear_for_navigation)
+
+
+func _clear_for_navigation(at: Vector2) -> bool:
+	if at.distance_to(points.town) < 22.5 or _near_landmark(at, 10.0):
+		return true
+	for id: String in clue_points:
+		if at.distance_to(clue_points[id]) < 4.8:
+			return true
+	return false
 
 
 func _clue_detail(key: Vector2i, parent: Node3D) -> void:
@@ -258,7 +266,7 @@ func _clue_detail(key: Vector2i, parent: Node3D) -> void:
 		for i in range(7):
 			var at := group + forward * (float(i) * 0.57) + across * (0.13 if i % 2 == 0 else -0.13)
 			if Ground.key_at(at) == key:
-				var pos := Vector3(at.x, ground.height(at) + 0.08, at.y) - parent.global_position
+				var pos := Vector3(at.x, ground.surface_height(at) + 0.03, at.y) - parent.global_position
 				art.bootprint(parent, pos, yaw)
 
 
@@ -266,7 +274,7 @@ func _ground_prop(parent: Node3D, at: Vector2, id: String) -> Node3D:
 	var n := Node3D.new()
 	n.name = id
 	parent.add_child(n, true)
-	n.global_position = Vector3(at.x, ground.height(at), at.y)
+	n.global_position = Vector3(at.x, ground.surface_height(at), at.y)
 	return n
 
 
@@ -293,7 +301,7 @@ func _light_and_water() -> void:
 	env.ambient_light_energy = 0.55
 	env.fog_enabled = true
 	env.fog_light_color = Color("#b9c8cc")
-	env.fog_density = 0.0025
+	env.fog_density = 0.0042
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	add_child(world_env)
