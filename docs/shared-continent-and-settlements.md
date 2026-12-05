@@ -80,3 +80,13 @@ The market stalls, trading post, tavern and Town Hall are placeholders. No new
 wildlife combat, active economy, equipping, persistent inventory, or PvP is live.
 Ore-to-ingot refining, tool tiers, resource quality and synchronized respawns
 are future decisions, not requirements for this test.
+
+
+### First settlement build
+
+The first Town Hall now has an in-world entrance and the Town Steward starts
+**A Light for the Lost**. The watch directs arrivals there from the square.
+Four building footprints are reserved south of the main road for the future
+rental lane. The forge stays functional; market, tavern and trade buildings are
+spatial placeholders, not functioning services. No changes to faction rules,
+housing ownership, pricing or trade were made in this pass.

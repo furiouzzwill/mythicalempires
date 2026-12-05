@@ -97,6 +97,8 @@ func _house(parent: Node3D, at: Vector3, w: float, depth: float, facing: float) 
 	parent.add_child(h)
 	box(h, Vector3(0, 0.34, 0), Vector3(w + 0.2, 0.68, depth + 0.2), STONE, true)
 	box(h, Vector3(0, 2.1, 0), Vector3(w, 3.1, depth), PLASTER, true)
+	box(h, Vector3(0, 3.30, depth / 2 + 0.065), Vector3(w, 0.26, 0.16), TIMBER)
+	box(h, Vector3(0, 0.74, depth / 2 + 0.065), Vector3(w, 0.17, 0.16), TIMBER)
 	box(h, Vector3(0, 1.3, depth / 2 + 0.05), Vector3(1.26, 2.35, 0.16), TIMBER)
 	for x: float in [-w * 0.28, w * 0.28]:
 		box(h, Vector3(x, 2.35, depth / 2 + 0.11), Vector3(0.9, 1.1, 0.13), SLATE)
@@ -110,27 +112,36 @@ func _house(parent: Node3D, at: Vector3, w: float, depth: float, facing: float) 
 
 func town(p: Node3D) -> void:
 	# The approach road opens onto a common square; services sit off its edge.
-	box(p, Vector3(5, -0.045, 0.3), Vector3(28, 0.14, 14.1), Color("#998870"))
-	for x in range(7):
-		for z in range(4):
-			if (x + z * 2) % 5 == 0:
-				box(p, Vector3(-6 + x * 3.7, 0.028, -4.6 + z * 2.6),
-					Vector3(1.40, 0.022, 0.86), Color("#a79a81"))
-	_house(p, Vector3(16, 0, -9), 10.0, 8.0, -PI / 2.0)
+	var paving := StandardMaterial3D.new()
+	paving.albedo_texture = load("res://assets/textures/valoria/cobblestone_street_albedo.jpg") as Texture2D
+	paving.albedo_color = Color("#d2c5ac")
+	paving.uv1_scale = Vector3(10.4, 6.2, 1.0)
+	paving.roughness = 0.98
+	var square := box(p, Vector3(0, -0.047, -2.4), Vector3(18, 0.15, 16), STONE)
+	square.material_override = paving
+	var approach := box(p, Vector3(7.55, -0.045, -9.2), Vector3(2.9, 0.15, 4.2), STONE)
+	approach.material_override = paving
 	_house(p, Vector3(-8, 0, -13), 7.5, 6.1, 0.0)
 	_house(p, Vector3(5, 0, -14), 8.0, 6.4, 0.0)
-	_house(p, Vector3(14, 0, 10), 6.2, 5.6, PI)
-	way_sign(p, Vector3(10.8, 0, -9), "Town Hall")
 	way_sign(p, Vector3(-8, 0, -9.0), "Tavern")
 	way_sign(p, Vector3(5, 0, -10.5), "Trading Post")
 	way_sign(p, Vector3(-4.6, 0, -3.6), "Settlement Watch")
 	_market_stall(p, Vector3(3.0, 0, 7.0), Color("#77413a"))
 	_market_stall(p, Vector3(7.8, 0, 8.2), BLUE)
+	way_sign(p, Vector3(2.8, 0, 4.8), "Market")
 	for x: float in [-19.0, 19.0]:
 		box(p, Vector3(x, 1.5, -7), Vector3(0.18, 3, 0.18), TIMBER)
 		box(p, Vector3(x + 0.38, 2.38, -7), Vector3(0.62, 1.05, 0.08), BLUE)
 	cone(p, Vector3(6.4, 0.54, -2.0), 1.42, 1.09, STONE, 1.42)
 	cone(p, Vector3(6.4, 1.10, -2.0), 1.13, 0.05, Color("#435c60"), 1.13)
+	for side: float in [-1.0, 1.0]:
+		box(p, Vector3(6.4 + side * 0.96, 1.48, -2.0), Vector3(0.14, 2.12, 0.14), TIMBER)
+	box(p, Vector3(6.4, 2.53, -2.0), Vector3(2.21, 0.15, 0.20), TIMBER)
+	box(p, Vector3(6.4, 1.94, -2.0), Vector3(0.06, 1.03, 0.06), Color("#706957"))
+	for i in range(3):
+		var at := Vector3(-10.4 + i * 9.6, 0, 4.7)
+		box(p, at + Vector3.UP, Vector3(0.19, 2.0, 0.19), TIMBER)
+		box(p, at + Vector3.UP * 2.1, Vector3(0.26, 0.31, 0.22), Color("#d9a86e"))
 
 
 func _market_stall(p: Node3D, at: Vector3, stripe: Color) -> void:
@@ -292,3 +303,12 @@ func ridge_camp(p: Node3D, looted: bool) -> Node3D:
 	box(lid, Vector3(0, -0.018, -0.54), Vector3(0.15, 0.20, 0.045), GOLD)
 	lid.rotation.x = 1.18 if looted else 0.0
 	return lid
+
+
+func housing_plot(p: Node3D, first: bool) -> void:
+	box(p, Vector3(0, 0.055, 0), Vector3(4.52, 0.12, 3.86), Color("#80786b"))
+	for x: float in [-2.10, 2.10]:
+		for z: float in [-1.80, 1.80]:
+			box(p, Vector3(x, 0.37, z), Vector3(0.16, 0.59, 0.16), TIMBER)
+	if first:
+		way_sign(p, Vector3(-3.05, 0, -1.35), "Housing lane · planned")

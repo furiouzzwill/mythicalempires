@@ -1,0 +1,11 @@
+{
+  "label": "Western Landing",
+  "town_hall": [155, -15],
+  "housing_row": [[154, 8], [160, 8], [166, 8], [172, 8]],
+  "quest": {
+    "label": "A Light for the Lost",
+    "watch": "Welcome to Western Landing. The steward at Town Hall is taking down the names of everyone who made it ashore.",
+    "steward": "The storm brought ships from both Realms down. Some survivors are still out there. Relight the old waystone, then see whether anyone reached the fort.",
+    "complete": "The route is marked again. Western Landing has a way to guide the next survivors home."
+  }
+}

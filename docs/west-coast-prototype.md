@@ -19,8 +19,9 @@ the character flow, saves, faction ownership, or the existing economy.
    lean-to. Search its cache with **F**. Loot is shown in the prototype's expedition
    pack and lasts for this session only. Return down the same trail if you want
    to continue to town.
-5. Speak to the watch with **F**. After that, the waystone and fort are on a marked
-   trail. **R** recalls to the waystone after attunement. **WASD** moves and dragging
+5. Speak to the watch with **F**. Walk into Town Hall and press **F** near the
+   steward to begin **A Light for the Lost**. After that, the waystone and fort are
+   on a marked trail. **R** recalls to the waystone after attunement. **WASD** moves and dragging
    orbits the camera.
 6. Optional: gather green wood, rough stone, and bog iron ore with **F**. Find
    the forge awning just off the square and press **F** to open its recipe list.
@@ -51,3 +52,13 @@ godot --headless --path . --fixed-fps 60 -s res://tests/west_coast_smoke.gd
   already-held towns. No guild ownership, purchase, tax, or war mechanic is live.
 - Replace the greybox pieces, add the first real quest chain, and test the
   route before expanding to a second territory.
+
+
+## Settlement pass
+
+The square keeps the working forge and gives the market a clearer edge. Town Hall
+is a walk-in space in the same scene, with an open doorway, steward, noticeboard
+and council table. A town manifest in `data/frontier/settlement.json` sets the
+hall location, story text and four reserved housing plots. Tavern, market and
+trading post are still placeholder services, and the four lots cannot be rented
+yet. No guild ownership or auction system is connected.

@@ -90,7 +90,26 @@ func _run() -> void:
 	await process_frame
 	_expect(world.settlement_found and world.tracker.visible, "Town objective appears only after discovery")
 	await _press(KEY_F)
-	_expect(world.stage == 1, "Settlement watch responds to F")
+	_expect(world.stage == 0 and world.hall_referred, "The watch directs travelers to Town Hall without starting the story")
+	var outside: Vector3 = world.hall_point(Vector3(0, 0, 6.6))
+	var doorway: Vector3 = world.hall_point(Vector3(0, 0, 4.85))
+	var interior: Vector3 = world.hall_point(Vector3(0, 0, 1.75))
+	var clerk: Vector3 = world.hall_point(Vector3(0, 0, -1.30))
+	for p: Vector3 in [outside, doorway, interior, clerk]:
+		if not await _walk(Vector2(p.x, p.z)):
+			_expect(false, "Town Hall door and aisle are walkable at " + str(p))
+			quit(1)
+			return
+	var here_hall: Vector3 = world.player.global_position
+	_expect(world.inside_hall(Vector2(here_hall.x, here_hall.z)) and world.player.is_on_floor(), "Entered Town Hall on foot")
+	await _press(KEY_F)
+	_expect(world.stage == 1 and world._message.contains("both Realms"), "Town Steward starts the shared quest")
+	for p: Vector3 in [interior, doorway, outside]:
+		if not await _walk(Vector2(p.x, p.z)):
+			_expect(false, "Can walk out through the same doorway")
+			quit(1)
+			return
+	_expect(world.housing_sites.size() == 4, "Four plots reserved in the future housing lane")
 	_expect(await _walk(world.crafting.forge), "Reached the settlement forge on foot")
 	await _press(KEY_F)
 	_expect(world.forge_menu.visible and not world.recipe_buttons.iron_shortblade.disabled,

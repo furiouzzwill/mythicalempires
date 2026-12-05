@@ -5,6 +5,7 @@ extends Node3D
 const Crafting = preload("res://scripts/frontier/coast_crafting.gd")
 const Ground = preload("res://scripts/frontier/territory_ground.gd")
 const Vegetation = preload("res://scripts/frontier/coast_vegetation.gd")
+const TownHall = preload("res://scripts/frontier/coast_town_hall.gd")
 const Landmarks = preload("res://scripts/frontier/coast_landmarks.gd")
 const TERRITORY := "res://data/frontier/west_coast.json"
 const ORDER := ["wreck", "town", "shrine", "fort"]
@@ -26,6 +27,12 @@ const ACTION := ["Check in at the settlement", "Attune the waystone", "Survey th
 
 var ground: Ground
 var art := Landmarks.new()
+var hall := TownHall.new(art)
+var hall_site: Vector2
+var housing_sites: Array[Vector2] = []
+var hall_referred := false
+var settlement_quest: Dictionary
+const HALL_YAW := -PI * 0.5
 var vegetation := Vegetation.new()
 var points: Dictionary[String, Vector2] = {}
 var clue_points: Dictionary[String, Vector2] = {}
@@ -70,6 +77,14 @@ func _ready() -> void:
 	var summit := ground.ridge_route[-1]
 	ridge_site = Vector2(summit.x, summit.z)
 	ground.pads.append(Vector4(summit.x, summit.z, 8.5, summit.y))
+	var settlement := JSON.parse_string(FileAccess.get_file_as_string("res://data/frontier/settlement.json")) as Dictionary
+	hall_site = _xz(settlement.town_hall)
+	settlement_quest = settlement.quest
+	ground.pads.append(Vector4(hall_site.x, hall_site.y, 12.4, PAD.town.y))
+	for plot: Array in settlement.housing_row:
+		var at := _xz(plot)
+		housing_sites.append(at)
+		ground.pads.append(Vector4(at.x, at.y, 4.3, PAD.town.y))
 	ground.landmark_requested = _detail_chunk
 	add_child(ground)
 	_light_and_water()
@@ -92,7 +107,17 @@ func _ready() -> void:
 	var shot := _arg("coast-shot")
 	if shot != "":
 		var view := _arg("coast-view")
-		if view == "forge":
+		if view == "hall" or view == "hall-inside":
+			hall_referred = true
+			var entrance := hall_point(Vector3(2.8, 0, 12.6) if view == "hall" else Vector3(0.0, 0, 1.9))
+			ground.update_center(Vector2(entrance.x, entrance.z))
+			ground.step()
+			player.global_position = entrance + Vector3.UP * 0.65
+			player.cam_distance = 7.5 if view == "hall" else 4.5
+			player.cam_pitch = -0.11
+			player.face(-1.32 if view == "hall" else -PI * 0.5)
+			_message_time = 0.0
+		elif view == "forge":
 			var at := crafting.forge + Vector2(-3, -5)
 			ground.update_center(at)
 			ground.step()
@@ -137,6 +162,7 @@ func _process(delta: float) -> void:
 		at = points[checkpoint]
 	ground.update_center(at)
 	ground.step()
+	player.max_distance = 5.2 if inside_hall(at) else 16.0
 	for id: String in crafting.advance(delta):
 		if is_instance_valid(gather_props.get(id)):
 			gather_props[id].visible = true
@@ -148,12 +174,12 @@ func _process(delta: float) -> void:
 		_say("A settlement. Someone here might know where you landed.")
 	if stage == 0:
 		if settlement_found:
-			tracker.text = "Speak with the settlement watch"
+			tracker.text = "Meet the steward in Town Hall" if hall_referred else "Speak with the settlement watch"
 	elif stage < ACTION.size():
 		var id: String = ORDER[stage + 1]
-		tracker.text = "%s   ·   %d m" % [ACTION[stage], roundi(at.distance_to(points[id]))]
+		tracker.text = "%s · %s   ·   %d m" % [str(settlement_quest.label), ACTION[stage], roundi(at.distance_to(points[id]))]
 	else:
-		tracker.text = "Crossing route complete   ·   Fort surveyed"
+		tracker.text = str(settlement_quest.label) + "  ·  Complete"
 	var near := nearby_id()
 	if _message_time > 0.0:
 		prompt.text = _message
@@ -161,6 +187,8 @@ func _process(delta: float) -> void:
 		var label := str(CLUE_PROMPTS.get(near, LABELS.get(near, "")))
 		if near == "ridge_cache":
 			label = "Inspect empty cache" if cache_looted else "Search the ridge cache"
+		elif near == "steward":
+			label = "Speak with the Town Steward"
 		elif near == "forge":
 			label = "Use the forge"
 		elif crafting.nodes.has(near):
@@ -203,6 +231,9 @@ func nearby_id() -> String:
 	for id: String in ["town", "shrine", "fort"]:
 		if at.distance_to(points[id]) <= 3.4 and absf(p.y - spot(id).y) <= 2.75:
 			return id
+	var clerk := hall_point(TownHall.STEWARD)
+	if inside_hall(at) and _within(at, p.y, Vector2(clerk.x, clerk.z), 2.5):
+		return "steward"
 	if _within(at, p.y, crafting.forge, 3.0):
 		return "forge"
 	if at.distance_to(ridge_site) <= 3.2 and absf(p.y - ground.surface_height(ridge_site)) <= 2.0:
@@ -252,10 +283,19 @@ func interact_nearest() -> bool:
 	match id:
 		"town":
 			if stage == 0:
-				stage = 1
-				_say("Settlement Watch: Welcome to Western Landing. Ships from both Realms went down. Help us relight the waystone and see who made it to the old fort.")
+				hall_referred = true
+				_say("Settlement Watch: " + str(settlement_quest.watch), 8.0)
 			else:
 				_say("Settlement Watch: The waystone is up the north road.")
+		"steward":
+			if stage == 0:
+				hall_referred = true
+				stage = 1
+				_say("Town Steward: " + str(settlement_quest.steward), 10.0)
+			elif stage == 3:
+				_say(str(settlement_quest.complete))
+			else:
+				_say("Town Steward: Follow the road out of town. Look for the waystone and the old fort.")
 		"shrine":
 			if stage == 0:
 				_say("An old waystone. You don't know how to use it yet.")
@@ -270,15 +310,24 @@ func interact_nearest() -> bool:
 				_say("This fort is quiet. The banner tells you nothing yet.")
 			elif stage == 2:
 				stage = 3
-				_say("Fort surveyed. Territory ownership is not enabled in this prototype.")
+				_say(str(settlement_quest.complete), 8.0)
 			else:
-				_say("Fort surveyed. Territory ownership is not enabled in this prototype.")
+				_say("The waystone is lit. Survivors can follow the road back to town.")
 	return true
 
 
 func spot(id: String) -> Vector3:
 	var p := points[id]
 	return Vector3(p.x, ground.height(p), p.y)
+
+
+func hall_point(local: Vector3) -> Vector3:
+	return Vector3(hall_site.x, ground.height(hall_site), hall_site.y) + local.rotated(Vector3.UP, HALL_YAW)
+
+
+func inside_hall(at: Vector2) -> bool:
+	var local := Vector3(at.x - hall_site.x, 0, at.y - hall_site.y).rotated(Vector3.UP, -HALL_YAW)
+	return absf(local.x) < TownHall.HALF.x - 0.2 and absf(local.z) < TownHall.HALF.y - 0.15
 
 
 func _return_to_checkpoint(reason: String) -> void:
@@ -291,6 +340,14 @@ func _return_to_checkpoint(reason: String) -> void:
 
 func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 	_clue_detail(key, parent)
+	if Ground.key_at(hall_site) == key:
+		var hall_root := _ground_prop(parent, hall_site, "TownHall")
+		hall_root.rotation.y = HALL_YAW
+		hall.build(hall_root)
+	for n in range(housing_sites.size()):
+		var plot := housing_sites[n]
+		if Ground.key_at(plot) == key:
+			art.housing_plot(_ground_prop(parent, plot, "Plot%d" % [n + 1]), n == 0)
 	if Ground.key_at(crafting.forge) == key:
 		art.forge(_ground_prop(parent, crafting.forge, "CraftingForge"))
 	for id: String in crafting.nodes:
@@ -337,6 +394,11 @@ func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 
 
 func _clear_for_navigation(at: Vector2) -> bool:
+	if at.distance_to(hall_site) < 9.2:
+		return true
+	for plot: Vector2 in housing_sites:
+		if at.distance_to(plot) < 3.4:
+			return true
 	if at.distance_to(points.town) < 22.5 or _near_landmark(at, 10.0) or at.distance_to(ridge_site) < 8.2 or ground.ridge_profile(at).x < 4.6:
 		return true
 	for id: String in crafting.nodes:
