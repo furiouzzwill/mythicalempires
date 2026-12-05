@@ -48,6 +48,22 @@ Will wants the main world to work the way Amazon's New World works on Aeternum:
 - **Godot can't hold a map that size at once**, so build it to load in pieces as the player
   moves (chunks streamed in and out around them) from the first territory on; it's hard to
   add later.
-- **Not decided yet, ask Will:** how big the continent is and how many territories; how the
-  move from home base to the main world happens (a ship, a portal, a road) and at what level.
-  Build the first territory small, test it, and show Will before building the next.
+- **15 territories, as in New World**, laid out like this (Will agreed the plan; names, exact
+  levels and sizes are still open, so show him before settling them):
+  - **West coast, 3 territories:** where the Good Realms land. Easiest, levels about 10-25.
+  - **East coast, 3 territories:** where the Dark Realms land. The same levels.
+  - **The middle ring, 6 territories** north and south between the coasts, levels about
+    25-45, where both sides meet: the main war zone.
+  - **The heart, 3 territories** in the middle, levels about 45-60: the hardest monsters, world
+    bosses, the best resources and the endgame dungeons. No towns or forts there (like New
+    World's Great Cleave, Shattered Mountain and Edengrove), so 12 towns can be owned.
+  Any town with a fort can be fought over by either side, the coasts included.
+- **How heroes get there: the Crossing**, a nod to New World's shipwreck. When a hero finishes
+  their home base's story (its last quest, at its level cap), its ruler (King Aldric in
+  Valoria, King Durin in Thalindor, and so on) sends them to the new land. They sail with
+  others of their side; a storm wrecks the ship and they wash up on their side's coast with
+  only what they carry, and the first quest there is to reach the nearest town. Good ships
+  wreck on the west coast, Dark ships on the east. Once there, a ship at each coast town's
+  docks takes them home to their home base and back.
+- Build the first coast territory small (its town, a fort, a shrine, the wreck where heroes
+  land), test it, and show Will before building the next.
