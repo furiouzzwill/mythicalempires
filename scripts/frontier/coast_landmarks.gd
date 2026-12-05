@@ -64,6 +64,8 @@ func title(parent: Node3D, at: Vector3, caption: String, size := 38) -> void:
 	banner.modulate = Color("#ffdf93")
 	banner.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	banner.position = at
+	banner.visibility_range_begin = 3.2
+	banner.visibility_range_begin_margin = 0.45
 	banner.visibility_range_end = 44.0
 	parent.add_child(banner)
 
