@@ -22,6 +22,11 @@ the character flow, saves, faction ownership, or the existing economy.
 5. Speak to the watch with **F**. After that, the waystone and fort are on a marked
    trail. **R** recalls to the waystone after attunement. **WASD** moves and dragging
    orbits the camera.
+6. Optional: gather green wood, rough stone, and bog iron ore with **F**. Find
+   the forge awning just off the square and press **F** to open its recipe list.
+   The Iron Shortblade uses 1 wood and 2 ore; the Stone Hatchet uses 1 wood and
+   2 stone. Close the forge with **Esc**. These crafted items are put in the
+   session pack; equipping, tool bonuses, combat, and saves are a later pass.
 
 The prototype covers roughly 300 meters of coast and inland terrain. Terrain and landmarks stream in
 48-meter chunks around the player. Chunk height, lighting normals, and road color

@@ -59,10 +59,10 @@ func _run() -> void:
 			return
 	_expect(world.player.global_position.y > 24.0, "Climbed to the abandoned high camp on foot")
 	await _press(KEY_F)
-	_expect(world.cache_looted and int(world.expedition_loot.get("Travel Ration", 0)) == 2
-		and int(world.expedition_loot.get("Ridge Quartz", 0)) == 1, "Ridge cache gives the expedition supplies")
+	_expect(world.cache_looted and int(world.crafting.stock.get("rations", 0)) == 2
+		and int(world.crafting.stock.get("ridge_quartz", 0)) == 1, "Ridge cache gives the expedition supplies")
 	await _press(KEY_F)
-	_expect(world._message.contains("dust") and int(world.expedition_loot.get("Travel Ration", 0)) == 2,
+	_expect(world._message.contains("dust") and int(world.crafting.stock.get("rations", 0)) == 2,
 		"Cache cannot be looted twice")
 	_expect(world.stage == 0 and not world.tracker.visible, "The optional detour does not start the story")
 	for i in range(route.size() - 2, -1, -1):
@@ -72,11 +72,42 @@ func _run() -> void:
 			quit(1)
 			return
 	_expect(await _walk(Vector2(111, -12)), "Returned to the lower trail")
+	var gather := {"loose_stone": "stone", "cut_pine": "wood", "rusted_seam": "ore"}
+	for id: String in gather:
+		var key: String = gather[id]
+		_expect(await _walk(world.crafting.node_at(id)), "Reached " + id + " on foot")
+		await _press(KEY_F)
+		_expect(int(world.crafting.stock.get(key, 0)) == 2, "Gathered two " + key)
+		await _press(KEY_F)
+		_expect(int(world.crafting.stock.get(key, 0)) == 2, "Depleted node does not give duplicate " + key)
+	_expect(not world.gather_props.rusted_seam.visible, "Depleted ore disappears")
+	world.crafting.cooldown["rusted_seam"] = 0.03
+	for i in range(5):
+		await process_frame
+	_expect(world.gather_props.rusted_seam.visible, "Ore returns when the cooldown expires")
+	_expect(not world.crafting.craft("definitely_missing"), "Unknown recipe cannot modify inventory")
 	_expect(await _walk(world.points.town), "Reached the first story settlement on foot")
 	await process_frame
 	_expect(world.settlement_found and world.tracker.visible, "Town objective appears only after discovery")
 	await _press(KEY_F)
 	_expect(world.stage == 1, "Settlement watch responds to F")
+	_expect(await _walk(world.crafting.forge), "Reached the settlement forge on foot")
+	await _press(KEY_F)
+	_expect(world.forge_menu.visible and not world.recipe_buttons.iron_shortblade.disabled,
+		"Forge opens and recognizes gathered materials")
+	world.recipe_buttons.iron_shortblade.pressed.emit()
+	_expect(int(world.crafting.stock.get("shortblade", 0)) == 1
+		and int(world.crafting.stock.get("ore", -1)) == 0
+		and int(world.crafting.stock.get("wood", -1)) == 1, "Forge crafts the blade and spends only its recipe")
+	world.recipe_buttons.iron_shortblade.pressed.emit()
+	_expect(int(world.crafting.stock.get("shortblade", 0)) == 1 and int(world.crafting.stock.get("wood", -1)) == 1,
+		"Unaffordable recipe neither consumes wood nor creates a duplicate blade")
+	world.recipe_buttons.stone_hatchet.pressed.emit()
+	_expect(int(world.crafting.stock.get("hatchet", 0)) == 1
+		and int(world.crafting.stock.get("stone", -1)) == 0, "Gathered stone makes a second useful recipe")
+	await _press(KEY_ESCAPE)
+	_expect(not world.forge_menu.visible and world.player.is_physics_processing(), "Close returns control to the player")
+	_expect(await _walk(world.points.town), "Returned to the plaza")
 	var targets := {"shrine": 2, "fort": 3}
 	for i in range(1, world.ground.route.size()):
 		var point: Vector2 = world.ground.route[i]

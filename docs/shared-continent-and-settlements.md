@@ -67,6 +67,16 @@ share space with the market until there is reason to expand.
    opt-in territory conflict in separate passes. Expand to more settlements only
    once the loop is worth repeating.
 
+## First town reference pass
+
+The [official Steam screenshot gallery](https://store.steampowered.com/app/1063730/New_World_Aeternum/) is a visual reference for scale and sightlines: a compact common square with useful workshop and market edges, readable roofs, and nearby stalls. [Amazon Games’ settlement design overview](https://www.newworld.com/en-us/news/articles/making-your-mark-on-aternum-settlements-and-governance) is a reference for town roles. We are using those principles, not copying an Aeternum settlement or importing its assets.
+
 The current branch is a **local prototype**: cliff trail, abandoned camp, a
-one-time session-only cache, and the original first-town blockout. No new wildlife
-combat, named town interiors, guild economy, PvP or persistent inventory is live.
+one-time cache, renewable wood/stone/ore nodes, a forge with two recipes and a
+first square blockout. One typed session inventory serves the cache and field
+materials. Gather nodes, yields, cooldowns, recipes and station placement live
+in `data/frontier/crafting.json`, separate from town geometry for ease of handoff.
+The market stalls, trading post, tavern and Town Hall are placeholders. No new
+wildlife combat, active economy, equipping, persistent inventory, or PvP is live.
+Ore-to-ingot refining, tool tiers, resource quality and synchronized respawns
+are future decisions, not requirements for this test.

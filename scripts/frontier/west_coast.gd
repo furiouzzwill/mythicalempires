@@ -2,6 +2,7 @@ extends Node3D
 ## Playable first slice of the Crossing. Kept out of the existing race quests,
 ## saves, and economy until the coastal progression and ownership rules are agreed.
 
+const Crafting = preload("res://scripts/frontier/coast_crafting.gd")
 const Ground = preload("res://scripts/frontier/territory_ground.gd")
 const Vegetation = preload("res://scripts/frontier/coast_vegetation.gd")
 const Landmarks = preload("res://scripts/frontier/coast_landmarks.gd")
@@ -34,7 +35,12 @@ var settlement_found := false
 var ridge_site := Vector2.ZERO
 var cache_looted := false
 var cache_lid: Node3D
-var expedition_loot: Dictionary[String, int] = {}
+var crafting := Crafting.new()
+var gather_props: Dictionary[String, Node3D] = {}
+var forge_menu: Control
+var recipe_buttons: Dictionary[String, Button] = {}
+var recipe_costs: Dictionary[String, Label] = {}
+var forge_feedback: Label
 var loot_label: Label
 var territory_name := ""
 var header: Label
@@ -86,7 +92,16 @@ func _ready() -> void:
 	var shot := _arg("coast-shot")
 	if shot != "":
 		var view := _arg("coast-view")
-		if view == "ridge":
+		if view == "forge":
+			var at := crafting.forge + Vector2(-3, -5)
+			ground.update_center(at)
+			ground.step()
+			player.global_position = Vector3(at.x, ground.surface_height(at) + 0.65, at.y)
+			player.cam_distance = 6.4
+			player.cam_pitch = -0.21
+			player.face(-2.10)
+			_message_time = 0.0
+		elif view == "ridge":
 			var at := ridge_site + Vector2(2.2, 3.7)
 			ground.update_center(at)
 			ground.step()
@@ -122,6 +137,9 @@ func _process(delta: float) -> void:
 		at = points[checkpoint]
 	ground.update_center(at)
 	ground.step()
+	for id: String in crafting.advance(delta):
+		if is_instance_valid(gather_props.get(id)):
+			gather_props[id].visible = true
 	_message_time = maxf(0.0, _message_time - delta)
 	if not settlement_found and at.distance_to(points.town) < 23.0:
 		settlement_found = true
@@ -143,13 +161,29 @@ func _process(delta: float) -> void:
 		var label := str(CLUE_PROMPTS.get(near, LABELS.get(near, "")))
 		if near == "ridge_cache":
 			label = "Inspect empty cache" if cache_looted else "Search the ridge cache"
+		elif near == "forge":
+			label = "Use the forge"
+		elif crafting.nodes.has(near):
+			label = "Gather " + crafting.item_name(str(crafting.nodes[near].item))
 		prompt.text = "F  •  %s" % label
 	else:
 		prompt.text = ""
 	notice.visible = not prompt.text.is_empty()
 
 
+func _input(event: InputEvent) -> void:
+	if not is_instance_valid(forge_menu) or not forge_menu.visible:
+		return
+	var key := event as InputEventKey
+	var escape: bool = key != null and key.pressed and not key.echo and key.physical_keycode == KEY_ESCAPE
+	if escape or event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact"):
+		_close_forge()
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if forge_menu.visible:
+		return
 	if event.is_action_pressed("interact"):
 		if interact_nearest():
 			get_viewport().set_input_as_handled()
@@ -169,30 +203,47 @@ func nearby_id() -> String:
 	for id: String in ["town", "shrine", "fort"]:
 		if at.distance_to(points[id]) <= 3.4 and absf(p.y - spot(id).y) <= 2.75:
 			return id
+	if _within(at, p.y, crafting.forge, 3.0):
+		return "forge"
 	if at.distance_to(ridge_site) <= 3.2 and absf(p.y - ground.surface_height(ridge_site)) <= 2.0:
 		return "ridge_cache"
 	for id: String in clue_points:
 		var c := clue_points[id]
 		if at.distance_to(c) <= 3.2 and absf(p.y - ground.height(c)) <= 2.5:
 			return id
+	for id: String in crafting.nodes:
+		if not crafting.cooldown.has(id) and _within(at, p.y, crafting.node_at(id), 2.8):
+			return id
 	return ""
+
+
+func _within(at: Vector2, y: float, target: Vector2, reach: float) -> bool:
+	return at.distance_squared_to(target) <= reach * reach and absf(y - ground.surface_height(target)) <= 2.25
 
 
 func interact_nearest() -> bool:
 	var id := nearby_id()
 	if id == "":
 		return false
+	if id == "forge":
+		_open_forge()
+		return true
+	if crafting.nodes.has(id):
+		_say(crafting.gather(id))
+		if is_instance_valid(gather_props.get(id)):
+			gather_props[id].visible = false
+		_refresh_pack()
+		return true
 	if id == "ridge_cache":
 		if cache_looted:
 			_say("Only dust remains in the cache.")
 			return true
 		cache_looted = true
-		expedition_loot["Travel Ration"] = 2
-		expedition_loot["Ridge Quartz"] = 1
+		crafting.grant("rations", 2)
+		crafting.grant("ridge_quartz", 1)
 		if is_instance_valid(cache_lid):
 			cache_lid.rotation.x = 1.18
-		loot_label.text = "Pack  •  2 Travel Rations, 1 Ridge Quartz"
-		loot_label.show()
+		_refresh_pack()
 		_say("Something survived in the cache: 2 Travel Rations and 1 Ridge Quartz.")
 		return true
 	if CLUE_TEXT.has(id):
@@ -240,6 +291,15 @@ func _return_to_checkpoint(reason: String) -> void:
 
 func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 	_clue_detail(key, parent)
+	if Ground.key_at(crafting.forge) == key:
+		art.forge(_ground_prop(parent, crafting.forge, "CraftingForge"))
+	for id: String in crafting.nodes:
+		var at := crafting.node_at(id)
+		if Ground.key_at(at) == key:
+			var prop := _ground_prop(parent, at, id)
+			art.gathering_prop(prop, str(crafting.nodes[id].item))
+			prop.visible = not crafting.cooldown.has(id)
+			gather_props[id] = prop
 	if Ground.key_at(ridge_site) == key:
 		cache_lid = art.ridge_camp(_ground_prop(parent, ridge_site, "RidgeCamp"), cache_looted)
 	for id: String in ORDER:
@@ -279,6 +339,9 @@ func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 func _clear_for_navigation(at: Vector2) -> bool:
 	if at.distance_to(points.town) < 22.5 or _near_landmark(at, 10.0) or at.distance_to(ridge_site) < 8.2 or ground.ridge_profile(at).x < 4.6:
 		return true
+	for id: String in crafting.nodes:
+		if at.distance_to(crafting.node_at(id)) < 3.5:
+			return true
 	for id: String in clue_points:
 		if at.distance_to(clue_points[id]) < 4.8:
 			return true
@@ -406,6 +469,84 @@ func _hud() -> void:
 	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notice.add_child(prompt)
 	notice.visible = false
+	_build_forge(root)
+
+
+func _build_forge(root: Control) -> void:
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.035, 0.027, 0.022, 0.65)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(backdrop)
+	forge_menu = backdrop
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.add_child(center)
+	var panel := UIKit.panel(26)
+	panel.custom_minimum_size = Vector2(590, 0)
+	center.add_child(panel)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 12)
+	panel.add_child(body)
+	body.add_child(UIKit.label("WESTERN LANDING FORGE", 30, UIKit.GOLD, UIKit.display(700)))
+	body.add_child(UIKit.label("Work with materials carried in your expedition pack.", 19, UIKit.MUTED))
+	for id: String in crafting.recipes:
+		var item := str(crafting.recipes[id].item)
+		var btn := Button.new()
+		btn.text = "Craft " + crafting.item_name(item)
+		btn.pressed.connect(_at_forge_craft.bind(id))
+		body.add_child(btn)
+		recipe_buttons[id] = btn
+		var cost := UIKit.label("", 18, UIKit.TEXT)
+		body.add_child(cost)
+		recipe_costs[id] = cost
+	forge_feedback = UIKit.label("", 20, UIKit.GOLD_LIGHT)
+	body.add_child(forge_feedback)
+	var close := Button.new()
+	close.text = "Leave forge   ·   Esc"
+	close.pressed.connect(_close_forge)
+	body.add_child(close)
+	forge_menu.hide()
+
+
+func _open_forge() -> void:
+	if not is_instance_valid(player):
+		return
+	player.set_physics_process(false)
+	player.set_process_unhandled_input(false)
+	player.velocity = Vector3.ZERO
+	forge_feedback.text = ""
+	_refresh_recipes()
+	forge_menu.show()
+
+
+func _close_forge() -> void:
+	forge_menu.hide()
+	player.set_physics_process(true)
+	player.set_process_unhandled_input(true)
+
+
+func _at_forge_craft(id: String) -> void:
+	var p := player.global_position
+	if not forge_menu.visible or not _within(Vector2(p.x, p.z), p.y, crafting.forge, 3.3):
+		return
+	if crafting.craft(id):
+		forge_feedback.text = "Added to pack: " + crafting.item_name(str(crafting.recipes[id].item))
+		_refresh_pack()
+	else:
+		forge_feedback.text = "You don't have all of the materials."
+	_refresh_recipes()
+
+
+func _refresh_recipes() -> void:
+	for id: String in recipe_buttons:
+		recipe_buttons[id].disabled = not crafting.can_craft(id)
+		recipe_costs[id].text = crafting.costs_text(id)
+
+
+func _refresh_pack() -> void:
+	var contents := crafting.owned_text()
+	loot_label.text = "Pack  •  " + contents
+	loot_label.visible = not contents.is_empty()
 
 
 func _say(message: String, seconds := 5.0) -> void:

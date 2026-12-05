@@ -1,0 +1,23 @@
+{
+  "items": {
+    "wood": "Green Wood",
+    "stone": "Rough Stone",
+    "ore": "Bog Iron Ore",
+    "rations": "Travel Rations",
+    "ridge_quartz": "Ridge Quartz",
+    "shortblade": "Iron Shortblade",
+    "hatchet": "Stone Hatchet"
+  },
+  "forge": [137, 2],
+  "nodes": [
+    {"id": "shore_pine", "at": [63,-32], "item": "wood", "yield": 2, "regrow": 45},
+    {"id": "loose_stone", "at": [75,-26], "item": "stone", "yield": 2, "regrow": 45},
+    {"id": "cut_pine", "at": [104,-20], "item": "wood", "yield": 2, "regrow": 45},
+    {"id": "rusted_seam", "at": [115,-9], "item": "ore", "yield": 2, "regrow": 60},
+    {"id": "ridge_seam", "at": [106,19], "item": "ore", "yield": 3, "regrow": 75}
+  ],
+  "recipes": [
+    {"id": "iron_shortblade", "item": "shortblade", "cost": {"wood": 1, "ore": 2}},
+    {"id": "stone_hatchet", "item": "hatchet", "cost": {"wood": 1, "stone": 2}}
+  ]
+}

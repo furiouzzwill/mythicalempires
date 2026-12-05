@@ -109,16 +109,84 @@ func _house(parent: Node3D, at: Vector3, w: float, depth: float, facing: float) 
 
 
 func town(p: Node3D) -> void:
-	_house(p, Vector3(0, 0, -13), 7.5, 6.1, 0.0)
-	_house(p, Vector3(12, 0, -12), 7.0, 5.6, 0.0)
-	_house(p, Vector3(7, 0, 12), 8.0, 6.4, PI)
-	_house(p, Vector3(-8, 0, 10), 6.2, 5.6, PI)
-	way_sign(p, Vector3(-4.6, 0, -3.6), "Settlement · check in here")
-	for x: float in [-19.0, 20.0]:
+	# The approach road opens onto a common square; services sit off its edge.
+	box(p, Vector3(5, -0.045, 0.3), Vector3(28, 0.14, 14.1), Color("#998870"))
+	for x in range(7):
+		for z in range(4):
+			if (x + z * 2) % 5 == 0:
+				box(p, Vector3(-6 + x * 3.7, 0.028, -4.6 + z * 2.6),
+					Vector3(1.40, 0.022, 0.86), Color("#a79a81"))
+	_house(p, Vector3(16, 0, -9), 10.0, 8.0, -PI / 2.0)
+	_house(p, Vector3(-8, 0, -13), 7.5, 6.1, 0.0)
+	_house(p, Vector3(5, 0, -14), 8.0, 6.4, 0.0)
+	_house(p, Vector3(14, 0, 10), 6.2, 5.6, PI)
+	way_sign(p, Vector3(10.8, 0, -9), "Town Hall")
+	way_sign(p, Vector3(-8, 0, -9.0), "Tavern")
+	way_sign(p, Vector3(5, 0, -10.5), "Trading Post")
+	way_sign(p, Vector3(-4.6, 0, -3.6), "Settlement Watch")
+	_market_stall(p, Vector3(3.0, 0, 7.0), Color("#77413a"))
+	_market_stall(p, Vector3(7.8, 0, 8.2), BLUE)
+	for x: float in [-19.0, 19.0]:
 		box(p, Vector3(x, 1.5, -7), Vector3(0.18, 3, 0.18), TIMBER)
 		box(p, Vector3(x + 0.38, 2.38, -7), Vector3(0.62, 1.05, 0.08), BLUE)
-	cone(p, Vector3(8.5, 0.54, -4), 1.42, 1.1, STONE, 1.42)
-	cone(p, Vector3(8.5, 1.11, -4), 1.13, 0.05, Color("#435c60"), 1.13)
+	cone(p, Vector3(6.4, 0.54, -2.0), 1.42, 1.09, STONE, 1.42)
+	cone(p, Vector3(6.4, 1.10, -2.0), 1.13, 0.05, Color("#435c60"), 1.13)
+
+
+func _market_stall(p: Node3D, at: Vector3, stripe: Color) -> void:
+	for x: float in [-1.45, 1.45]:
+		for z: float in [-0.81, 0.81]:
+			box(p, at + Vector3(x, 1.21, z), Vector3(0.12, 2.53, 0.12), TIMBER)
+	box(p, at + Vector3(0, 0.88, -0.08), Vector3(2.80, 0.19, 1.22), OAK)
+	for i in range(8):
+		box(p, at + Vector3(-1.46 + i * 0.42, 2.49, 0), Vector3(0.42, 0.09, 2.15),
+			stripe if i % 2 == 0 else Color("#d3c1a0"), false, Vector3(-0.19, 0, 0))
+
+
+func forge(p: Node3D) -> void:
+	var offset := Vector3(0, 0, 2.0)
+	_market_stall(p, offset, SLATE)
+	box(p, offset + Vector3(1.8, 0.53, -0.12), Vector3(1.02, 1.05, 0.86), STONE)
+	box(p, offset + Vector3(1.8, 1.06, -0.12), Vector3(0.85, 0.10, 0.70), Color("#bc653a"))
+	for i in range(4):
+		box(p, offset + Vector3(1.49 + i * 0.19, 1.15, -0.12),
+			Vector3(0.17, 0.12, 0.33), Color("#d99355"), false, Vector3(0, 0.25 * i, 0))
+	var fire := OmniLight3D.new()
+	fire.position = offset + Vector3(1.8, 1.35, -0.12)
+	fire.light_color = Color("#ffab64")
+	fire.light_energy = 1.30
+	fire.omni_range = 5.0
+	p.add_child(fire)
+	cone(p, offset + Vector3(-0.75, 0.32, 0.0), 0.32, 0.67, OAK, 0.27)
+	box(p, offset + Vector3(-0.75, 0.76, 0.0), Vector3(0.65, 0.22, 0.26), Color("#444a51"))
+	box(p, offset + Vector3(-0.76, 0.90, 0.0), Vector3(0.88, 0.12, 0.32), Color("#626773"))
+	title(p, offset + Vector3(0, 3.16, 0), "Forge", 35)
+
+
+func gathering_prop(p: Node3D, kind: String) -> void:
+	if kind == "wood":
+		for i in range(3):
+			var log_mesh := CylinderMesh.new()
+			log_mesh.height = 1.58 - i * 0.20
+			log_mesh.top_radius = 0.22 - i * 0.032
+			log_mesh.bottom_radius = log_mesh.top_radius + 0.018
+			log_mesh.radial_segments = 7
+			var n := MeshInstance3D.new()
+			n.mesh = log_mesh
+			n.material_override = mat(OAK.darkened(float(i) * 0.09))
+			n.rotation_degrees = Vector3(88, i * 19 - 18, 4)
+			n.position = Vector3(float(i) * 0.31 - 0.35, 0.20, float(i) * 0.13)
+			p.add_child(n)
+			box(p, n.position - Vector3(0, 0.02, 0.69 - i * 0.10),
+				Vector3(0.22, 0.23, 0.06), Color("#c59d65"))
+	else:
+		for i in range(5):
+			cone(p, Vector3(cos(i * 2.7) * 0.60, 0.19 + 0.06 * i, sin(i * 2.7) * 0.50),
+				0.50 - i * 0.032, 0.43 + 0.095 * i, STONE.darkened(float(i) * 0.08), 0.20)
+		if kind == "ore":
+			for i in range(3):
+				box(p, Vector3(-0.28 + i * 0.26, 0.36 + i * 0.055, -0.36),
+					Vector3(0.45, 0.085, 0.13), Color("#a9633f"), false, Vector3(0.33, -0.42 * i, -0.60))
 
 
 func shrine(p: Node3D) -> void:
