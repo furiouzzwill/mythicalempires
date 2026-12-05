@@ -213,9 +213,13 @@ func _under(n: Node, name_start: String) -> bool:
 	return false
 
 
-## Thalindor's hall inside the mountain: the king, the way out, and floor under your feet
-## all the way from the tunnel up the dais to the throne.
-const WALKWAY_Z := -28.0
+## Thalindor's hall inside the mountain, laid out as Will's map: the gate tunnel into a wide
+## plaza, the throne's alcove at its far end between the Deep Forges and the Stone Flagon,
+## and Stonepurse Goods in its west wall. Floor under your feet everywhere, a way up the
+## steps to the king, and every room open to the plaza with its keeper inside.
+const HALL_EMBERFORGE := "res://assets/world/thalindor/thalindor_emberforge_split_v01.glb"
+const HALL_HEARTHSTONE := "res://assets/world/thalindor/thalindor_hearthstone_v01.glb"
+const HALL_ARMORY := "res://assets/world/thalindor/thalindor_armory_v01.glb"
 
 
 func _hall() -> void:
@@ -228,21 +232,22 @@ func _hall() -> void:
 	var p: Vector3 = scene.player.global_position
 	check(p.z > 30.0 and absf(p.y) < 1.0, "hall: the hero starts in the gate tunnel: %s" % p)
 	var space: PhysicsDirectSpaceState3D = scene.get_world_3d().direct_space_state
+	var ray := func(a: Vector3, b: Vector3) -> Dictionary:
+		var q := PhysicsRayQueryParameters3D.create(a, b)
+		q.exclude = [scene.player.get_rid()]
+		return space.intersect_ray(q)
 	if ResourceLoader.exists("res://assets/world/thalindor/thalindor_arch_v01.glb"):
 		check(scene.get_node_or_null("Arch") != null, "hall: the gate arch stands over the tunnel's mouth")
-	for spot in [Vector3(0, 0, 36), Vector3(0, 0, 15), Vector3(0, 0, 0), Vector3(5, 0, -60), Vector3(20, 0, -28), Vector3(0, 0, -92)]:
-		var q := PhysicsRayQueryParameters3D.create(spot + Vector3(0, 4, 0), spot + Vector3(0, -6, 0))
-		q.exclude = [scene.player.get_rid()]
-		var hit := space.intersect_ray(q)
+	# the tunnel, the plaza from the gate to the throne's platform, and its corners
+	for spot in [Vector3(0, 0, 36), Vector3(0, 0, 15), Vector3(0, 0, 7), Vector3(-18, 0, 10), Vector3(18, 0, 0), Vector3(18, 0, 16), Vector3(0, 0, -4)]:
+		var hit: Dictionary = ray.call(spot + Vector3(0, 4, 0), spot + Vector3(0, -6, 0))
 		check(not hit.is_empty() and absf(hit.position.y - spot.y) < 0.6, "hall: floor underfoot at %s (%s)" % [spot, "none" if hit.is_empty() else "%.2f" % hit.position.y])
-	# up the steps to the king: the floor climbs steadily from the platform to where he stands
+	# up the steps to the king: the floor climbs steadily from the plaza to where he stands
 	var last := -1.0
 	var kz: float = scene.king.position.z
 	for k in 9:
-		var z := lerpf(-93.0, kz + 1.0, k / 8.0)
-		var q := PhysicsRayQueryParameters3D.create(Vector3(0.6, 12, z), Vector3(0.6, -2, z))
-		q.exclude = [scene.player.get_rid()]
-		var hit := space.intersect_ray(q)
+		var z := lerpf(-4.0, kz + 1.0, k / 8.0)
+		var hit: Dictionary = ray.call(Vector3(0.6, 12, z), Vector3(0.6, -2, z))
 		var y: float = -9.0 if hit.is_empty() else hit.position.y
 		check(y >= last - 0.05 and y - last < 2.0, "hall: a walkable way up to the throne at z=%.1f (%.2f after %.2f)" % [z, y, last])
 		last = y
@@ -252,13 +257,19 @@ func _hall() -> void:
 			check(scene.get_node_or_null(n) != null, "hall: Will's %s stands at the end of the hall" % n)
 	if ResourceLoader.exists("res://assets/world/thalindor/thalindor_sconce_v01.glb"):
 		var sconces := scene.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Sconce"))
-		check(sconces.size() >= 30, "hall: sconces burn along the walls: %d" % sconces.size())
-	# the chasm is walled off by the low walls on the causeway's edge
-	var q2 := PhysicsRayQueryParameters3D.create(Vector3(0, 0.5, -60), Vector3(12, 0.5, -60))
-	check(not space.intersect_ray(q2).is_empty(), "hall: a low wall keeps you out of the chasm")
+		check(sconces.size() >= 14, "hall: sconces burn along the walls: %d" % sconces.size())
 	if ResourceLoader.exists("res://assets/world/thalindor/thalindor_long_wall_v01.glb"):
 		var low := scene.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("LowWall")).size()
-		check(low >= 60, "hall: Will's long wall lines the chasm edges: %d sections" % low)
+		check(low >= 2, "hall: Will's long wall fronts the throne's platform: %d sections" % low)
+	# the plaza is closed in by the cave's walls, and its middle is the medallion and pillars
+	for d in [Vector3(1, 0, 0), Vector3(-1, 0, 0)]:
+		var hit: Dictionary = ray.call(Vector3(0, 1.5, 0), d * 30.0 + Vector3(0, 1.5, 0))
+		check(not hit.is_empty() and absf(hit.position.x) > 20.0 and absf(hit.position.x) < 23.5, "hall: the plaza's %s wall: %s" % ["east" if d.x > 0 else "west", hit.get("position")])
+	check(scene.get_node_or_null("Medallion") != null, "hall: the crossed hammers inlaid in the middle of the plaza")
+	var pillars := scene.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("BrazierPillar")).size()
+	check(pillars == 6, "hall: brazier pillars round the medallion and at the gate: %d" % pillars)
+	var stalls := scene.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("MarketStall")).size()
+	check(stalls == 2, "hall: a market stall either side of the carpet: %d" % stalls)
 	var exits := scene.get_children().filter(func(n: Node) -> bool: return n is Area3D)
 	check(exits.size() >= 2, "hall: a way out and a catch for falls: %d" % exits.size())
 	# the dwarves' home: its shopkeepers stand here, the pass's people and beasts don't
@@ -280,11 +291,37 @@ func _hall() -> void:
 			var ka := scene.king.find_child("AnimationPlayer", true, false) as AnimationPlayer
 			check(ka != null and ka.is_playing(), "hall: King Durin idles (with the idle borrowed for him)")
 		check(scene.get_tree().get_nodes_in_group("monsters").is_empty(), "hall: no beasts inside")
-		if ResourceLoader.exists("res://assets/world/thalindor/thalindor_emberforge_v01.glb"):
-			# Will's Emberforge Hall is the whole room: solid, lit, Dorrin at its anvil
+		# each room open to the plaza, a floor to walk in on, and its keeper standing on its floor
+		var rooms := [
+			["Emberforge", HALL_EMBERFORGE, "fp_dorrin", Vector3(-15.7, 1.4, -3.0), Vector3(-15.7, 1.4, -8.5)],
+			["Hearthstone", HALL_HEARTHSTONE, "fp_orrin", Vector3(15.55, 1.4, -3.0), Vector3(15.55, 1.4, -7.4)],
+			["Armory", HALL_ARMORY, "fp_hilda", Vector3(-19.0, 1.4, 12.0), Vector3(-24.0, 1.4, 12.0)],
+		]
+		for r in rooms:
+			if not ResourceLoader.exists(r[1]):
+				continue
+			var room := scene.get_node_or_null(r[0])
+			check(room != null, "hall: Will's %s is in its pocket off the plaza" % r[0])
+			check((ray.call(r[3], r[4]) as Dictionary).is_empty(), "hall: %s lies open to the plaza" % r[0])
+			var inside: Vector3 = r[4]
+			var fh: Dictionary = ray.call(Vector3(inside.x, 3, inside.z), Vector3(inside.x, -3, inside.z))
+			check(not fh.is_empty() and fh.position.y < 0.9, "hall: a floor to walk in on at %s: %s" % [inside, fh.get("position")])
+			var w: Vector3 = gp.npcs[r[2]].global_position
+			# (from inside the keeper's own body, so the ray only finds what's under their feet)
+			var under := space.intersect_ray(PhysicsRayQueryParameters3D.create(w + Vector3(0, 0.5, 0), w + Vector3(0, -1.5, 0)))
+			check(not under.is_empty() and absf(under.position.y - w.y) < 0.15, "hall: %s stands on the floor: %s" % [r[2], under.get("position")])
+			if room and r[0] != "Emberforge":  # in the hall's own stone: its floor and walls repainted
+				var kinds := {}
+				for mi in room.find_children("*", "MeshInstance3D", true, false):
+					for i in mi.mesh.get_surface_count():
+						var o = mi.get_surface_override_material(i)
+						if o and o.albedo_texture:
+							kinds[o.albedo_texture.resource_path.get_file().get_basename()] = true
+				check(kinds.has("ashlar_albedo") and kinds.has("brick_albedo"), "hall: %s's floor and walls are the hall's ashlar and brick: %s" % [r[0], kinds.keys()])
+		if ResourceLoader.exists(HALL_EMBERFORGE):
+			# the Deep Forges, left of the throne: its rock shell in the hall's cavern rock, Dorrin at the anvil
 			var ef := scene.get_node_or_null("Emberforge")
-			check(ef != null, "hall: Will's Emberforge Hall is the Deep Forges")
-			if ef and ResourceLoader.exists("res://assets/world/thalindor/thalindor_emberforge_split_v01.glb"):
+			if ef:
 				var painted := 0
 				for mi in ef.find_children("*", "MeshInstance3D", true, false):
 					for i in mi.mesh.get_surface_count():
@@ -292,74 +329,19 @@ func _hall() -> void:
 						if o and o.albedo_texture and o.albedo_texture.resource_path.contains("cavern_rock"):
 							painted += 1
 				check(painted == 1, "hall: its rock shell wears the hall's cavern rock: %d" % painted)
-			check(scene.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Forge") or String(n.name).begins_with("ToolRack")).is_empty(), "hall: and the old forge pieces are gone")
 			var anvil: Vector3 = scene.get_node("GreatAnvil").global_position
 			check(gp.npcs.fp_dorrin.global_position.distance_to(anvil) < 2.0, "hall: Dorrin works its anvil")
-			# (from inside his own body, so the ray only finds what's under his feet)
-			var stand := PhysicsRayQueryParameters3D.create(gp.npcs.fp_dorrin.global_position + Vector3(0, 0.5, 0), gp.npcs.fp_dorrin.global_position + Vector3(0, -1.5, 0))
-			var under := space.intersect_ray(stand)
-			check(not under.is_empty() and absf(under.position.y - gp.npcs.fp_dorrin.global_position.y) < 0.15, "hall: Dorrin stands on its floor: %s" % [under.get("position")])
-		elif ResourceLoader.exists("res://assets/world/thalindor/thalindor_forge_v01.glb"):
-			var forges := scene.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Forge"))
-			check(forges.size() == 3, "hall: three of Will's forges in the Deep Forges: %d" % forges.size())
-			check(scene.get_node_or_null("GreatAnvil") != null, "hall: the great anvil in the middle of the floor")
-			for store in [["IngotStore", "thalindor_ingot_store_v01", 1], ["CoalChest", "thalindor_coal_chest_v01", 2]]:
-				if ResourceLoader.exists("res://assets/world/thalindor/%s.glb" % store[1]):
-					var m := scene.get_children().filter(func(c: Node) -> bool: return String(c.name).begins_with(store[0])).size()
-					check(m == store[2], "hall: Will's %s in the Deep Forges: %d" % [store[0], m])
-			for rack in [["ToolRack", "thalindor_tool_rack_v01"], ["WeaponRack", "thalindor_weapon_rack_v01"]]:
-				if ResourceLoader.exists("res://assets/world/thalindor/%s.glb" % rack[1]):
-					var n := scene.get_children().filter(func(c: Node) -> bool: return String(c.name).begins_with(rack[0])).size()
-					check(n >= 3, "hall: Will's %s in the Deep Forges: %d" % [rack[0], n])
-			var anvil: Vector3 = scene.get_node("GreatAnvil").global_position
-			check(gp.npcs.fp_dorrin.global_position.distance_to(anvil) < 3.5, "hall: Dorrin works the great anvil")
-		var forge: Vector3 = gp.npcs.fp_dorrin.global_position
-		check(forge.x > 40.0 and absf(forge.y) < 0.5, "hall: the blacksmith is in the Deep Forges: %s" % forge)
-		# walk from the causeway down the side walkway into the forges: floor all the way
-		for x in [10.0, 30.0, 35.0, 40.0, 41.0, -38.0, -39.5]:
-			var q := PhysicsRayQueryParameters3D.create(Vector3(x, 4, WALKWAY_Z), Vector3(x, -6, WALKWAY_Z))
-			q.exclude = [scene.player.get_rid()]
-			var hit := space.intersect_ray(q)
-			check(not hit.is_empty() and absf(hit.position.y) < 0.6, "hall: floor on the way to the side halls at x=%s" % x)
-		if ResourceLoader.exists("res://assets/world/thalindor/thalindor_hearthstone_v01.glb"):
-			# west: Will's Hearthstone Hall and Golden Hammer Armory either side of a lane
+			var forge: Vector3 = gp.npcs.fp_dorrin.global_position
+			check(forge.x < -9.0 and forge.z < -6.0, "hall: the blacksmith is in the Deep Forges, left of the throne: %s" % forge)
+		if ResourceLoader.exists(HALL_HEARTHSTONE):
 			var tavern := scene.get_node_or_null("Hearthstone")
-			var shop := scene.get_node_or_null("Armory")
-			check(tavern != null and shop != null, "hall: Will's tavern and shop stand off the west walkway")
-			if tavern and shop:
-				check(tavern.global_position.z < WALKWAY_Z and shop.global_position.z > WALKWAY_Z, "hall: the tavern on the lane's north side, the shop on its south")
+			var op: Vector3 = gp.npcs.fp_orrin.global_position
+			check(tavern != null and op.x > 9.0 and op.z < tavern.global_position.z - 2.0, "hall: Orrin keeps the bar at the back of the tavern, right of the throne: %s" % op)
+		if ResourceLoader.exists(HALL_ARMORY):
 			check(scene.get_node_or_null("Strongbox") != null, "hall: Will's Strongbox is Hilda's counter")
-			# walk in off the lane: floor in the lane, up into the tavern between its tables, and into the shop
-			for spot in [Vector2(-40.0, WALKWAY_Z), Vector2(-44.7, WALKWAY_Z - 3.6), Vector2(-41.0, WALKWAY_Z + 3.4)]:
-				var fq := PhysicsRayQueryParameters3D.create(Vector3(spot.x, 3, spot.y), Vector3(spot.x, -3, spot.y))
-				fq.exclude = [scene.player.get_rid()]
-				var fh := space.intersect_ray(fq)
-				check(not fh.is_empty() and fh.position.y < 0.9, "hall: a floor to walk on at %s: %s" % [spot, fh.get("position")])
-			var into := PhysicsRayQueryParameters3D.create(Vector3(-41.4, 1.4, WALKWAY_Z), Vector3(-41.4, 1.4, WALKWAY_Z - 5.0))
-			into.exclude = [scene.player.get_rid()]
-			check(space.intersect_ray(into).is_empty(), "hall: the tavern lies open to the lane")
 			var hp: Vector3 = gp.npcs.fp_hilda.global_position
 			var box: Vector3 = scene.get_node("Strongbox").global_position
-			check(hp.z > box.z and absf(hp.x - box.x) < 1.0 and hp.z - box.z < 2.0, "hall: Hilda stands behind her counter: %s" % hp)
-			var op: Vector3 = gp.npcs.fp_orrin.global_position
-			check(tavern != null and op.z < tavern.global_position.z - 2.0, "hall: Orrin keeps the bar at the back of the tavern: %s" % op)
-			for who in ["fp_hilda", "fp_orrin"]:  # standing on the floor, not in it or above it
-				var w: Vector3 = gp.npcs[who].global_position
-				var under := space.intersect_ray(PhysicsRayQueryParameters3D.create(w + Vector3(0, 0.5, 0), w + Vector3(0, -1.5, 0)))
-				check(not under.is_empty() and absf(under.position.y - w.y) < 0.15, "hall: %s stands on the floor: %s" % [who, under.get("position")])
-		else:
-			# west: Hilda's little shop, and the Stone Flagon through the door on its right
-			var through := PhysicsRayQueryParameters3D.create(Vector3(-39, 1.2, WALKWAY_Z - 2.0), Vector3(-39, 1.2, WALKWAY_Z - 9.0))
-			through.exclude = [scene.player.get_rid()]
-			check(space.intersect_ray(through).is_empty(), "hall: the door from the shop into the tavern is open")
-			var tq := PhysicsRayQueryParameters3D.create(Vector3(-46, 4, -42), Vector3(-46, -6, -42))
-			var thit := space.intersect_ray(tq)
-			check(not thit.is_empty() and absf(thit.position.y) < 0.6, "hall: the tavern has a floor")
-			var hp: Vector3 = gp.npcs.fp_hilda.global_position
-			check(hp.x < -40.0 and hp.x > -46.0 and absf(hp.z - WALKWAY_Z) < 1.0, "hall: Hilda keeps the shop just off the walkway: %s" % hp)
-		var q3 := PhysicsRayQueryParameters3D.create(Vector3(31, 2, WALKWAY_Z), Vector3(40, 2, WALKWAY_Z))
-		var block := space.intersect_ray(q3)
-		check(block.is_empty() or block.collider.get_parent().has_method("refresh_marker"), "hall: the doorway into the forges is open")
+			check(hp.x < box.x and box.x - hp.x < 2.0 and absf(hp.z - box.z) < 1.0, "hall: Hilda stands behind her counter: %s" % hp)
 		scene.gameplay.save_now()
 		check(hero.saved_spot.has("pos") and (hero.saved_spot.pos as Vector3).z < -100.0, "hall: saving inside keeps you at the gate outside: %s" % hero.saved_spot.get("pos"))
 	scene.queue_free()

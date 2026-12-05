@@ -58,7 +58,7 @@ tools/                 Python helpers: portraits and icons from concept art, Val
                        shrink_glb.py for Meshy downloads, decimate_glb.gd (cuts a model's
                        triangles with Godot's own simplifier), borrow_clip.gd (gives a
                        rig clips from another Meshy rig: an idle, or a hero's class moves),
-                       cut_emberforge_rock.py (splits the forge hall model's rock shell into its own part), make_texture.py (a picture
+                       split_room_materials.py (splits a whole-room model's floor, walls and rock off so the hall can paint them in its own stone), make_texture.py (a picture
                        of a surface into a seamless texture with a normal map),
                        blender/ (the Valoria kit)
 web/                   the earlier browser version (Three.js + Supabase), kept for reference
