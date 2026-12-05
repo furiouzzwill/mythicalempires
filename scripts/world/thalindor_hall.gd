@@ -16,7 +16,7 @@ extends Node3D
 ## "in": "thalindor_hall" stand here (and only here); there are no monsters. Saving in here
 ## keeps you just outside the gate, so you log back in at the mountain's door.
 ##
-## Test hooks, after "--": --view=entrance|arch|hall|throne|dais|chasm|forges|market|king|guards, --hideplayer,
+## Test hooks, after "--": --view=entrance|arch|hall|throne|dais|chasm|pillars_up|pillars_down|forges|market|king|guards, --hideplayer,
 ## --nogameplay, --shot=<png>
 
 const PASS := "res://scenes/zones/frostpeak_pass.tscn"
@@ -578,9 +578,9 @@ func _build_lights() -> void:
 # ---------------------------------------------------------------- pieces
 
 ## A giant pillar from the deep to the ceiling. With Will's Dwarven Pillar model, that
-## carved column stands from the causeway's height (PILLAR_WIDE times as wide as the shaft,
-## PILLAR_STRETCH times taller than its own shape), on a plain brick shaft down into the deep
-## and with one rising on into the dark above it. Without it: dark stone brick all the way,
+## carved column runs the whole way from the deep to the roof (PILLAR_WIDE times as wide as the
+## shaft, its lengths about PILLAR_STRETCH times taller than its own shape, gold at every joint).
+## Without it: dark stone brick all the way,
 ## with gold rings and a stepped collar at the causeway's height.
 func _pillar(at: Vector3, w: float) -> void:
 	if ResourceLoader.exists(KIT % "pillar"):
@@ -601,28 +601,44 @@ func _pillar(at: Vector3, w: float) -> void:
 
 
 func _model_pillar(at: Vector3, w: float) -> void:
-	var brick := _mat("t:brick/3")
 	if not _mats.has("pillar_box"):
 		var probe: Node3D = load(KIT % "pillar").instantiate()
 		_mats["pillar_box"] = KitBuilding.model_aabb(probe)
 		probe.free()
 	var box: AABB = _mats["pillar_box"]
 	var k := w * PILLAR_WIDE / box.size.x
-	var ky := k * PILLAR_STRETCH
+	var each := box.size.y * k * PILLAR_STRETCH  # one carved length of it
 	var foot := -1.2
-	var m: Node3D = load(KIT % "pillar").instantiate()
-	m.scale = Vector3(k, ky, k)
-	m.position = Vector3(at.x, foot - box.position.y * ky, at.z)
-	m.name = "Pillar"
-	add_child(m)
-	var top := foot + box.size.y * ky
+	# the carved column the whole way: one length standing on the causeway's level, then
+	# lengths stacked up to the roof and down into the deep, each run divided into whole
+	# lengths as near PILLAR_STRETCH as fits, a gold collar at every joint
+	var joints := [foot]
+	var runs := [[foot, foot + each], [foot + each, TOP + 0.5], [DEEP - 0.5, foot]]
+	for r in runs.size():
+		var a: float = runs[r][0]
+		var b: float = runs[r][1]
+		var n := 1 if r == 0 else maxi(1, roundi((b - a) / each))
+		for i in n:
+			var y0 := a + (b - a) * i / n
+			_pillar_length(at, k, y0, a + (b - a) * (i + 1) / n, box)
+			if i > 0 or r == 1:
+				joints.append(y0)
 	var shaft := w * 0.95
-	_box(Vector3(shaft, foot - DEEP, shaft), Vector3(at.x, (DEEP + foot) * 0.5, at.z), brick)
-	_box(Vector3(shaft, TOP - top + 0.5, shaft), Vector3(at.x, (top - 0.5 + TOP) * 0.5, at.z), brick)
-	_box(Vector3(shaft + 0.5, 0.5, shaft + 0.5), Vector3(at.x, top + 0.2, at.z), _gold())
+	for y in joints:  # a gold collar at every joint
+		_box(Vector3(shaft + 0.5, 0.5, shaft + 0.5), Vector3(at.x, y, at.z), _gold())
 	for k2 in 3:
 		var s := shaft + 0.6 + k2 * 1.2
-		_box(Vector3(s, 1.0, s), Vector3(at.x, TOP - 3.0 + k2, at.z), brick)
+		_box(Vector3(s, 1.0, s), Vector3(at.x, TOP - 3.0 + k2, at.z), _mat("t:brick/3"))
+
+
+## One length of Will's carved pillar standing from y0 to y1 at at, k times its size across.
+func _pillar_length(at: Vector3, k: float, y0: float, y1: float, box: AABB) -> void:
+	var ky := (y1 - y0) / box.size.y
+	var m: Node3D = load(KIT % "pillar").instantiate()
+	m.scale = Vector3(k, ky, k)
+	m.position = Vector3(at.x, y0 - box.position.y * ky, at.z)
+	m.name = "Pillar"
+	add_child(m)
 
 
 ## A low wall along a walkway's edge with a gold rail.
@@ -969,6 +985,8 @@ func _apply_test_args() -> void:
 		"throne": [Vector3(0, 0, -80), 0.0, 0.12, 6.0],
 		"dais": [Vector3(0, 3.4, -100), 0.0, 0.08, 9.0],
 		"chasm": [Vector3(20, 0, -30.2), PI, -0.6, 7.0],
+		"pillars_up": [Vector3(4.0, 1.6, -44.0), PI * 1.5, 0.75, 1.0],                          # up the pillars to the roof
+		"pillars_down": [Vector3(19.0, 2.6, -26.0), PI, -0.75, 0.5],                       # and down into the deep
 		"forges": [Vector3(HALL - 10.0, 1.0, WALKWAY_Z), PI * 1.5, -0.05, 6.0],              # the Deep Forges' shut door, Dorrin by it
 		"market": [Vector3(-(HALL - 10.0), 1.0, WALKWAY_Z), PI * 0.5, -0.05, 6.0],           # the Market Halls' door, Hilda and Orrin
 		"king": [Vector3(0, 5.0, -104.6), 0.0, 0.06, 3.4],
