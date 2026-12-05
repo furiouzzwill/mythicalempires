@@ -284,8 +284,14 @@ func _hall() -> void:
 			# Will's Emberforge Hall is the whole room: solid, lit, Dorrin at its anvil
 			var ef := scene.get_node_or_null("Emberforge")
 			check(ef != null, "hall: Will's Emberforge Hall is the Deep Forges")
-			if ef and ResourceLoader.exists("res://assets/world/thalindor/thalindor_emberforge_open_v01.glb"):
-				check(ef.scene_file_path.ends_with("_open_v01.glb"), "hall: with its rock cut out, in the hall's own rock: %s" % ef.scene_file_path)
+			if ef and ResourceLoader.exists("res://assets/world/thalindor/thalindor_emberforge_split_v01.glb"):
+				var painted := 0
+				for mi in ef.find_children("*", "MeshInstance3D", true, false):
+					for i in mi.mesh.get_surface_count():
+						var o = mi.get_surface_override_material(i)
+						if o and o.albedo_texture and o.albedo_texture.resource_path.contains("cavern_rock"):
+							painted += 1
+				check(painted == 1, "hall: its rock shell wears the hall's cavern rock: %d" % painted)
 			check(scene.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Forge") or String(n.name).begins_with("ToolRack")).is_empty(), "hall: and the old forge pieces are gone")
 			var anvil: Vector3 = scene.get_node("GreatAnvil").global_position
 			check(gp.npcs.fp_dorrin.global_position.distance_to(anvil) < 2.0, "hall: Dorrin works its anvil")

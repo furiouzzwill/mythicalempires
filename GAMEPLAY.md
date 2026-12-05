@@ -206,10 +206,11 @@ the dwarves' pieces in `assets/world/thalindor/`:
   great anvil, weapon and tool racks, benches, barrels, a grindstone and coal, in a rock-walled
   hall with its open front to the doorway, `EMBERFORGE_SCALE` 0.8 so the anvil's face is at a
   dwarf's chest; the room is cut to its size and roofed over it, the model is solid where it's
-  drawn, and fire and sparks burn in its hearths. Its own dark rock shell is cut out
-  (`tools/cut_emberforge_rock.py` makes `thalindor_emberforge_open_v01.glb`), so the forges,
-  pillars and beams stand against the hall's own cavern rock walls, brought in close behind
-  them, with the three chimneys carried on up into the roof. Without that file the room is built as
+  drawn, and fire and sparks burn in its hearths. Its own dark rock shell is split off as a
+  part of its own (`tools/cut_emberforge_rock.py` makes `thalindor_emberforge_split_v01.glb`)
+  and painted with the hall's cavern rock, laid on in the world the same way as the walls', so
+  it runs on into them while the beams, pillars and chimneys stay set into it just as Meshy
+  built them. Without that file the room is built as
   before, after Will's picture `assets/concept/thalindor_deep_forges_v01.jpg`: three of his Dwarven Blacksmith Forges on a
   gold-edged step along the back wall with fire and sparks in their hearths, their chimneys
   carried up into the rock with gold-framed panels and the Thalindor banner on the middle one,

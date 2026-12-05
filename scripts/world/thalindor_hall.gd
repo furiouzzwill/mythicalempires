@@ -68,13 +68,10 @@ const EMBERFORGE_FRONT := 6.22
 const EMBERFORGE_FLOOR := 0.38
 const EMBERFORGE_ANVIL := Vector2(-0.3, 1.0)
 const EMBERFORGE_FORGES := [-2.9, 0.0, 2.9]
-## The same hall with its rock shell cut out (tools/cut_emberforge_rock.py), so the hall's own
-## cavern rock stands round it instead: its back rock face was this far behind its middle,
-## its pillars stand inside this far either side, and its chimneys are cut off this high.
-const EMBERFORGE_OPEN := "res://assets/world/thalindor/thalindor_emberforge_open_v01.glb"
-const EMBERFORGE_BACK := 5.05
-const EMBERFORGE_SIDE := 6.75
-const EMBERFORGE_CHIMNEY := Vector3(1.15, 5.3, 1.25)  # width, where the cut is, depth
+## The same hall with its rock shell as a part of its own (tools/cut_emberforge_rock.py), so
+## the shell can wear the hall's cavern rock and run on into its walls, everything built
+## against it staying just where Meshy put it.
+const EMBERFORGE_SPLIT := "res://assets/world/thalindor/thalindor_emberforge_split_v01.glb"
 ## Will's Dwarven Long Wall along the chasm edges: 1 m tall at this scale.
 const PARAPET_SCALE := 1.65
 ## How tall King Durin and his guards stand (Will's models, the crown and helms included).
@@ -582,21 +579,24 @@ func _build_emberforge() -> void:
 	var k := EMBERFORGE_SCALE
 	var size: Vector3 = EMBERFORGE_SIZE * k
 	var tall := maxf(DOOR_H + 0.6, size.y + 1.2)
-	# with the rock cut out, the room's own cavern rock walls stand close round the forge
-	var open := ResourceLoader.exists(EMBERFORGE_OPEN)
-	var deep := EMBERFORGE_ENTRY + (EMBERFORGE_FRONT + EMBERFORGE_BACK) * k if open else EMBERFORGE_ENTRY + size.z
-	var wide := EMBERFORGE_SIDE * 2.0 * k if open else size.x + 0.4
-	var x0 := _side_hall(1, deep, wide, tall, false)
+	var x0 := _side_hall(1, EMBERFORGE_ENTRY + size.z, size.x + 0.4, tall, false)
 	var z := WALKWAY_Z
 	var front := x0 + EMBERFORGE_ENTRY
 	var cx := front + EMBERFORGE_FRONT * k
-	var hall: Node3D = load(EMBERFORGE_OPEN if open else EMBERFORGE).instantiate()
+	var split := ResourceLoader.exists(EMBERFORGE_SPLIT)
+	var hall: Node3D = load(EMBERFORGE_SPLIT if split else EMBERFORGE).instantiate()
 	hall.name = "Emberforge"
 	hall.position = Vector3(cx, 0, z)
 	hall.rotation.y = -PI / 2.0  # its open front toward the doorway
 	hall.scale = Vector3.ONE * k
 	add_child(hall)
 	for mi in hall.find_children("*", "MeshInstance3D", true, false):
+		# its rock shell in the hall's own cavern rock, laid on in the world like the walls'
+		var mesh := (mi as MeshInstance3D).mesh
+		for i in mesh.get_surface_count():
+			var sm := mesh.surface_get_material(i)
+			if sm and sm.resource_name == "EmberforgeRock":
+				(mi as MeshInstance3D).set_surface_override_material(i, _mat("t:cavern_rock/10"))
 		var body := StaticBody3D.new()
 		var cs := CollisionShape3D.new()
 		cs.shape = (mi as MeshInstance3D).mesh.create_trimesh_shape()
@@ -608,16 +608,6 @@ func _build_emberforge() -> void:
 	# where things stand in it, from its own metres
 	var at := func(local: Vector2, y: float) -> Vector3:
 		return Vector3(cx - local.y * k, y, z + local.x * k)
-	if open:  # its chimneys carried on up through the rock into the roof, gold-banded where they're cut
-		var cw := EMBERFORGE_CHIMNEY.x * k
-		var cd := EMBERFORGE_CHIMNEY.z * k
-		var cut := floor_y + (EMBERFORGE_CHIMNEY.y - EMBERFORGE_FLOOR) * k
-		var brick := (_mat("stone_block/#9c9a98") as StandardMaterial3D).duplicate() as StandardMaterial3D
-		brick.uv1_scale = Vector3.ONE / 1.1  # small blocks, like the model's own chimney bricks
-		for fx in EMBERFORGE_FORGES:
-			var c: Vector3 = at.call(Vector2(fx, -EMBERFORGE_BACK + EMBERFORGE_CHIMNEY.z * 0.5), 0.0)
-			_box(Vector3(cd, tall - cut + 0.1, cw), Vector3(c.x, (tall + cut) * 0.5, c.z), brick)
-			_box(Vector3(cd + 0.12, 0.22, cw + 0.12), Vector3(c.x - 0.06, cut + 0.12, c.z), _gold())
 	var anvil := Node3D.new()  # a marker where the great anvil stands, for Dorrin and the views
 	anvil.name = "GreatAnvil"
 	add_child(anvil)

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://mnhquwhvkjcj"
-path="res://.godot/imported/thalindor_emberforge_open_v01.glb-1d86ee151d710edc744a4366dfd442f0.scn"
+uid="uid://di5puqx1lonc1"
+path="res://.godot/imported/thalindor_emberforge_split_v01.glb-78970374f7f214e0c7319794df1d9a05.scn"
 
 [deps]
 
-source_file="res://assets/world/thalindor/thalindor_emberforge_open_v01.glb"
-dest_files=["res://.godot/imported/thalindor_emberforge_open_v01.glb-1d86ee151d710edc744a4366dfd442f0.scn"]
+source_file="res://assets/world/thalindor/thalindor_emberforge_split_v01.glb"
+dest_files=["res://.godot/imported/thalindor_emberforge_split_v01.glb-78970374f7f214e0c7319794df1d9a05.scn"]
 
 [params]
 

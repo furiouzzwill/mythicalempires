@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""Cuts the rock shell out of Will's Emberforge Hall, keeping the forge itself.
+"""Splits the rock shell of Will's Emberforge Hall from the forge itself.
 
 The Meshy model is one mesh: a stone floor, three forges with brick chimneys, pillars,
 beams, banners, racks, benches and barrels, all inside a shell of dark cracked rock (its
-back wall, side walls and top). The hall's own cavern rock is used round it instead, so
-this takes the shell out: every triangle whose UV island is painted grey stone and sits
+back wall, side walls and top). The dwarves' hall paints that shell with its own cavern
+rock so it runs on into the hall's walls, while everything built against it stays exactly
+where Meshy put it. So this writes the model with the shell as a second part of the mesh,
+with its own material named "EmberforgeRock" (the same textures until the game paints it
+over): every triangle whose UV island is painted grey stone and sits
 in the shell (above 4.8 m, more than 2.6 m behind the middle, or more than 6.5 m to either
 side), except the three forges and their chimneys (within 1.05 m of x = -2.9, 0 and 2.9,
 in front of the back rock face at z = -4.95 and below 5.35 m), and never the floor.
 Measured in the model's own metres (x across, z toward its open front).
 
     python3 tools/cut_emberforge_rock.py assets/world/thalindor/thalindor_emberforge_v01.glb \\
-        assets/world/thalindor/thalindor_emberforge_open_v01.glb
+        assets/world/thalindor/thalindor_emberforge_split_v01.glb
 """
 import io
 import json
@@ -87,17 +90,29 @@ def main(src, dst):
     print("rock: %d of %d triangles" % (rock.sum(), len(I)))
 
     binc = bytearray(b[bin0:bin0 + binlen])
-    keep = I[~rock].astype(np.uint32).tobytes()
+
+    def indices(tris):
+        while len(binc) % 4:
+            binc.append(0)
+        off = len(binc)
+        data = tris.astype(np.uint32).tobytes()
+        binc.extend(data)
+        j["bufferViews"].append({"buffer": 0, "byteOffset": off, "byteLength": len(data), "target": 34963})
+        j["accessors"].append({"bufferView": len(j["bufferViews"]) - 1, "componentType": 5125,
+                               "count": int(tris.size), "type": "SCALAR"})
+        return len(j["accessors"]) - 1
+
+    prim["indices"] = indices(I[~rock])
+    rock_mat = dict(j["materials"][prim["material"]])
+    rock_mat["name"] = "EmberforgeRock"
+    j["materials"].append(rock_mat)
+    shell_prim = {"attributes": dict(prim["attributes"]), "indices": indices(I[rock]),
+                  "material": len(j["materials"]) - 1}
+    if "mode" in prim:
+        shell_prim["mode"] = prim["mode"]
+    j["meshes"][0]["primitives"].append(shell_prim)
     while len(binc) % 4:
         binc.append(0)
-    off = len(binc)
-    binc += keep
-    while len(binc) % 4:
-        binc.append(0)
-    j["bufferViews"].append({"buffer": 0, "byteOffset": off, "byteLength": len(keep), "target": 34963})
-    j["accessors"].append({"bufferView": len(j["bufferViews"]) - 1, "componentType": 5125,
-                           "count": int((~rock).sum() * 3), "type": "SCALAR"})
-    prim["indices"] = len(j["accessors"]) - 1
     j["buffers"][0]["byteLength"] = len(binc)
     js = json.dumps(j).encode()
     while len(js) % 4:

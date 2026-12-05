@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c8p1bu1wvael0"
-path="res://.godot/imported/thalindor_emberforge_open_v01_normal.jpg-924e9cbeebe77b024d1a6318b6ac3e54.ctex"
+uid="uid://bj4xghva5phst"
+path="res://.godot/imported/thalindor_emberforge_split_v01_normal.jpg-a50c08ce388c34c5ce47446ed6549dad.ctex"
 metadata={
 "vram_texture": false
 }
@@ -13,8 +13,8 @@ generator_parameters={
 
 [deps]
 
-source_file="res://assets/world/thalindor/thalindor_emberforge_open_v01_normal.jpg"
-dest_files=["res://.godot/imported/thalindor_emberforge_open_v01_normal.jpg-924e9cbeebe77b024d1a6318b6ac3e54.ctex"]
+source_file="res://assets/world/thalindor/thalindor_emberforge_split_v01_normal.jpg"
+dest_files=["res://.godot/imported/thalindor_emberforge_split_v01_normal.jpg-a50c08ce388c34c5ce47446ed6549dad.ctex"]
 
 [params]
 
