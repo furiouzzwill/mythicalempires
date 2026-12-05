@@ -184,59 +184,73 @@ the dwarves' pieces in `assets/world/thalindor/`:
   so the snow stays on the ledges, and the gate's cliff takes the same stone. Any zone's ground
   can name a texture from another folder this way (`"tex": "thalindor/frost_cliff"`).
 - **The hall of King Durin** (`scenes/thalindor_hall.tscn`, `scripts/world/thalindor_hall.gd`)
-  is inside, laid out after Will's map (`assets/concept/thalindor_city_hall_map_v01.png`): one
-  cave with a gold-ribbed tunnel coming in at the bottom, under Will's Golden Mountain Gate arch
-  (`thalindor_arch_v01.glb`, set into the entrance wall with its face standing out of it,
-  `ARCH_PROUD`), onto a wide plaza (`PLAZA` from the middle to each side wall, `FRONT` to
-  `PLATFORM`). The royal blue carpet runs from the gate to the throne; the crossed hammers of
-  Thalindor are inlaid in the floor in the plaza's middle (`MIDDLE`, `_medallion`); braziers burn
-  on banner-hung stone pillars round the medallion and either side of the gate
-  (`_brazier_pillar`); and a market stall with a blue canopy stands either side of the carpet
-  (`_stall`). Across the far side, three openings face down the plaza:
-  - **the throne's alcove** in the middle (`THRONE_HALF`, back to `BACK`), behind a great
-    gold-banded pillar each side and Will's Dwarven Long Wall across its mouth (`PARAPET_SCALE`,
-    open in the middle). Will's Stone Staircase (`STAIR_SCALE`) climbs to a gold-edged
-    landing, his Gilded Stone Dais (`DAIS_SCALE`) stands on it with its own carpeted steps,
-    and his Dwarven Throne (`THRONE_SCALE`) on the dais, with a guardian statue each side and
-    Will's Dwarven Crest Emblem on the wall above the throne (`CREST_LOW`, `CREST_TALL`;
-    without it, gold peaks) (hidden ramps and boxes make them walkable; without the models it
-    falls back to built steps). King Durin Stoneheart (`ThroneKing`, press F) sits there and
-    two royal guards stand at the foot of the steps.
-  - **the Deep Forges** on its left (`FORGE_AT`): Will's Emberforge Hall,
-    `thalindor_emberforge_split_v01.glb`, the whole forge in one Meshy model, with three forges,
-    the great anvil, weapon and tool racks, benches, barrels, a grindstone and coal,
-    `EMBERFORGE_SCALE` 0.8 so the anvil's face is at a dwarf's chest; fire and sparks burn in its
-    hearths, and Dorrin Emberhand the blacksmith works the great anvil and sells weapons and
-    armour.
-  - **the Stone Flagon** on its right (`FLAGON_AT`): his Hearthstone Hall
-    (`thalindor_hearthstone_v01.glb`, `HEARTHSTONE_SCALE` 0.85: a bar with casks and stools, a
-    great stone fireplace with the fire burning, three feasting tables with lanterns, banners and
-    barrels; Orrin Deepcask keeps the open end of the bar by the fire).
-
-  **Stonepurse Goods** opens in the plaza's west wall at its near end (`SHOP_AT`), facing
-  across it: his Golden Hammer Armory (`thalindor_armory_v01.glb`, cut down from 3.4 million
-  triangles to about 106,000 with `tools/decimate_glb.gd`, `ARMORY_SCALE` 0.8: shelves of potions
-  and goods, armour, shields, crystals and sacks) with his Artisan's Strongbox across its middle
-  as the counter and Hilda Stonepurse behind it, to walk up, buy and go. The east wall's near
-  end is still rock, kept for an alchemist. Each room sits in a pocket cut back into the cave's
-  rock (`_pocket`) with a gold-edged stone lintel over its opening (`_wall_run`), is solid
-  where it's drawn with a gentle step up onto its floor, and is painted in the hall's own stone:
-  `tools/split_room_materials.py` splits each model's floor, walls and (in the forge) its dark
-  rock shell off as parts of their own, and `_paint_room` lays the hall's ashlar, brick and
-  cavern rock on them in the world, so the plaza's flagstones run straight on into every room.
-  Will's Dwarven Wall Sconce burns along the cave's walls, between the tunnel's ribs and on the
-  landing's front wall, each with a flame in its dish and a flickering light (`_sconce`), and
-  shafts of light fall from the roof onto the medallion and the throne. The shopkeepers are
-  vendors from the zone file marked `"in": "thalindor_hall"`: the game's gameplay layer runs in
-  the hall, places only those people (at their own `y`) and no beasts, and saving in there stores
-  the spot just outside the gate (`save_spot`), so logging back in puts you at the mountain's
-  door. Will's textures (`assets/textures/thalindor/`) dress it: ashlar floors, brick pillars,
-  cavern rock walls, a chiselled roof, a Celtic-inlaid floor in the throne's alcove,
-  iron-plated doors and the royal blue carpet with its gold borders. Walk back into the doors
-  to go out. King Durin is Will's Ironbeard Highking (`npcs/durin_v01.glb`, `KING_HEIGHT`) and
-  his guards the Ironbeard Mountain King (`npcs/thalindor_guard_v01.glb`, `GUARD_HEIGHT`), both
-  rigged and idling. Throne model: `thalindor_throne_v01.glb`. `--overhead` renders the hall's
-  plan from above (everything over 6 m cut away) to compare with the map.
+  is inside: a gold-ribbed tunnel opens, under Will's Golden Mountain Gate arch
+  (`thalindor_arch_v01.glb`, on a landing at the tunnel's mouth), onto a causeway 130 m long
+  over chasms glowing with
+  the forges far below, between rows of giant square pillars that rise out of the deep into
+  the dark, with shafts of light falling from above. At the end, Will's Stone Staircase
+  (`STAIR_SCALE`) climbs to a gold-edged landing, his Gilded Stone Dais (`DAIS_SCALE`) stands on
+  it with its own carpeted steps, and his Dwarven Throne (`THRONE_SCALE`) on the dais, with a
+  guardian statue each side and Will's Dwarven Crest Emblem, 13 m tall, on the wall above
+  the throne (`CREST_LOW`, `CREST_TALL`; without it, gold peaks) (hidden ramps
+  and boxes make them walkable; without the models it falls back to built steps). Will's Dwarven
+  Long Wall lines every chasm edge (the causeway, the side walkways, the landing under the
+  arch and the throne platform; `PARAPET_SCALE`, an unseen block behind it). Will's
+  Dwarven Wall Sconce burns between the tunnel's ribs, on every pilaster down the hall and in
+  the side halls, either side of their doorways and on the landing's front wall, each with a
+  flame in its dish and a flickering light (`_sconce`). King Durin Stoneheart
+  (`ThroneKing`, press F) and two royal guards stand there. The hall is the dwarves' home
+  once the gates open, and a side walkway leads through doorways in the walls into two
+  halls cut back into the rock: **the Deep Forges** (east: Will's Emberforge Hall,
+  `thalindor_emberforge_v01.glb`, the whole forge in one Meshy model, with three forges, the
+  great anvil, weapon and tool racks, benches, barrels, a grindstone and coal, in a rock-walled
+  hall with its open front to the doorway, `EMBERFORGE_SCALE` 0.8 so the anvil's face is at a
+  dwarf's chest; the room is cut to its size and roofed over it, the model is solid where it's
+  drawn, and fire and sparks burn in its hearths. Its own dark rock shell, floor and side
+  pillars are split off as parts of their own (`tools/split_room_materials.py` makes
+  `thalindor_emberforge_split_v01.glb`) and painted with the hall's cavern rock, ashlar and
+  brick, laid on in the world the same way as the hall's own, so they run on into its walls
+  and floor while the beams, pillars and chimneys stay set into them just as Meshy built them. Without that file the room is built as
+  before, after Will's picture `assets/concept/thalindor_deep_forges_v01.jpg`: three of his Dwarven Blacksmith Forges on a
+  gold-edged step along the back wall with fire and sparks in their hearths, their chimneys
+  carried up into the rock with gold-framed panels and the Thalindor banner on the middle one,
+  his Blacksmith Tool Racks between them, his Forge Bellows at either end and a
+  molten channel along the step; his Dwarven Anvil in the middle of the floor with a hammer
+  against it and a smaller one before each side forge; his Dwarven Workbench, a grindstone and
+  another tool rack and a coal chest down the left wall, his Dwarven Weapon Racks hung on
+  both side walls, an ore cart, his ingot store and his Mining Coal Chest Set down the right,
+  lanterns on chains and a glowing slot in the floor by the door; `FORGE_SCALE`, `FORGE_STEP`, `FORGE_DEEP`) where
+  Dorrin Emberhand the blacksmith works the great anvil and sells weapons and armour, and
+  the west side, where the doorway opens into a short stone lane between two of Will's whole
+  rooms: on its right **the Stone Flagon**, his Hearthstone Hall (`thalindor_hearthstone_v01.glb`,
+  `HEARTHSTONE_SCALE` 0.85: a bar with casks and stools, a great stone fireplace with the fire
+  burning, three feasting tables with lanterns, banners and barrels; Orrin Deepcask keeps the
+  open end of the bar by the fire), and on its left **Stonepurse Goods**, his Golden Hammer
+  Armory (`thalindor_armory_v01.glb`, cut down from 3.4 million triangles to about 106,000 with
+  `tools/decimate_glb.gd`, `ARMORY_SCALE` 0.8: shelves of potions and goods, armour, shields,
+  crystals and sacks) turned to face it, with his Artisan's Strongbox across its middle as the
+  counter and Hilda Stonepurse behind it, to walk up, buy and go. Both open fronts face the
+  lane, both are solid where they're drawn with a gentle step up onto their floors, and the
+  room round them is the hall's cavern rock. Their own floors and walls are painted in the
+  hall's ashlar and brick (`_paint_room`, after `tools/split_room_materials.py` splits them
+  off), so the lane's flagstones run straight on into them and every room is the same stone. (Without those files the west side builds as
+  before: a small `SHOP` with a stone counter and the Stone Flagon through a door, `TAVERN_DEEP`
+  by `TAVERN_WIDE`.) They are vendors from the zone file marked
+  `"in": "thalindor_hall"`: the game's gameplay layer runs in the hall, places only those
+  people (at their own `y`) and no beasts, and saving in there stores the spot just outside
+  the gate (`save_spot`), so logging back in puts you at the mountain's door. Will's textures
+  (`assets/textures/thalindor/`) dress it: ashlar floors, brick walls, cavern rock on the
+  entrance and back walls, Will's Dwarven Pillar standing
+  twice its own height from the causeway on brick shafts into the deep and up into the dark
+  (`PILLAR_WIDE`, `PILLAR_STRETCH`), cavern rock on the side
+  walls, a chiselled ceiling, a Celtic-inlaid floor on the throne platform, iron-plated
+  doors, a goldwork throne and the royal blue carpet with its gold borders. Walk back into the doors to go
+  out. The same statue stands either side of the dais. King Durin is Will's Ironbeard
+  Highking (`npcs/durin_v01.glb`, `KING_HEIGHT`) and his guards the Ironbeard Mountain King
+  (`npcs/thalindor_guard_v01.glb`, `GUARD_HEIGHT`), both rigged and idling. Throne model:
+  `thalindor_throne_v01.glb`. Will's map of a plaza layout for the hall
+  (`assets/concept/thalindor_city_hall_map_v01.png`) was built and is kept on the `hall-plaza`
+  branch, for another part of the city later.
 - **A frozen stream** crosses the pass (`land.streams`: the ground cuts an icy bed that
   follows the lie of the land) and the road crosses it on the Fantasy Stone Bridge
   (`land.bridges`). Its steps are too steep to climb, so the hero walks on a hidden walkway
@@ -245,8 +259,7 @@ the dwarves' pieces in `assets/world/thalindor/`:
 The wall ring fits itself to the outpost: sections go end to end round a circle `out` metres
 past its edge, stretched a little so each run between two roads fills exactly, and
 `tests/start_zones_test.gd` checks every road still leaves through a gap, the gate stands
-open, and in the hall there's floor underfoot from the tunnel up the steps to the king, every
-room lies open to the plaza, and each keeper stands on their own floor.
+open, and there's floor underfoot all the way through the hall.
 
 ## Meshy models drop in by name
 
