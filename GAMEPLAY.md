@@ -201,8 +201,13 @@ the dwarves' pieces in `assets/world/thalindor/`:
   flame in its dish and a flickering light (`_sconce`). King Durin Stoneheart
   (`ThroneKing`, press F) and two royal guards stand there. The hall is the dwarves' home
   once the gates open, and a side walkway leads through doorways in the walls into two
-  halls cut back into the rock: **the Deep Forges** (east, built after Will's picture,
-  `assets/concept/thalindor_deep_forges_v01.jpg`: three of his Dwarven Blacksmith Forges on a
+  halls cut back into the rock: **the Deep Forges** (east: Will's Emberforge Hall,
+  `thalindor_emberforge_v01.glb`, the whole forge in one Meshy model, with three forges, the
+  great anvil, weapon and tool racks, benches, barrels, a grindstone and coal, in a rock-walled
+  hall with its open front to the doorway, `EMBERFORGE_SCALE` 0.8 so the anvil's face is at a
+  dwarf's chest; the room is cut to its size and roofed over it, the model is solid where it's
+  drawn, and fire and sparks burn in its hearths. Without that file the room is built as
+  before, after Will's picture `assets/concept/thalindor_deep_forges_v01.jpg`: three of his Dwarven Blacksmith Forges on a
   gold-edged step along the back wall with fire and sparks in their hearths, their chimneys
   carried up into the rock with gold-framed panels and the Thalindor banner on the middle one,
   his Blacksmith Tool Racks between them, his Forge Bellows at either end and a

@@ -15,7 +15,7 @@ extends Node3D
 ## "in": "thalindor_hall" stand here (and only here); there are no monsters. Saving in here
 ## keeps you just outside the gate, so you log back in at the mountain's door.
 ##
-## Test hooks, after "--": --view=entrance|arch|hall|throne|chasm|forges|market, --hideplayer,
+## Test hooks, after "--": --view=entrance|arch|hall|throne|chasm|forges|emberforge|market, --hideplayer,
 ## --nogameplay, --shot=<png>
 
 const PASS := "res://scenes/zones/frostpeak_pass.tscn"
@@ -54,6 +54,20 @@ const CREST_TALL := 13.0
 const FORGE_STEP := 0.35
 const FORGE_DEEP := 6.0
 const FORGE_SCALE := 1.35
+## Will's Emberforge Hall (the whole Deep Forges in one model: three forges, the anvil, racks,
+## benches and stores in a rock-walled hall open at the front), sized so the anvil's face is
+## at a dwarf's chest, with this much floor between the doorway and its open front.
+const EMBERFORGE := "res://assets/world/thalindor/thalindor_emberforge_v01.glb"
+const EMBERFORGE_SCALE := 0.8
+const EMBERFORGE_ENTRY := 3.0
+## The model's own measurements: its width, height and depth, its front's distance ahead of
+## its middle, its floor's height, and the great anvil and the spot behind it, in its own
+## metres (x across, z toward the open front).
+const EMBERFORGE_SIZE := Vector3(15.65, 8.0, 12.52)
+const EMBERFORGE_FRONT := 6.22
+const EMBERFORGE_FLOOR := 0.38
+const EMBERFORGE_ANVIL := Vector2(-0.3, 1.0)
+const EMBERFORGE_FORGES := [-2.6, 0.0, 2.6]
 ## Will's Dwarven Long Wall along the chasm edges: 1 m tall at this scale.
 const PARAPET_SCALE := 1.65
 ## How tall King Durin and his guards stand (Will's models, the crown and helms included).
@@ -361,26 +375,30 @@ func _build_arch() -> void:
 ## A hall cut back into the rock through the side wall: floor, walls, a ceiling and warm
 ## light. side is 1 for east (the forges), -1 for west (the market). Returns where its
 ## floor starts (the doorway's far side), x measured outward.
-func _side_hall(side: int) -> float:
+## deep, wide and tall size it (the forges' room fits Will's Emberforge Hall); dressed adds
+## the pilasters, sconces, banners, braziers and lights inside.
+func _side_hall(side: int, deep := SIDE_DEEP, wide := SIDE_WIDE, tall := SIDE_TALL, dressed := true) -> float:
 	var x0 := HALL + 2.0
-	var mid := x0 + SIDE_DEEP * 0.5
+	var mid := x0 + deep * 0.5
 	var z := WALKWAY_Z
-	_box(Vector3(SIDE_DEEP, 2.0, SIDE_WIDE), Vector3(side * mid, -1.0, z), _mat("t:ashlar/4"), true)
-	_box(Vector3(SIDE_DEEP + 2.0, 2.0, SIDE_WIDE + 2.0), Vector3(side * mid, SIDE_TALL + 1.0, z), _mat("t:ceiling/10"))
+	_box(Vector3(deep, 2.0, wide), Vector3(side * mid, -1.0, z), _mat("t:ashlar/4"), true)
+	_box(Vector3(deep + 2.0, 2.0, wide + 2.0), Vector3(side * mid, tall + 1.0, z), _mat("t:ceiling/10"))
 	for zs in [-1, 1]:
-		_box(Vector3(SIDE_DEEP, SIDE_TALL, 2.0), Vector3(side * mid, SIDE_TALL * 0.5, z + zs * (SIDE_WIDE * 0.5 + 1.0)), _mat("t:cavern_rock/10"), true)
+		_box(Vector3(deep, tall, 2.0), Vector3(side * mid, tall * 0.5, z + zs * (wide * 0.5 + 1.0)), _mat("t:cavern_rock/10"), true)
 		# the side wall's inside face round the doorway
-		_box(Vector3(0.4, SIDE_TALL, (SIDE_WIDE - DOOR_W) * 0.5), Vector3(side * (x0 + 0.2), SIDE_TALL * 0.5, z + zs * (DOOR_W + SIDE_WIDE) * 0.25), _mat("t:brick/3"), true)
-	_box(Vector3(0.4, SIDE_TALL - DOOR_H, DOOR_W), Vector3(side * (x0 + 0.2), (SIDE_TALL + DOOR_H) * 0.5, z), _mat("t:brick/3"))
-	_box(Vector3(2.0, SIDE_TALL, SIDE_WIDE), Vector3(side * (x0 + SIDE_DEEP + 1.0), SIDE_TALL * 0.5, z), _mat("t:cavern_rock/10"), true)
+		_box(Vector3(0.4, tall, (wide - DOOR_W) * 0.5), Vector3(side * (x0 + 0.2), tall * 0.5, z + zs * (DOOR_W + wide) * 0.25), _mat("t:brick/3"), true)
+	_box(Vector3(0.4, tall - DOOR_H, DOOR_W), Vector3(side * (x0 + 0.2), (tall + DOOR_H) * 0.5, z), _mat("t:brick/3"))
+	_box(Vector3(2.0, tall, wide), Vector3(side * (x0 + deep + 1.0), tall * 0.5, z), _mat("t:cavern_rock/10"), true)
+	for zs in [-1, 1]:  # either side of the doorway, on the hall's side
+		_sconce(Vector3(side * HALL, 4.0, z + zs * (DOOR_W * 0.5 + 2.2)), Vector3(-side, 0, 0), 1.8)
+	if not dressed:
+		return x0
 	# pilasters down both long walls, gold-banded
 	for u in [6.0, 14.0, 22.0]:
 		for zs in [-1, 1]:
 			_box(Vector3(2.0, SIDE_TALL, 1.2), Vector3(side * (x0 + u), SIDE_TALL * 0.5, z + zs * (SIDE_WIDE * 0.5 - 0.6)), _mat("t:brick/3"))
 			_box(Vector3(2.1, 0.4, 1.3), Vector3(side * (x0 + u), SIDE_TALL - 2.0, z + zs * (SIDE_WIDE * 0.5 - 0.6)), _gold())
 			_sconce(Vector3(side * (x0 + u), 3.6, z + zs * (SIDE_WIDE * 0.5 - 1.2)), Vector3(0, 0, -zs), 1.6)
-	for zs in [-1, 1]:  # either side of the doorway, on the hall's side
-		_sconce(Vector3(side * HALL, 4.0, z + zs * (DOOR_W * 0.5 + 2.2)), Vector3(-side, 0, 0), 1.8)
 	for u in [8.0, 22.0]:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.72, 0.42)
@@ -404,8 +422,12 @@ func _side_hall(side: int) -> float:
 ## (Dorrin Emberhand works it: fp_dorrin in the zone file) with a smaller one before each side
 ## forge; his workbench, a grindstone and a coal chest down the left wall, his ingot
 ## store, another coal chest and an ore cart down the right, lanterns hanging on chains and a glowing slot in the floor by the door.
-## Without Will's forge model the forges are Valoria's kit pieces.
+## Without Will's forge model the forges are Valoria's kit pieces. With his Emberforge Hall,
+## the whole room is that one model instead (_build_emberforge).
 func _build_forges() -> void:
+	if ResourceLoader.exists(EMBERFORGE):
+		_build_emberforge()
+		return
 	var x0 := _side_hall(1)
 	var z := WALKWAY_Z
 	var back := x0 + SIDE_DEEP
@@ -544,11 +566,78 @@ func _build_forges() -> void:
 		_box(Vector3(0.6, 0.08, 0.12), Vector3(x0 + 5.0, 0.04, z + e * 4.6), iron)
 
 
+## The Deep Forges as Will's Emberforge Hall: the model stands with its open front to the
+## doorway, a short stretch of floor before it, in a room cut to its size and roofed over its
+## open top. It's solid where it's drawn (its floor, walls, benches and barrels), so you walk
+## in up its front step. Fire burns in its three forges and its lanterns glow; Dorrin works
+## the great anvil in the middle (fp_dorrin in the zone file stands behind it).
+func _build_emberforge() -> void:
+	var k := EMBERFORGE_SCALE
+	var size: Vector3 = EMBERFORGE_SIZE * k
+	var tall := maxf(DOOR_H + 0.6, size.y + 1.2)
+	var x0 := _side_hall(1, EMBERFORGE_ENTRY + size.z, size.x + 0.4, tall, false)
+	var z := WALKWAY_Z
+	var front := x0 + EMBERFORGE_ENTRY
+	var cx := front + EMBERFORGE_FRONT * k
+	var hall: Node3D = load(EMBERFORGE).instantiate()
+	hall.name = "Emberforge"
+	hall.position = Vector3(cx, 0, z)
+	hall.rotation.y = -PI / 2.0  # its open front toward the doorway
+	hall.scale = Vector3.ONE * k
+	add_child(hall)
+	for mi in hall.find_children("*", "MeshInstance3D", true, false):
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		cs.shape = (mi as MeshInstance3D).mesh.create_trimesh_shape()
+		body.add_child(cs)
+		mi.add_child(body)
+	# its front step: a gentle slope up onto its floor
+	var floor_y := EMBERFORGE_FLOOR * k
+	_ramp(Vector3(front - 1.2, 0, z), Vector3(front + 0.2, floor_y, z), size.x - 1.0)
+	# where things stand in it, from its own metres
+	var at := func(local: Vector2, y: float) -> Vector3:
+		return Vector3(cx - local.y * k, y, z + local.x * k)
+	var anvil := Node3D.new()  # a marker where the great anvil stands, for Dorrin and the views
+	anvil.name = "GreatAnvil"
+	add_child(anvil)
+	anvil.position = at.call(EMBERFORGE_ANVIL, floor_y)
+	# fire in the three forges, sparks rising, and the warmth across the floor
+	for fx in EMBERFORGE_FORGES:
+		var mouth: Vector3 = at.call(Vector2(fx, -2.0), floor_y + 0.7 * k)
+		_sparks(mouth, Vector3(0.15, 0.04, 0.25) * k, 0.4)
+		var fire := FlickerLight.new()
+		fire.light_color = Color(1.0, 0.5, 0.18)
+		fire.base_energy = 1.3
+		fire.omni_range = 6.0
+		fire.flicker = 0.6
+		fire.position = at.call(Vector2(fx, -0.2), floor_y + 1.1 * k)
+		add_child(fire)
+	for lx in [-2.9, 2.9]:  # its hanging lanterns
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.7, 0.38)
+		l.light_energy = 1.2
+		l.omni_range = 6.0
+		l.position = at.call(Vector2(lx, -0.3), floor_y + 3.4 * k)
+		add_child(l)
+	var fill := OmniLight3D.new()
+	fill.light_color = Color(1.0, 0.64, 0.36)
+	fill.light_energy = 1.3
+	fill.omni_range = 14.0
+	fill.position = at.call(Vector2(0, 3.0), floor_y + 4.5 * k)
+	add_child(fill)
+	var door_light := OmniLight3D.new()  # the stretch before it, from the walkway
+	door_light.light_color = Color(1.0, 0.72, 0.42)
+	door_light.light_energy = 1.0
+	door_light.omni_range = 8.0
+	door_light.position = Vector3(x0 + EMBERFORGE_ENTRY * 0.5, 5.0, z)
+	add_child(door_light)
+
+
 ## Flame licks and sparks rising from a fire: glowing specks born across a box of
 ## half-extents `spread` at `at`, drifting up and fading from gold to red.
-func _sparks(at: Vector3, spread: Vector3) -> void:
+func _sparks(at: Vector3, spread: Vector3, k := 1.0) -> void:
 	var p := CPUParticles3D.new()
-	p.amount = 36
+	p.amount = maxi(8, int(36 * k))
 	p.lifetime = 0.9
 	p.position = at
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -570,7 +659,7 @@ func _sparks(at: Vector3, spread: Vector3) -> void:
 	ramp.add_point(0.45, Color(1.0, 0.5, 0.12, 0.9))
 	p.color_ramp = ramp
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.22, 0.3)
+	quad.size = Vector2(0.22, 0.3) * k
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
@@ -1408,6 +1497,9 @@ func _apply_test_args() -> void:
 		"dais": [Vector3(0, 3.4, -100), 0.0, 0.08, 9.0],
 		"chasm": [Vector3(20, 0, -30.2), PI, -0.6, 7.0],
 		"forges": [Vector3(HALL + 16.0, 1.0, WALKWAY_Z), PI * 0.5 + PI, -0.2, 11.5],
+		"emberforge": [Vector3(HALL + 5.4, 1.0, WALKWAY_Z + 1.4), PI * 1.5, -0.08, 4.6],    # Will's Emberforge Hall from the doorway
+		"emberforge_anvil": [Vector3(HALL + 7.4, 1.0, WALKWAY_Z + 1.4), PI * 1.62, -0.04, 2.8],  # Dorrin at the anvil up close
+		"emberforge_side": [Vector3(HALL + 8.6, 1.0, WALKWAY_Z + 2.6), PI * 1.25, -0.08, 4.5],
 		"forges_tools": [Vector3(HALL + 9.0, 1.2, WALKWAY_Z - 9.5), 0.0, -0.12, 5.0],
 		"forges_back": [Vector3(HALL + 2.0 + SIDE_DEEP - 7.0, 1.4, WALKWAY_Z - 3.9), PI * 1.5, -0.08, 4.0],
 		"forges_stores": [Vector3(HALL + 20.0, 1.2, WALKWAY_Z + 8.5), PI, -0.12, 4.5],

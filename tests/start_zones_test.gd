@@ -280,7 +280,18 @@ func _hall() -> void:
 			var ka := scene.king.find_child("AnimationPlayer", true, false) as AnimationPlayer
 			check(ka != null and ka.is_playing(), "hall: King Durin idles (with the idle borrowed for him)")
 		check(scene.get_tree().get_nodes_in_group("monsters").is_empty(), "hall: no beasts inside")
-		if ResourceLoader.exists("res://assets/world/thalindor/thalindor_forge_v01.glb"):
+		if ResourceLoader.exists("res://assets/world/thalindor/thalindor_emberforge_v01.glb"):
+			# Will's Emberforge Hall is the whole room: solid, lit, Dorrin at its anvil
+			var ef := scene.get_node_or_null("Emberforge")
+			check(ef != null, "hall: Will's Emberforge Hall is the Deep Forges")
+			check(scene.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Forge") or String(n.name).begins_with("ToolRack")).is_empty(), "hall: and the old forge pieces are gone")
+			var anvil: Vector3 = scene.get_node("GreatAnvil").global_position
+			check(gp.npcs.fp_dorrin.global_position.distance_to(anvil) < 2.0, "hall: Dorrin works its anvil")
+			# (from inside his own body, so the ray only finds what's under his feet)
+			var stand := PhysicsRayQueryParameters3D.create(gp.npcs.fp_dorrin.global_position + Vector3(0, 0.5, 0), gp.npcs.fp_dorrin.global_position + Vector3(0, -1.5, 0))
+			var under := space.intersect_ray(stand)
+			check(not under.is_empty() and absf(under.position.y - gp.npcs.fp_dorrin.global_position.y) < 0.15, "hall: Dorrin stands on its floor: %s" % [under.get("position")])
+		elif ResourceLoader.exists("res://assets/world/thalindor/thalindor_forge_v01.glb"):
 			var forges := scene.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Forge"))
 			check(forges.size() == 3, "hall: three of Will's forges in the Deep Forges: %d" % forges.size())
 			check(scene.get_node_or_null("GreatAnvil") != null, "hall: the great anvil in the middle of the floor")
@@ -297,7 +308,7 @@ func _hall() -> void:
 		var forge: Vector3 = gp.npcs.fp_dorrin.global_position
 		check(forge.x > 40.0 and absf(forge.y) < 0.5, "hall: the blacksmith is in the Deep Forges: %s" % forge)
 		# walk from the causeway down the side walkway into the forges: floor all the way
-		for x in [10.0, 30.0, 35.0, 40.0, 55.0, -38.0, -39.5]:
+		for x in [10.0, 30.0, 35.0, 40.0, 41.0, -38.0, -39.5]:
 			var q := PhysicsRayQueryParameters3D.create(Vector3(x, 4, WALKWAY_Z), Vector3(x, -6, WALKWAY_Z))
 			q.exclude = [scene.player.get_rid()]
 			var hit := space.intersect_ray(q)

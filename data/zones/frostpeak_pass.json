@@ -654,12 +654,12 @@
       "model_height": 1.42,
       "title": "Blacksmith of the Deep Forges",
       "in": "thalindor_hall",
-      "x": 51.0,
-      "z": -28.0,
-      "y": 0.0,
+      "x": 44.3,
+      "z": -28.24,
+      "y": 0.3,
       "face": [
-        40.0,
-        -28.0
+        36.0,
+        -28.24
       ],
       "look": {
         "skin": "#d79c78",
