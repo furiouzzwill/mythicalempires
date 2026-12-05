@@ -1,5 +1,6 @@
 extends SceneTree
 ## godot --headless --path . --fixed-fps 60 -s res://tests/west_coast_smoke.gd
+const River = preload("res://scripts/frontier/coast_river.gd")
 const SCENE := "res://scenes/frontier/west_coast.tscn"
 
 # These are test inputs, never shown as a route to the player.
@@ -88,12 +89,35 @@ func _run() -> void:
 	_expect(not world.crafting.craft("definitely_missing"), "Unknown recipe cannot modify inventory")
 	_expect((world.enclosure.upper - world.enclosure.lower).is_equal_approx(Vector2(85, 65)),
 		"Expanded wall footprint is 85 by 65 meters")
-	_expect(await _walk(Vector2(121.8, -8.1)), "Reached the outside of the west gate")
+	_expect(await _walk(Vector2(108.3, River.BRIDGE.y)), "Reached the bridge approach from the forest")
+	_expect(await _walk(River.BRIDGE), "Crossed onto the bridge on foot")
+	_expect(world.player.is_on_floor() and absf(world.player.global_position.y - River.DECK_Y) < 0.30,
+		"The bridge deck supports the traveler above the river")
+	_expect(world.ground.surface_height(River.BRIDGE) < River.water_y(River.BRIDGE.y) - 0.40,
+		"The riverbed passes under the bridge")
+	_expect(not world.ground.find_children("RiverSurface", "MeshInstance3D", true, false).is_empty(),
+		"Flowing water streams in with the approach")
+	_expect(absf(world.ground.surface_height(Vector2(River.center(-48.0), -48.0))
+		- world.ground.surface_height(Vector2(River.center(-48.0), -48.001))) < 0.02,
+		"River banks stay continuous across terrain chunks")
+	world.player.autopilot = Vector3.FORWARD
+	for i in range(57):
+		await physics_frame
+	world.player.autopilot = Vector3.ZERO
+	var rail_z: float = world.player.global_position.z
+	_expect(rail_z > River.BRIDGE.y - River.DECK_WIDTH * 0.5 and rail_z < River.BRIDGE.y - 1.4,
+		"Bridge rail keeps the traveler on the deck")
+	_expect(await _walk_route([River.BRIDGE, Vector2(121.8, River.BRIDGE.y)]),
+		"Walked off the bridge to the outside of the west gate")
 	_expect(not world.settlement_found, "Town name stays unknown until crossing its boundary")
 	_expect(await _walk(Vector2(126.2, -8.1)), "Walked through the open west gate")
 	_expect(await _walk(world.points.town), "Reached the first story settlement on foot")
 	await process_frame
 	_expect(world.settlement_found and world.tracker.visible, "Town objective appears only after discovery")
+	_expect(not world.ground.find_children("Townsperson_*", "Node3D", true, false).is_empty(),
+		"Townsperson models stream in")
+	_expect(world.ground.find_children("Set_market_stall", "Node3D", true, false).size() == 1,
+		"The market uses the painted stall asset")
 	_expect(await _walk_route([Vector2(128.5, -8.1), Vector2(128.5, -16.3)]), "Reached the west wall beside the gate")
 	world.player.autopilot = Vector3.LEFT
 	for i in range(81):

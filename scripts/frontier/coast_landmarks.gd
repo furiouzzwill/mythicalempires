@@ -112,7 +112,7 @@ func _house(parent: Node3D, at: Vector3, w: float, depth: float, facing: float) 
 	box(h, Vector3(w * 0.22, 4.30, -depth * 0.20), Vector3(0.85, 2.0, 0.85), STONE)
 
 
-func town(p: Node3D) -> void:
+func town(p: Node3D, dressing: RefCounted) -> void:
 	var paving := StandardMaterial3D.new()
 	paving.albedo_texture = load("res://assets/textures/valoria/cobblestone_street_albedo.jpg") as Texture2D
 	paving.albedo_color = Color("#d2c5ac")
@@ -123,8 +123,12 @@ func town(p: Node3D) -> void:
 	var approach := box(p, Vector3(7.55, -0.045, -9.2), Vector3(2.9, 0.15, 4.2), STONE)
 	approach.material_override = paving
 	way_sign(p, Vector3(-4.6, 0, -3.6), "Settlement Watch")
-	_market_stall(p, Vector3(3.0, 0, 7.0), Color("#77413a"))
+	if not dressing.prop(p, "market_stall", Vector3(3.0, 0.05, 8.6), 2.75, PI, 4.1):
+		_market_stall(p, Vector3(3.0, 0, 8.6), Color("#77413a"))
 	_market_stall(p, Vector3(7.8, 0, 8.2), BLUE)
+	dressing.prop(p, "sacks", Vector3(5.1, 0.04, 8.05), 0.71, 0.9, 1.05)
+	dressing.prop(p, "crate", Vector3(8.36, 0.04, 9.15), 0.68, 0.1, 0.72)
+	dressing.prop(p, "food_platter", Vector3(7.58, 1.0, 8.0), 0.24, 0.3, 0.6)
 	way_sign(p, Vector3(2.8, 0, 4.8), "Market")
 	var cart_source := "res://assets/world/valoria/meshy/cart.glb"
 	if ResourceLoader.exists(cart_source):
@@ -133,10 +137,8 @@ func town(p: Node3D) -> void:
 		cart.rotation.y = -0.48
 		cart.scale = Vector3.ONE * 0.77
 		p.add_child(cart)
-	for i in range(3):
-		var x := 5.6 + float(i) * 0.69
-		box(p, Vector3(x, 0.33, 6.15), Vector3(0.54, 0.67, 0.49), OAK)
-		box(p, Vector3(x, 0.57, 6.15), Vector3(0.56, 0.068, 0.50), TIMBER)
+	dressing.prop(p, "barrel", Vector3(6.0, 0, 6.28), 0.78, 0.6, 0.75)
+	dressing.prop(p, "barrel", Vector3(6.85, 0, 6.38), 0.70, 0.95, 0.69)
 	for x: float in [-19.0, 19.0]:
 		box(p, Vector3(x, 1.5, -7), Vector3(0.18, 3, 0.18), TIMBER)
 		box(p, Vector3(x + 0.38, 2.38, -7), Vector3(0.62, 1.05, 0.08), BLUE)
@@ -149,10 +151,6 @@ func town(p: Node3D) -> void:
 	box(p, Vector3(8.4, 0.43, -3.0), Vector3(1.92, 0.18, 0.45), OAK)
 	for x: float in [7.66, 9.14]:
 		box(p, Vector3(x, 0.21, -3.0), Vector3(0.25, 0.45, 0.36), STONE)
-	way_sign(p, Vector3(-1.55, 0, -5.45), "Town noticeboard")
-	box(p, Vector3(-1.58, 1.14, -5.42), Vector3(1.15, 0.90, 0.15), OAK)
-	for i in range(3):
-		box(p, Vector3(-1.92 + i * 0.34, 1.19, -5.33), Vector3(0.20, 0.38, 0.022), PLASTER)
 
 	for i in range(3):
 		var at := Vector3(-10.4 + i * 9.6, 0, 4.7)
@@ -170,24 +168,20 @@ func _market_stall(p: Node3D, at: Vector3, stripe: Color) -> void:
 			stripe if i % 2 == 0 else Color("#d3c1a0"), false, Vector3(-0.19, 0, 0))
 
 
-func forge(p: Node3D) -> void:
-	var offset := Vector3(0, 0, 2.0)
-	_market_stall(p, offset, SLATE)
-	box(p, offset + Vector3(1.8, 0.53, -0.12), Vector3(1.02, 1.05, 0.86), STONE)
-	box(p, offset + Vector3(1.8, 1.06, -0.12), Vector3(0.85, 0.10, 0.70), Color("#bc653a"))
-	for i in range(4):
-		box(p, offset + Vector3(1.49 + i * 0.19, 1.15, -0.12),
-			Vector3(0.17, 0.12, 0.33), Color("#d99355"), false, Vector3(0, 0.25 * i, 0))
+func forge(p: Node3D, dressing: RefCounted) -> void:
+	var hearth := Vector3(0.9, 0, -1.5)
+	if not dressing.prop(p, "blacksmith", Vector3(-0.1, 0, -2.65), 5.4, 0.0, 5.5):
+		_market_stall(p, Vector3(0, 0, -2.4), SLATE)
+	dressing.prop(p, "forge", hearth, 1.58, 0.0, 1.93)
+	dressing.prop(p, "bellows", Vector3(2.06, 0, -1.87), 0.79, -1.4, 1.05)
+	dressing.prop(p, "anvil", Vector3(-1.0, 0.02, -0.8), 1.1, 0.15, 1.05)
 	var fire := OmniLight3D.new()
-	fire.position = offset + Vector3(1.8, 1.35, -0.12)
+	fire.position = hearth + Vector3.UP * 1.0
 	fire.light_color = Color("#ffab64")
-	fire.light_energy = 1.30
-	fire.omni_range = 5.0
+	fire.light_energy = 1.8
+	fire.omni_range = 6.1
 	p.add_child(fire)
-	cone(p, offset + Vector3(-0.75, 0.32, 0.0), 0.32, 0.67, OAK, 0.27)
-	box(p, offset + Vector3(-0.75, 0.76, 0.0), Vector3(0.65, 0.22, 0.26), Color("#444a51"))
-	box(p, offset + Vector3(-0.76, 0.90, 0.0), Vector3(0.88, 0.12, 0.32), Color("#626773"))
-	title(p, offset + Vector3(0, 3.16, 0), "Forge", 35)
+	title(p, Vector3(0, 3.16, 0.67), "Forge", 35)
 
 
 func gathering_prop(p: Node3D, kind: String) -> void:

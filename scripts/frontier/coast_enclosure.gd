@@ -155,8 +155,20 @@ func _gate(parent: Node3D, ground: Ground, at: Vector2, width: float, front: boo
 				false, Vector3(0, 0, -side * 0.38))
 			for z: float in [-width * 0.32, 0.0, width * 0.32]:
 				kit.box(p, Vector3(side * 1.32, 5.34, z), Vector3(0.06, 0.37, 0.25), TRIM)
-	kit.title(p, Vector3(-1.55 if front else 0.74, head + 0.73, 0),
-		"Western Landing" if front else "Waystone Gate", 43 if front else 34)
+	if front:
+		kit.box(p, Vector3(-1.55, 4.67, 0), Vector3(0.16, 0.76, width * 0.82), TRIM)
+		var gate_sign := Label3D.new()
+		gate_sign.text = "WESTERN LANDING"
+		gate_sign.font = UIKit.display(700)
+		gate_sign.font_size = 47
+		gate_sign.pixel_size = 0.009
+		gate_sign.outline_size = 4
+		gate_sign.modulate = Color("#ffdf93")
+		gate_sign.position = Vector3(-1.65, 4.67, 0)
+		gate_sign.rotation.y = -PI * 0.5
+		p.add_child(gate_sign)
+	else:
+		kit.title(p, Vector3(0.74, head + 0.73, 0), "Waystone Gate", 34)
 
 
 func _lamp(p: Node3D, at: Vector3) -> void:

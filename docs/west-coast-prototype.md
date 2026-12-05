@@ -105,3 +105,18 @@ Ownership, rental, auction and siege rules are unchanged. Run the smoke test
 above to walk both gates, the housing loop, the ridge trail and existing
 services. Capture the layout with `-- --coast-view=overview --coast-shot=/tmp/town.png`,
 or use `market-street`, `home-row` or `tannery` for street-level views.
+
+
+### Lantern Bridge and town art pass
+
+The west approach crosses a flowing, rock- and reed-lined brook on a lantern
+bridge aligned with the main gate. The bridge has a solid deck and rails, with
+ramps down to both banks of the road. The river grade and its animated surface
+share the same profile in `coast_river.gd`. The bridge is outside the arrival
+trigger and leaves the optional mountain trail intact.
+
+`coast_set_dressing.gd` places the existing painted Valoria shopfronts, storage
+and vendor props, banners, gardenside props, and background townsfolk by chunk.
+The market, working forge, inn, storage, and four homes retain their tested
+interaction points; decorative facades are not new shops or rentals. Capture
+`--coast-view=riverside` or `--coast-view=bridge` to see the approach.

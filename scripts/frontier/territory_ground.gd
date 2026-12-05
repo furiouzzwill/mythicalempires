@@ -1,7 +1,8 @@
 extends Node3D
 ## Loads a fixed grid around the traveler. The same world-space height and road
 ## functions are used on both sides of every chunk seam.
-const CHUNK := 48
+const River = preload("res://scripts/frontier/coast_river.gd")
+const CHUNK := River.CHUNK_SIZE
 const RADIUS := 2
 const CELLS := 16
 const KEEP_RING := RADIUS + 1
@@ -158,7 +159,7 @@ func height(at: Vector2) -> float:
 	if settlement_bounds.has_area():
 		var outside := (at - at.clamp(settlement_bounds.position, settlement_bounds.end)).length()
 		h = lerpf(h, settlement_height, 1.0 - smoothstep(1.0, 7.5, outside))
-	return h
+	return River.grade(at, h)
 
 
 func update_center(at: Vector2) -> void:
@@ -245,4 +246,6 @@ func _color(at: Vector2, h: float) -> Color:
 	var ridge := ridge_profile(at)
 	if ridge.x < 4.5:
 		c = c.lerp(Color("#93785b").lightened(variation), (1.0 - smoothstep(0.45, 4.5, ridge.x)) * 0.62)
+	if River.active(at, 1.4):
+		c = c.lerp(Color("#736b51"), 0.78 * River.strength(at.y))
 	return c

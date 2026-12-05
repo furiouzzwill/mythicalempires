@@ -8,6 +8,8 @@ const Vegetation = preload("res://scripts/frontier/coast_vegetation.gd")
 const Enclosure = preload("res://scripts/frontier/coast_enclosure.gd")
 const District = preload("res://scripts/frontier/coast_district.gd")
 const TownHall = preload("res://scripts/frontier/coast_town_hall.gd")
+const River = preload("res://scripts/frontier/coast_river.gd")
+const Dressing = preload("res://scripts/frontier/coast_set_dressing.gd")
 const Landmarks = preload("res://scripts/frontier/coast_landmarks.gd")
 const TERRITORY := "res://data/frontier/west_coast.json"
 const ORDER := ["wreck", "town", "shrine", "fort"]
@@ -29,8 +31,10 @@ const ACTION := ["Check in at the settlement", "Attune the waystone", "Survey th
 
 var ground: Ground
 var art := Landmarks.new()
+var dressing := Dressing.new(art)
+var river := River.new(art)
 var hall := TownHall.new(art)
-var district := District.new(art)
+var district := District.new(art, dressing)
 var enclosure := Enclosure.new(art)
 var district_sites: Dictionary[String, Vector2] = {}
 var service_sites: Dictionary[String, Vector2] = {}
@@ -138,7 +142,21 @@ func _ready() -> void:
 	var shot := _arg("coast-shot")
 	if shot != "":
 		var view := _arg("coast-view")
-		if view == "gate":
+		if view in ["bridge", "riverside"]:
+			var at := Vector2(110.5, River.BRIDGE.y) if view == "bridge" else Vector2(108.5, -16.4)
+			ground.update_center(at)
+			while not ground.pending.is_empty():
+				ground.step()
+			player.global_position = Vector3(at.x, River.DECK_Y + 0.65, at.y)
+			var shot_camera := Camera3D.new()
+			shot_camera.fov = 59.0
+			add_child(shot_camera)
+			var side := view == "riverside"
+			shot_camera.global_position = Vector3(105, 12.5, -22.5) if side else Vector3(104, 8.5, -8.35)
+			shot_camera.look_at(Vector3(121, 6.4, -7.4) if side else Vector3(125, 7.0, -8.05))
+			shot_camera.current = true
+			_message_time = 0.0
+		elif view == "gate":
 			var at := Vector2(enclosure.lower.x - 9.0, enclosure.west.x)
 			ground.update_center(at)
 			ground.step()
@@ -159,8 +177,8 @@ func _ready() -> void:
 			while not ground.pending.is_empty():
 				ground.step()
 			$CoastEnvironment.environment.fog_density = 0.0016
-			preview.global_position = Vector3(126, 101, 30)
-			preview.look_at(Vector3(at.x, 4.8, at.y))
+			preview.global_position = Vector3(114, 108, 31)
+			preview.look_at(Vector3(at.x - 9.0, 4.8, at.y))
 			preview.current = true
 			hall_referred = true
 			_message_time = 0.0
@@ -462,6 +480,12 @@ func _return_to_checkpoint(reason: String) -> void:
 
 func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 	enclosure.build_chunk(key, parent, ground)
+	river.build_chunk(parent, key)
+	if Ground.key_at(River.BRIDGE) == key:
+		river.build_bridge(_ground_prop(parent, River.BRIDGE, "LanternBridge"),
+			ground.surface_height(River.BRIDGE + Vector2.LEFT * River.RAMP_REACH),
+			ground.surface_height(River.BRIDGE + Vector2.RIGHT * River.RAMP_REACH))
+	dressing.chunk(parent, ground, key)
 	_clue_detail(key, parent)
 	for position_data: Array in town_layout.gardens:
 		var at := _xz(position_data)
@@ -508,7 +532,7 @@ func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 			district.fence(fence)
 			enclosure.doorstep(parent, ground, plot, toward_street, [5.9, 5.7, 5.4, 3.9][n])
 	if Ground.key_at(crafting.forge) == key:
-		art.forge(_ground_prop(parent, crafting.forge, "CraftingForge"))
+		art.forge(_ground_prop(parent, crafting.forge, "CraftingForge"), dressing)
 	for id: String in crafting.nodes:
 		var at := crafting.node_at(id)
 		if Ground.key_at(at) == key:
@@ -530,7 +554,7 @@ func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 				var keel := points.wreck + Vector2(-5.5, -9.0)
 				art.wreck(n, Vector3(-5.5, ground.height(keel) - n.global_position.y + 0.18, -9.0))
 			"town":
-				art.town(n)
+				art.town(n, dressing)
 				enclosure.build_streets(parent, ground)
 				var path := "res://assets/characters/npcs/tobin_v01.glb"
 				if ResourceLoader.exists(path):
@@ -582,7 +606,7 @@ func _dress_streets(key: Vector2i, parent: Node3D) -> void:
 
 
 func _clear_for_navigation(at: Vector2) -> bool:
-	if enclosure.contains(at, 0.8):
+	if enclosure.contains(at, 0.8) or River.active(at, 2.3):
 		return true
 	for id: String in district_sites:
 		if at.distance_to(district_sites[id]) < 7.1:
@@ -887,7 +911,7 @@ static func _arg(key: String) -> String:
 
 func _screenshot(path: String) -> void:
 	await get_tree().create_timer(2.5).timeout
-	if _arg("coast-view") == "overview":
+	if _arg("coast-view") in ["overview", "bridge", "riverside"]:
 		notice.get_parent().get_parent().hide()
 	await RenderingServer.frame_post_draw
 	var error := get_viewport().get_texture().get_image().save_png(path)
