@@ -21,67 +21,33 @@ vendors. `web/` is the old browser version, kept for reference only: don't build
   placeholders built from their zone files.
 - **Next: the world beyond the start zones.** Players leave their start zone and meet
   everyone on their side, then fight the other side. That map isn't built yet.
-  `data/game_data.json` has a `zones` list from the earlier world layout (the Valoria and
-  Gloomspire capitals, The Ember Heart, Noxmarsh Fen, The Shattered Crags): ask Will before
-  treating it as the plan.
+  `data/game_data.json` has a `zones` list from an earlier world layout with capitals: it is
+  not the plan any more (see below).
 
 ## The main world: set up like New World
 
-Will wants the main world laid out the way Amazon's New World lays out Aeternum:
+Will wants the main world to work the way Amazon's New World works on Aeternum:
 
-- **One continent, no loading screens between regions.** It's split into **territories**,
-  each with its own look, monsters and level range: the low-level ones on the outer coasts
-  (the race start zones lead into them), getting harder toward the middle, with the hardest
-  regions in the heart of the continent.
-- **A settlement in each territory**: a town with crafting stations, a trading post,
-  storage, an inn to respawn at, a town board of jobs, and vendors. Players move between
-  towns over land, with **shrines** for fast travel and an inn to recall to.
-- **Territories are owned and fought over.** Each has a **fort**. The two sides (the Good
-  Realms and the Dark Realms, where New World has three factions) raise their influence in a
-  territory, then go to war over its fort; the winners run its town (taxes, upgrades).
+- **Home base first, then the main world.** Every hero starts at their race's home base (the
+  start zones: Valoria, Frostpeak Pass and Thalindor, Greenleaf Hollow, Gloomspire Wastes,
+  Muckroot Thicket, Cinderscar Badlands), levels up there, and is then taken to the main world.
+  The home bases stay separate places; there are no capitals in the main world.
+- **One big map with no loading screens.** The main world is one continent split into
+  **territories**, each with its own look, monsters and level range: the easier ones round
+  the edges where new arrivals come in, getting harder toward the middle.
+- **A town in each territory**, with crafting stations, a trading post, storage, an inn to
+  respawn at, a town board of jobs and vendors. Players travel between towns over land, with
+  **shrines** for fast travel and an inn to recall to.
+- **Guilds own towns, as in New World.** A guild belongs to a side (the Good Realms or the Dark
+  Realms, where New World has three factions). Players on a side raise their side's influence
+  in a territory through PvP missions; when it's full their side can declare war on the guild
+  holding it, and the war is fought at the territory's **fort**. The winning guild owns the
+  territory and runs its town: it sets the taxes and pays for the town's upgrades.
 - **Open world between towns:** gathering nodes, monster camps, points of interest, world
   events and dungeons (New World's expeditions), with PvP opt-in in the open world.
-- **Not decided yet, ask Will:** whether territories are owned by a whole side or by guilds
-  on a side (New World uses guilds, called companies); how big the continent is and how many
-  territories; whether the two capitals (Valoria and Gloomspire) are territories of their own
-  that can't be attacked; and how the start zones join the continent (by road over the land,
-  or by travel). Build the first territory small, test it, and show Will before building the
-  next.
-
-## How the world is built
-
-- **Zones are data.** Each start zone is a file in `data/zones/` (land, sky, ground textures,
-  outpost, gate, paths, streams, bridges, border, monster camps, NPCs, quests) built by
-  `scripts/world/start_zone.gd` and `zone_terrain.gd`, with a scene in `scenes/zones/`. A new
-  region should follow the same pattern (a zone file plus a small scene), not be hand-placed.
-  Positions are metres from the zone's centre (x east, z south).
-- **Moving between places:** `GameState.travel(scene_path, {"pos": ..., "yaw": ...})`, as the
-  hall's doors do back to the pass. Saving inside a building stores the spot outside it.
-- **People and vendors** are NPCs in the zone file; `"in": "<place_tag>"` puts one inside a
-  building scene instead of the open zone. Quests, items, monsters and loot live in the zone
-  files and `data/game_data.json`.
-- GAMEPLAY.md's sections "Start zones for the other races" and "How it's wired in" explain
-  the rest; keep them up to date when you change how something works.
-
-## Rules
-
-- **Run the three test suites before every push**, headless:
-  `godot --headless --path . -s res://tests/start_zones_test.gd` (and `gameplay_test.gd`,
-  `smoke_test.gd`). All must end `RESULT: PASS`. When you add a zone, add checks for it in
-  `tests/start_zones_test.gd` (floor underfoot, the way in and out, its people standing).
-  Under a virtual display (xvfb) the gameplay suite runs slowly enough to fail on timing; use
-  `--headless`.
-- **Commit and push finished work to `main`** with a plain-English message saying what changed
-  in the game. Don't leave work only on a branch unless Will asks. (`hall-plaza` is a kept
-  branch: a plaza layout for the dwarves' hall from Will's map, saved for another part of the
-  city.)
-- **Every new asset gets a row in `assets/CREDITS.md`** (what made it, who, the terms, the
-  date). Meshy downloads: shrink textures with `tools/shrink_glb.py`, and cut heavy models
-  (over about 100k triangles) with `tools/decimate_glb.gd` before committing.
-- **Will's look rules:** dwarves stand about 1.3-1.45 m tall and their tables and counters are
-  at their height; no knotwork on pillars or walls; cavern rock on cave walls; no Valorian
-  barrels or boxes in dwarven forges. Concept art Will makes goes in `assets/concept/`; match
-  it when building from it.
-- **Check your work by looking at it.** Scenes take `-- --view=<name> --shot=<png>` (and
-  `--nohud --hideplayer`) to render a view; render and look before saying something is done.
-- Update README.md / GAMEPLAY.md in the same commit as the change they describe.
+- **Godot can't hold a map that size at once**, so build it to load in pieces as the player
+  moves (chunks streamed in and out around them) from the first territory on; it's hard to
+  add later.
+- **Not decided yet, ask Will:** how big the continent is and how many territories; how the
+  move from home base to the main world happens (a ship, a portal, a road) and at what level.
+  Build the first territory small, test it, and show Will before building the next.
