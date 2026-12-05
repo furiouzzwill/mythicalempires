@@ -113,14 +113,6 @@ func _house(parent: Node3D, at: Vector3, w: float, depth: float, facing: float) 
 
 
 func town(p: Node3D) -> void:
-	# Open timber welcome gate, not a progression barrier.
-	for z: float in [-5.15, 1.05]:
-		box(p, Vector3(-17.0, 1.87, z), Vector3(0.46, 3.72, 0.46), TIMBER, true)
-		box(p, Vector3(-17.0, 0.43, z), Vector3(0.65, 0.87, 0.66), STONE)
-		box(p, Vector3(-17.25, 2.71, z), Vector3(0.09, 0.81, 0.46), BLUE)
-	box(p, Vector3(-17, 3.69, -2.05), Vector3(0.59, 0.35, 6.75), TIMBER)
-	_gate_cap(p)
-	# The approach road opens onto a common square; services sit off its edge.
 	var paving := StandardMaterial3D.new()
 	paving.albedo_texture = load("res://assets/textures/valoria/cobblestone_street_albedo.jpg") as Texture2D
 	paving.albedo_color = Color("#d2c5ac")
@@ -154,15 +146,18 @@ func town(p: Node3D) -> void:
 		box(p, Vector3(6.4 + side * 0.96, 1.48, -2.0), Vector3(0.14, 2.12, 0.14), TIMBER)
 	box(p, Vector3(6.4, 2.53, -2.0), Vector3(2.21, 0.15, 0.20), TIMBER)
 	box(p, Vector3(6.4, 1.94, -2.0), Vector3(0.06, 1.03, 0.06), Color("#706957"))
+	box(p, Vector3(8.4, 0.43, -3.0), Vector3(1.92, 0.18, 0.45), OAK)
+	for x: float in [7.66, 9.14]:
+		box(p, Vector3(x, 0.21, -3.0), Vector3(0.25, 0.45, 0.36), STONE)
+	way_sign(p, Vector3(-1.55, 0, -5.45), "Town noticeboard")
+	box(p, Vector3(-1.58, 1.14, -5.42), Vector3(1.15, 0.90, 0.15), OAK)
+	for i in range(3):
+		box(p, Vector3(-1.92 + i * 0.34, 1.19, -5.33), Vector3(0.20, 0.38, 0.022), PLASTER)
+
 	for i in range(3):
 		var at := Vector3(-10.4 + i * 9.6, 0, 4.7)
 		box(p, at + Vector3.UP, Vector3(0.19, 2.0, 0.19), TIMBER)
 		box(p, at + Vector3.UP * 2.1, Vector3(0.26, 0.31, 0.22), Color("#d9a86e"))
-
-
-func _gate_cap(p: Node3D) -> void:
-	box(p, Vector3(-17.0, 3.91, -2.05), Vector3(0.80, 0.12, 6.95), SLATE)
-	title(p, Vector3(-17.32, 4.36, -2.05), "Western Landing", 36)
 
 
 func _market_stall(p: Node3D, at: Vector3, stripe: Color) -> void:

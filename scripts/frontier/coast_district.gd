@@ -4,7 +4,7 @@ const Kit = preload("res://scripts/frontier/coast_landmarks.gd")
 const Hall = preload("res://scripts/frontier/coast_town_hall.gd")
 const WOOD := Color("#72543f")
 const BEAM := Color("#463228")
-const PLASTER := Color("#cebd98")
+const PLASTER := Color("#beaf97")
 const STONE := Color("#8d8c80")
 const BLUE := Color("#3a5260")
 const TAN := Color("#a67750")
@@ -25,7 +25,15 @@ func _init(art: Kit) -> void:
 
 
 func house(p: Node3D, index: int) -> void:
-	_shell(p, HOME_HALF, 3.2, HOUSE_ROOF[index % HOUSE_ROOF.size()])
+	var roof_color: Color = HOUSE_ROOF[index % HOUSE_ROOF.size()]
+	_shell(p, HOME_HALF, 3.2, roof_color)
+	kit.box(p, Vector3(0, -0.02, 2.63), Vector3(3.17, 0.14, 1.04), WOOD)
+	kit.box(p, Vector3(0, 2.49, 2.58), Vector3(3.39, 0.15, 1.45), roof_color,
+		false, Vector3(0.16, 0, 0))
+	for side: float in [-1.0, 1.0]:
+		kit.box(p, Vector3(side * 1.5, 1.19, 2.93), Vector3(0.105, 2.38, 0.105), BEAM)
+		_planter(p, Vector3(side * 1.53, 0.83, 2.15), index)
+	_lantern(p, Vector3(0.98, 1.94, 2.21))
 	var x := float(index % 2) * 0.30
 	kit.box(p, Vector3(-1.44, 0.29, -0.55), Vector3(0.75, 0.60, 1.75), WOOD, true)
 	kit.box(p, Vector3(-1.44, 0.62, -0.70), Vector3(0.71, 0.15, 1.42), Color("#777d71"))
@@ -35,7 +43,7 @@ func house(p: Node3D, index: int) -> void:
 		kit.box(p, Vector3(1.43, 0.34, z + x), Vector3(0.38, 0.69, 0.13), BEAM)
 	_crate(p, Vector3(1.59, 0, 1.24))
 	_lantern(p, Vector3(1.58, 1.97, -1.72))
-	kit.title(p, Vector3(0, 2.68, 2.25), "Home %d" % (index + 1), 28)
+	kit.title(p, Vector3(0, 3.02, 2.37), "Home %d" % (index + 1), 28)
 
 
 func tavern(p: Node3D) -> void:
@@ -152,3 +160,26 @@ func _lantern(p: Node3D, at: Vector3) -> void:
 	light.light_energy = 0.78
 	light.omni_range = 5.0
 	p.add_child(light)
+
+
+func garden(p: Node3D) -> void:
+	for x: float in [-0.89, 0.89]:
+		kit.box(p, Vector3(x, 0.11, 0), Vector3(1.62, 0.25, 2.66), WOOD)
+		kit.box(p, Vector3(x, 0.22, 0), Vector3(1.43, 0.08, 2.41), Color("#554635"))
+		for i in range(6):
+			var dx := 0.34 if i % 2 == 0 else -0.32
+			var z := -0.82 + float(i / 2) * 0.74
+			kit.cone(p, Vector3(x + dx, 0.38, z), 0.23, 0.29, Color("#657745"), 0.08)
+			kit.cone(p, Vector3(x + dx, 0.48, z), 0.12, 0.14, Color("#789254"), 0.07)
+	_barrel(p, Vector3(-1.44, 0, 1.90))
+	kit.box(p, Vector3(0.02, 0.31, 1.72), Vector3(1.41, 0.12, 0.43), BEAM)
+
+
+func _planter(p: Node3D, at: Vector3, palette: int) -> void:
+	kit.box(p, at, Vector3(1.05, 0.23, 0.39), WOOD)
+	var blooms := [Color("#ba5d5f"), Color("#d4a64e"), Color("#bd83a2"), Color("#ebd4a0")]
+	for i in range(5):
+		var x := (float(i) - 2.0) * 0.19
+		kit.cone(p, at + Vector3(x, 0.22, 0), 0.136, 0.23, Color("#677e48"), 0.045)
+		kit.cone(p, at + Vector3(x, 0.35 + 0.04 * (i % 2), 0.018), 0.07, 0.13,
+			blooms[(palette + i / 3) % blooms.size()], 0.056)

@@ -5,6 +5,12 @@
   "trading_post": [145, -20],
   "market": [144, -0.1],
   "tannery": [147, 11],
+  "enclosure": {
+    "min": [124, -28],
+    "max": [181, 15.5],
+    "west_gate": [-8.1, 6.7],
+    "east_gate": [-9.8, 8.5]
+  },
   "housing_row": [[154, 8], [160, 8], [166, 8], [172, 8]],
   "quest": {
     "label": "A Light for the Lost",

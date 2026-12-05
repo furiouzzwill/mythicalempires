@@ -91,3 +91,15 @@ tannery, local NPC market, inn recall, and local storage can all be tested.
 The Trading Post has a clearly labeled non-networked listings preview.
 No changes to faction rules or guild ownership; homes are not rentable yet.
 No alchemy station was added. See the prototype guide for the local test loop.
+
+
+### Enclosure and sense of place
+
+The next pass makes the shared settlement read as a small frontier town:
+stone-footed timber walls define the perimeter, two open gates connect the
+woods to the square and the road east, and cobbled pedestrian lanes connect
+the square to the homes. Gardens, lamps, blue-gray roofs, porch overhangs and
+flower boxes are local dressing. Keep major services visible from the square
+and leave quieter front doors facing the residential lane. Keep the shared
+Town Steward story and local service mechanics independent of any future
+gate locking or guild-control state.

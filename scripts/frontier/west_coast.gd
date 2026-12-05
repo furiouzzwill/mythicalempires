@@ -5,6 +5,7 @@ extends Node3D
 const Crafting = preload("res://scripts/frontier/coast_crafting.gd")
 const Ground = preload("res://scripts/frontier/territory_ground.gd")
 const Vegetation = preload("res://scripts/frontier/coast_vegetation.gd")
+const Enclosure = preload("res://scripts/frontier/coast_enclosure.gd")
 const District = preload("res://scripts/frontier/coast_district.gd")
 const TownHall = preload("res://scripts/frontier/coast_town_hall.gd")
 const Landmarks = preload("res://scripts/frontier/coast_landmarks.gd")
@@ -30,6 +31,7 @@ var ground: Ground
 var art := Landmarks.new()
 var hall := TownHall.new(art)
 var district := District.new(art)
+var enclosure := Enclosure.new(art)
 var district_sites: Dictionary[String, Vector2] = {}
 var service_sites: Dictionary[String, Vector2] = {}
 var inn_bound := false
@@ -93,6 +95,7 @@ func _ready() -> void:
 	var settlement := JSON.parse_string(FileAccess.get_file_as_string("res://data/frontier/settlement.json")) as Dictionary
 	hall_site = _xz(settlement.town_hall)
 	settlement_quest = settlement.quest
+	enclosure.configure(settlement.enclosure)
 	for id: String in ["tavern", "trading_post", "market", "tannery"]:
 		var site := _xz(settlement[id])
 		district_sites[id] = site
@@ -131,7 +134,16 @@ func _ready() -> void:
 	var shot := _arg("coast-shot")
 	if shot != "":
 		var view := _arg("coast-view")
-		if view == "overview":
+		if view == "gate":
+			var at := Vector2(115.0, enclosure.west.x)
+			ground.update_center(at)
+			ground.step()
+			player.global_position = Vector3(at.x, ground.surface_height(at) + 0.65, at.y)
+			player.cam_distance = 7.2
+			player.cam_pitch = -0.07
+			player.face(-PI / 2.0)
+			_message_time = 0.0
+		elif view == "overview":
 			var at := Vector2(147.0, -4.0)
 			ground.update_center(at)
 			ground.step()
@@ -139,23 +151,25 @@ func _ready() -> void:
 			var preview := Camera3D.new()
 			preview.fov = 57.0
 			add_child(preview)
-			preview.global_position = Vector3(126, 31, 20)
-			preview.look_at(Vector3(149, 5, -7))
+			preview.global_position = Vector3(118, 39, 28)
+			preview.look_at(Vector3(151, 5, -7))
 			preview.current = true
 			hall_referred = true
 			_message_time = 0.0
-		elif view in ["district", "tannery", "trade", "lane"]:
+		elif view in ["district", "tannery", "trade", "lane", "home-row"]:
 			var at := Vector2(146, 0) if view == "district" else district_sites.tannery + Vector2(0, -6)
 			if view == "trade":
 				at = district_sites.trading_post + Vector2(0, 1.7)
 			elif view == "lane":
 				at = Vector2(153, 3.1)
+			elif view == "home-row":
+				at = Vector2(160, 2.5)
 			ground.update_center(at)
 			ground.step()
 			player.global_position = Vector3(at.x, ground.surface_height(at) + 0.7, at.y)
 			player.cam_distance = 4.4 if view == "lane" else (7.4 if view != "trade" else 3.3)
 			player.cam_pitch = -0.15
-			player.face(-2.03 if view in ["district", "lane"] else (PI if view == "tannery" else 0.0))
+			player.face(-2.82 if view == "home-row" else (-2.03 if view in ["district", "lane"] else (PI if view == "tannery" else 0.0)))
 			hall_referred = true
 			_message_time = 0.0
 		elif view == "hall" or view == "hall-inside":
@@ -218,7 +232,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(gather_props.get(id)):
 			gather_props[id].visible = true
 	_message_time = maxf(0.0, _message_time - delta)
-	if not settlement_found and at.distance_to(points.town) < 23.0:
+	if not settlement_found and enclosure.contains(at):
 		settlement_found = true
 		header.text = "THE CROSSING   /   " + territory_name.to_upper()
 		tracker.show()
@@ -433,7 +447,19 @@ func _return_to_checkpoint(reason: String) -> void:
 
 
 func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
+	enclosure.build_chunk(key, parent, ground)
 	_clue_detail(key, parent)
+	for garden_at: Vector2 in [Vector2(150.2, 12.2), Vector2(176.4, 10.1)]:
+		if Ground.key_at(garden_at) == key:
+			district.garden(_ground_prop(parent, garden_at, "KitchenGarden"))
+	for tree_at: Vector2 in [Vector2(128, -23.1), Vector2(174, -22.0), Vector2(158.0, 13.4)]:
+		if Ground.key_at(tree_at) == key:
+			var path := "res://assets/world/valoria/meshy/oak_a.glb"
+			if ResourceLoader.exists(path):
+				var root := _ground_prop(parent, tree_at, "TownOak")
+				var canopy := (load(path) as PackedScene).instantiate() as Node3D
+				canopy.scale = Vector3.ONE * 0.59
+				root.add_child(canopy)
 	if Ground.key_at(hall_site) == key:
 		var hall_root := _ground_prop(parent, hall_site, "TownHall")
 		hall_root.rotation.y = HALL_YAW
@@ -482,6 +508,7 @@ func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 				art.wreck(n, Vector3(-5.5, ground.height(keel) - n.global_position.y + 0.18, -9.0))
 			"town":
 				art.town(n)
+				enclosure.build_streets(parent, ground)
 				var path := "res://assets/characters/npcs/tobin_v01.glb"
 				if ResourceLoader.exists(path):
 					var lookout := (load(path) as PackedScene).instantiate() as Node3D
@@ -504,6 +531,8 @@ func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 
 
 func _clear_for_navigation(at: Vector2) -> bool:
+	if enclosure.contains(at, 0.8):
+		return true
 	for id: String in district_sites:
 		if at.distance_to(district_sites[id]) < 7.1:
 			return true

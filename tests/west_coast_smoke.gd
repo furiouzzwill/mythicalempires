@@ -86,9 +86,20 @@ func _run() -> void:
 		await process_frame
 	_expect(world.gather_props.rusted_seam.visible, "Ore returns when the cooldown expires")
 	_expect(not world.crafting.craft("definitely_missing"), "Unknown recipe cannot modify inventory")
+	_expect(await _walk(Vector2(121.8, -8.1)), "Reached the outside of the west gate")
+	_expect(not world.settlement_found, "Town name stays unknown until crossing its boundary")
+	_expect(await _walk(Vector2(126.2, -8.1)), "Walked through the open west gate")
 	_expect(await _walk(world.points.town), "Reached the first story settlement on foot")
 	await process_frame
 	_expect(world.settlement_found and world.tracker.visible, "Town objective appears only after discovery")
+	_expect(await _walk(Vector2(126.7, -16.3)), "Reached the west wall beside the gate")
+	world.player.autopilot = Vector3.LEFT
+	for i in range(81):
+		await physics_frame
+	world.player.autopilot = Vector3.ZERO
+	_expect(world.player.global_position.x > 124.0 and world.player.global_position.x < 125.3,
+		"The west wall blocks entry outside the gate")
+	_expect(await _walk(world.points.town), "Returned to the square from the wall")
 	await _press(KEY_F)
 	_expect(world.stage == 0 and world.hall_referred, "The watch directs travelers to Town Hall without starting the story")
 	var outside: Vector3 = world.hall_point(Vector3(0, 0, 6.6))
@@ -187,6 +198,8 @@ func _run() -> void:
 			_expect(false, "Reached trail waypoint %d" % i)
 			quit(1)
 			return
+		if is_equal_approx(point.x, 194.0):
+			_expect(world.player.global_position.x > world.enclosure.upper.x, "Walked out through the east gate")
 		for id: String in targets:
 			if point.is_equal_approx(world.points[id]):
 				await _press(KEY_F)

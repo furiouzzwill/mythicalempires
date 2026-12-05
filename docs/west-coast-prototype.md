@@ -82,3 +82,19 @@ homes cannot be rented yet. No guild ownership or live auction system is connect
 The pack, market, storage, and recall state last only as long as the prototype
 scene. They're separate from Hero saves. All geometry, station positions and
 service rules remain testable without continuing the story quest.
+
+
+### Walled town and streets
+
+Western Landing is enclosed by a terrain-following timber palisade on a stone
+base. Enter through the open west gate from the beach; the east gate leads to
+the waystone and fort. The arrival objective appears inside the boundary, not
+while still out on the approach. The palisade has collision; the gate openings
+are clear. The town square connects to the gates and front doors via stone
+lanes. Porches, window boxes, kitchen gardens, trees and warm lights dress the
+housing lane. None of these changes adds siege, rent or ownership rules.
+
+The perimeter and gate widths are in `data/frontier/settlement.json`.
+`coast_enclosure.gd` builds walls by terrain chunk and uses the same height
+sampler for street meshes. Use `-- --coast-view=gate --coast-shot=/tmp/gate.png`
+for a captured gate view, or set `--coast-view=overview` for the whole layout.
