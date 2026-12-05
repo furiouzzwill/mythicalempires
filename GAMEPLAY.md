@@ -196,46 +196,15 @@ the dwarves' pieces in `assets/world/thalindor/`:
   and boxes make them walkable; without the models it falls back to built steps). Will's Dwarven
   Long Wall lines every chasm edge (the causeway, the side walkways, the landing under the
   arch and the throne platform; `PARAPET_SCALE`, an unseen block behind it). Will's
-  Dwarven Wall Sconce burns between the tunnel's ribs, on every pilaster down the hall and in
-  the side halls, either side of their doorways and on the landing's front wall, each with a
+  Dwarven Wall Sconce burns between the tunnel's ribs, on every pilaster down the hall and on
+  the landing's front wall, each with a
   flame in its dish and a flickering light (`_sconce`). King Durin Stoneheart
   (`ThroneKing`, press F) and two royal guards stand there. The hall is the dwarves' home
-  once the gates open, and a side walkway leads through doorways in the walls into two
-  halls cut back into the rock: **the Deep Forges** (east: Will's Emberforge Hall,
-  `thalindor_emberforge_v01.glb`, the whole forge in one Meshy model, with three forges, the
-  great anvil, weapon and tool racks, benches, barrels, a grindstone and coal, in a rock-walled
-  hall with its open front to the doorway, `EMBERFORGE_SCALE` 0.8 so the anvil's face is at a
-  dwarf's chest; the room is cut to its size and roofed over it, the model is solid where it's
-  drawn, and fire and sparks burn in its hearths. Its own dark rock shell, floor and side
-  pillars are split off as parts of their own (`tools/split_room_materials.py` makes
-  `thalindor_emberforge_split_v01.glb`) and painted with the hall's cavern rock, ashlar and
-  brick, laid on in the world the same way as the hall's own, so they run on into its walls
-  and floor while the beams, pillars and chimneys stay set into them just as Meshy built them. Without that file the room is built as
-  before, after Will's picture `assets/concept/thalindor_deep_forges_v01.jpg`: three of his Dwarven Blacksmith Forges on a
-  gold-edged step along the back wall with fire and sparks in their hearths, their chimneys
-  carried up into the rock with gold-framed panels and the Thalindor banner on the middle one,
-  his Blacksmith Tool Racks between them, his Forge Bellows at either end and a
-  molten channel along the step; his Dwarven Anvil in the middle of the floor with a hammer
-  against it and a smaller one before each side forge; his Dwarven Workbench, a grindstone and
-  another tool rack and a coal chest down the left wall, his Dwarven Weapon Racks hung on
-  both side walls, an ore cart, his ingot store and his Mining Coal Chest Set down the right,
-  lanterns on chains and a glowing slot in the floor by the door; `FORGE_SCALE`, `FORGE_STEP`, `FORGE_DEEP`) where
-  Dorrin Emberhand the blacksmith works the great anvil and sells weapons and armour, and
-  the west side, where the doorway opens into a short stone lane between two of Will's whole
-  rooms: on its right **the Stone Flagon**, his Hearthstone Hall (`thalindor_hearthstone_v01.glb`,
-  `HEARTHSTONE_SCALE` 0.85: a bar with casks and stools, a great stone fireplace with the fire
-  burning, three feasting tables with lanterns, banners and barrels; Orrin Deepcask keeps the
-  open end of the bar by the fire), and on its left **Stonepurse Goods**, his Golden Hammer
-  Armory (`thalindor_armory_v01.glb`, cut down from 3.4 million triangles to about 106,000 with
-  `tools/decimate_glb.gd`, `ARMORY_SCALE` 0.8: shelves of potions and goods, armour, shields,
-  crystals and sacks) turned to face it, with his Artisan's Strongbox across its middle as the
-  counter and Hilda Stonepurse behind it, to walk up, buy and go. Both open fronts face the
-  lane, both are solid where they're drawn with a gentle step up onto their floors, and the
-  room round them is the hall's cavern rock. Their own floors and walls are painted in the
-  hall's ashlar and brick (`_paint_room`, after `tools/split_room_materials.py` splits them
-  off), so the lane's flagstones run straight on into them and every room is the same stone. (Without those files the west side builds as
-  before: a small `SHOP` with a stone counter and the Stone Flagon through a door, `TAVERN_DEEP`
-  by `TAVERN_WIDE`.) They are vendors from the zone file marked
+  once the gates open, and a side walkway crosses the chasm to a shut iron door in each
+  wall, in a gold-edged stone frame: **the Deep Forges** (east) and **the Market Halls**
+  (west). There are no rooms behind them yet. The dwarves' shopkeepers wait by the doors:
+  Dorrin Emberhand the blacksmith by the forges' door, selling weapons and armour, and Hilda
+  Stonepurse and Orrin Deepcask by the market's. They are vendors from the zone file marked
   `"in": "thalindor_hall"`: the game's gameplay layer runs in the hall, places only those
   people (at their own `y`) and no beasts, and saving in there stores the spot just outside
   the gate (`save_spot`), so logging back in puts you at the mountain's door. Will's textures
@@ -248,9 +217,11 @@ the dwarves' pieces in `assets/world/thalindor/`:
   out. The same statue stands either side of the dais. King Durin is Will's Ironbeard
   Highking (`npcs/durin_v01.glb`, `KING_HEIGHT`) and his guards the Ironbeard Mountain King
   (`npcs/thalindor_guard_v01.glb`, `GUARD_HEIGHT`), both rigged and idling. Throne model:
-  `thalindor_throne_v01.glb`. Will's map of a plaza layout for the hall
-  (`assets/concept/thalindor_city_hall_map_v01.png`) was built and is kept on the `hall-plaza`
-  branch, for another part of the city later.
+  `thalindor_throne_v01.glb`. Will's whole-room models (the Emberforge Hall, the Hearthstone Hall
+  and the Golden Hammer Armory with its Strongbox) stay in `assets/world/thalindor/` with their
+  floors and walls split off for painting (`tools/split_room_materials.py`), and the plaza layout
+  from his map (`assets/concept/thalindor_city_hall_map_v01.png`) that used them is kept on the
+  `hall-plaza` branch, for another part of the city later.
 - **A frozen stream** crosses the pass (`land.streams`: the ground cuts an icy bed that
   follows the lie of the land) and the road crosses it on the Fantasy Stone Bridge
   (`land.bridges`). Its steps are too steep to climb, so the hero walks on a hidden walkway

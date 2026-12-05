@@ -654,12 +654,12 @@
       "model_height": 1.42,
       "title": "Blacksmith of the Deep Forges",
       "in": "thalindor_hall",
-      "x": 44.3,
-      "z": -28.24,
-      "y": 0.3,
+      "x": 28.0,
+      "z": -26.0,
+      "y": 0.0,
       "face": [
-        36.0,
-        -28.24
+        0.0,
+        -28.0
       ],
       "look": {
         "skin": "#d79c78",
@@ -721,11 +721,11 @@
       "model_height": 1.32,
       "title": "Merchant",
       "in": "thalindor_hall",
-      "x": -43.09,
-      "z": -20.14,
-      "y": 0.56,
+      "x": -28.0,
+      "z": -30.0,
+      "y": 0.0,
       "face": [
-        -43.09,
+        0.0,
         -28.0
       ],
       "look": {
@@ -765,11 +765,11 @@
       "model_height": 1.4,
       "title": "Innkeeper of the Stone Flagon",
       "in": "thalindor_hall",
-      "x": -43.6,
-      "z": -38.66,
-      "y": 0.26,
+      "x": -28.0,
+      "z": -26.0,
+      "y": 0.0,
       "face": [
-        -43.6,
+        0.0,
         -28.0
       ],
       "look": {
