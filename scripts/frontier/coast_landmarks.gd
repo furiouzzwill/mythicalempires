@@ -165,3 +165,38 @@ func pine(p: Node3D, at: Vector3, scale_by: float) -> void:
 	cone(p, at + Vector3.UP * 0.9 * scale_by, 0.17 * scale_by, 1.8 * scale_by, TIMBER, 0.12 * scale_by)
 	cone(p, at + Vector3.UP * 2.65 * scale_by, 1.28 * scale_by, 3.15 * scale_by, Color("#324d43"))
 	cone(p, at + Vector3.UP * 3.62 * scale_by, 0.93 * scale_by, 2.5 * scale_by, Color("#3b5747"))
+
+
+## The fallen ship's sail is easy to pick out against the pale rocks.
+func sail_marker(p: Node3D, tall: bool) -> void:
+	var stack := Color("#77786b")
+	cone(p, Vector3(0, 0.24, 0), 0.62, 0.49, stack, 0.48)
+	cone(p, Vector3(-0.08, 0.57, 0.04), 0.43, 0.23, STONE, 0.24)
+	cone(p, Vector3(-0.01, 0.75, 0.04), 0.27, 0.16, stack, 0.14)
+	var height := 2.12 if tall else 1.51
+	box(p, Vector3(0, height * 0.45, 0.0), Vector3(0.13, height, 0.13), TIMBER,
+		false, Vector3(0, 0, -0.075))
+	var cloth := Color("#a43a39")
+	box(p, Vector3(0.28, height * 0.84, 0.11), Vector3(0.61, 0.29, 0.06), cloth,
+		false, Vector3(0, -0.20, -0.29))
+	box(p, Vector3(0.60, height * 0.77, 0.20), Vector3(0.30, 0.24, 0.06), cloth,
+		false, Vector3(0, 0.38, -0.35))
+
+
+func cold_camp(p: Node3D) -> void:
+	for i in range(8):
+		var angle := float(i) * TAU / 8.0
+		cone(p, Vector3(cos(angle) * 0.63, 0.13, sin(angle) * 0.63), 0.22, 0.23, STONE, 0.12)
+	cone(p, Vector3(0, 0.046, 0), 0.52, 0.11, Color("#4c453a"), 0.46)
+	box(p, Vector3(0, 0.14, 0), Vector3(0.87, 0.13, 0.12), TIMBER, false, Vector3(0, 0.46, 0))
+	box(p, Vector3(0.06, 0.24, 0.1), Vector3(0.77, 0.11, 0.13), Color("#433f37"), false, Vector3(0, -0.51, 0))
+	box(p, Vector3(0.49, 0.06, 1.39), Vector3(0.57, 0.13, 0.91), Color("#9e8158"),
+		false, Vector3(0, -0.47, 0))
+
+
+func bootprint(p: Node3D, at: Vector3, yaw: float) -> void:
+	# Separate heel and toe, so they look directional from either side of the trail.
+	var print_color := Color("#625a43")
+	var toe := Vector3(-sin(yaw), 0, -cos(yaw)) * 0.123
+	box(p, at + toe, Vector3(0.18, 0.035, 0.23), print_color, false, Vector3(0, yaw, 0))
+	box(p, at - toe, Vector3(0.14, 0.034, 0.15), print_color, false, Vector3(0, yaw, 0))

@@ -4,7 +4,7 @@ const SCENE := "res://scenes/frontier/west_coast.tscn"
 
 # These are test inputs, never shown as a route to the player.
 const COVE_EXIT := [Vector2(26, -56), Vector2(30, -42), Vector2(43, -38),
-	Vector2(57, -36), Vector2(75, -30), Vector2(92, -23), Vector2(111, -12)]
+	Vector2(57, -36), Vector2(75, -30), Vector2(87, -25), Vector2(92, -23), Vector2(111, -12)]
 
 var world: Node3D
 var ok := true
@@ -29,11 +29,20 @@ func _run() -> void:
 	var start_chunk: Vector2i = world.ground.key_at(world.points.wreck)
 	await _press(KEY_F)
 	_expect(world.stage == 0 and not world.settlement_found, "No automatic quest at the wreck")
+	_expect(await _walk(world.clue_points.sailcloth), "Reached the first sailcloth marker")
+	await _press(KEY_F)
+	_expect(world._message.contains("knotted") and world.stage == 0, "Inspecting the sailcloth gives an optional clue, not a quest")
 	for point: Vector2 in COVE_EXIT:
 		if not await _walk(point):
 			_expect(false, "Explored through the cove to " + str(point))
 			quit(1)
 			return
+		if point.distance_to(world.clue_points.cairn) <= 2.0:
+			await _press(KEY_F)
+			_expect(world._message.contains("fire ring") and world.stage == 0, "Cairn hints at the next landmark")
+		if point.is_equal_approx(world.clue_points.camp):
+			await _press(KEY_F)
+			_expect(world._message.contains("Bootprints") and world.stage == 0, "Campsite hints at tracks toward town")
 	_expect(not world.settlement_found and not world.tracker.visible, "Exploration stays unmarked before reaching town")
 	_expect(await _walk(world.points.town), "Reached the town on foot")
 	await process_frame

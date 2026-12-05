@@ -10,8 +10,10 @@ the character flow, saves, faction ownership, or the existing economy.
 1. Open the project in Godot 4.7.2.
 2. Open `scenes/frontier/west_coast.tscn` and press **F6** (Run Current Scene).
 3. You wake in a cove with the wreck, but no map pin, distance counter, or road
-   sign. Scout the coast or find a low gap in the bluff. The settlement only gets
-   a name and objective once you come across it.
+   sign. Follow red sailcloth to the gap in the bluff, then look for a stone cairn,
+   a cold campfire, and bootprints toward the settlement. Press **F** near the
+   sailcloth, cairn, or camp for an optional hint; inspecting clues is never a
+   requirement. The settlement gets a name and objective only when discovered.
 4. Speak to the watch with **F**. After that, the waystone and fort are on a marked
    trail. **R** recalls to the waystone after attunement. **WASD** moves and dragging
    orbits the camera.

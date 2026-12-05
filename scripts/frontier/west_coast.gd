@@ -8,11 +8,24 @@ const TERRITORY := "res://data/frontier/west_coast.json"
 const ORDER := ["wreck", "town", "shrine", "fort"]
 const LABELS := {"wreck": "Shipwreck Beach", "town": "Coastal Settlement", "shrine": "Waystone Shrine", "fort": "Coastal Fort"}
 const PAD := {"wreck": Vector2(11, 3.25), "town": Vector2(29, 5.4), "shrine": Vector2(8, 7.75), "fort": Vector2(21, 9.2)}
+const CLUE_PROMPTS := {
+	"sailcloth": "Inspect the red sailcloth",
+	"cairn": "Inspect the stone cairn",
+	"camp": "Inspect the cold campsite",
+}
+const CLUE_TEXT := {
+	"sailcloth": "The cloth is knotted around a post. More red scraps lead uphill, away from the wreck.",
+	"cairn": "Someone stacked these stones by the gap. On the far side, a fire ring sits among the trees.",
+	"camp": "The fire is cold. Bootprints head inland from here, toward a worn track.",
+}
+const SAIL_MARKS := [Vector2(25, -58), Vector2(30, -48), Vector2(55, -37), Vector2(70, -31)]
+const PRINT_GROUPS := [Vector2(90, -24), Vector2(98, -20), Vector2(108, -14), Vector2(118, -7)]
 const ACTION := ["Check in at the settlement", "Attune the waystone", "Survey the fort banner"]
 
 var ground: Ground
 var art := Landmarks.new()
 var points: Dictionary[String, Vector2] = {}
+var clue_points: Dictionary[String, Vector2] = {}
 var player: Player
 var stage := 0
 var settlement_found := false
@@ -35,6 +48,8 @@ func _ready() -> void:
 		var dimensions: Vector2 = PAD[key]
 		points[key] = p
 		ground.pads.append(Vector4(p.x, p.y, dimensions.x, dimensions.y))
+	for id: String in CLUE_PROMPTS:
+		clue_points[id] = _xz(data.clues[id])
 	for at: Array in data.trail:
 		ground.route.append(_xz(at))
 	ground.landmark_requested = _detail_chunk
@@ -55,7 +70,7 @@ func _ready() -> void:
 	player.face(0.67)
 	territory_name = str(data.label)
 	_hud()
-	_say("You wake on an unfamiliar shore. The storm has passed.")
+	_say("You wake on an unfamiliar shore. A scrap of red sailcloth catches your eye.")
 	var shot := _arg("coast-shot")
 	if shot != "":
 		var view := _arg("coast-view")
@@ -95,7 +110,7 @@ func _process(delta: float) -> void:
 	if _message_time > 0.0:
 		prompt.text = _message
 	elif near != "":
-		prompt.text = "F  •  %s" % LABELS[near]
+		prompt.text = "F  •  %s" % str(CLUE_PROMPTS.get(near, LABELS.get(near, "")))
 	else:
 		prompt.text = ""
 	notice.visible = not prompt.text.is_empty()
@@ -121,6 +136,10 @@ func nearby_id() -> String:
 	for id: String in ["town", "shrine", "fort"]:
 		if at.distance_to(points[id]) <= 3.4 and absf(p.y - spot(id).y) <= 2.75:
 			return id
+	for id: String in clue_points:
+		var c := clue_points[id]
+		if at.distance_to(c) <= 3.2 and absf(p.y - ground.height(c)) <= 2.5:
+			return id
 	return ""
 
 
@@ -128,6 +147,9 @@ func interact_nearest() -> bool:
 	var id := nearby_id()
 	if id == "":
 		return false
+	if CLUE_TEXT.has(id):
+		_say(str(CLUE_TEXT[id]), 7.5)
+		return true
 	match id:
 		"town":
 			if stage == 0:
@@ -169,6 +191,7 @@ func _return_to_checkpoint(reason: String) -> void:
 
 
 func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
+	_clue_detail(key, parent)
 	for id: String in ORDER:
 		if Ground.key_at(points[id]) != key:
 			continue
@@ -213,6 +236,38 @@ func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 				Color("#727b70"), false, Vector3(0, rng.randf_range(0, TAU), 0.24))
 		else:
 			art.pine(parent, at, size)
+
+
+func _clue_detail(key: Vector2i, parent: Node3D) -> void:
+	for id: String in clue_points:
+		var at := clue_points[id]
+		if Ground.key_at(at) != key:
+			continue
+		var n := _ground_prop(parent, at, id.capitalize())
+		if id == "camp":
+			art.cold_camp(n)
+		else:
+			art.sail_marker(n, true)
+	for at: Vector2 in SAIL_MARKS:
+		if Ground.key_at(at) == key:
+			art.sail_marker(_ground_prop(parent, at, "SailMarker"), false)
+	var forward := Vector2(0.86, 0.51).normalized()
+	var across := forward.orthogonal()
+	var yaw := atan2(-forward.x, -forward.y)
+	for group: Vector2 in PRINT_GROUPS:
+		for i in range(7):
+			var at := group + forward * (float(i) * 0.57) + across * (0.13 if i % 2 == 0 else -0.13)
+			if Ground.key_at(at) == key:
+				var pos := Vector3(at.x, ground.height(at) + 0.08, at.y) - parent.global_position
+				art.bootprint(parent, pos, yaw)
+
+
+func _ground_prop(parent: Node3D, at: Vector2, id: String) -> Node3D:
+	var n := Node3D.new()
+	n.name = id
+	parent.add_child(n, true)
+	n.global_position = Vector3(at.x, ground.height(at), at.y)
+	return n
 
 
 func _near_landmark(at: Vector2, distance: float) -> bool:
@@ -303,9 +358,9 @@ func _hud() -> void:
 	notice.visible = false
 
 
-func _say(message: String) -> void:
+func _say(message: String, seconds := 5.0) -> void:
 	_message = message
-	_message_time = 5.0
+	_message_time = seconds
 
 
 static func _xz(value: Array) -> Vector2:
