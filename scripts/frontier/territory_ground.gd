@@ -22,6 +22,7 @@ const PEAKS := [
 
 var landmark_requested: Callable
 var route: PackedVector2Array
+var ridge_route: PackedVector3Array # x, target elevation, z
 var pads: Array[Vector4] = [] # x, z, radius, elevation
 var chunks: Dictionary[Vector2i, Node3D] = {}
 var pending: Array[Vector2i] = []
@@ -119,6 +120,23 @@ func surface_height(at: Vector2) -> float:
 	return height(base + Vector2.ONE * step_size) * (uv.x + uv.y - 1.0) + east * (1.0 - uv.y) + south * (1.0 - uv.x)
 
 
+# x = horizontal distance to the trail, y = interpolated grade at its center.
+func ridge_profile(at: Vector2) -> Vector2:
+	if ridge_route.size() < 2 or at.x < 76.0 or at.x > 145.0 or at.y < -36.0 or at.y > 50.0:
+		return Vector2(INF, 0.0)
+	var best := Vector2(INF, 0.0)
+	for i in range(1, ridge_route.size()):
+		var a := ridge_route[i - 1]
+		var b := ridge_route[i]
+		var start := Vector2(a.x, a.z)
+		var run := Vector2(b.x, b.z) - start
+		var t := clampf((at - start).dot(run) / run.length_squared(), 0.0, 1.0)
+		var distance := at.distance_to(start + run * t)
+		if distance < best.x:
+			best = Vector2(distance, lerpf(a.y, b.y, t))
+	return best
+
+
 func height(at: Vector2) -> float:
 	var coast := at.x - shore(at.y)
 	var h := -3.0 + smoothstep(-12.0, 27.0, coast) * 6.4
@@ -127,6 +145,9 @@ func height(at: Vector2) -> float:
 	h += smoothstep(14.0, 53.0, trail_distance(at)) * inland * (2.4 + sin(at.x * 0.07 + at.y * 0.036) * 2.2)
 	h += smoothstep(170.0, 310.0, at.x) * 2.9
 	h += bluff(at) * 8.8 + mountains(at)
+	var ridge := ridge_profile(at)
+	if ridge.x < 10.0:
+		h = lerpf(h, ridge.y, 1.0 - smoothstep(2.6, 10.0, ridge.x))
 	for pad in pads:
 		var d := at.distance_to(Vector2(pad.x, pad.y))
 		h = lerpf(h, pad.w, 1.0 - smoothstep(pad.z * 0.70, pad.z, d))
@@ -214,4 +235,7 @@ func _color(at: Vector2, h: float) -> Color:
 	var scuff := (1.0 - smoothstep(1.0, 5.0, approach_distance(at))) * smoothstep(49.0, 106.0, at.x)
 	c = c.lerp(Color("#7f7951"), scuff * 0.35)
 	c = c.lerp(road, (1.0 - smoothstep(2.1, 5.0, trail_distance(at))) * smoothstep(1.0, 3.6, h))
+	var ridge := ridge_profile(at)
+	if ridge.x < 4.5:
+		c = c.lerp(Color("#93785b").lightened(variation), (1.0 - smoothstep(0.45, 4.5, ridge.x)) * 0.62)
 	return c

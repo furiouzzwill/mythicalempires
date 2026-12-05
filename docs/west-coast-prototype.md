@@ -2,6 +2,7 @@
 
 This is the first playable test territory for the shared continent described in
 [AGENTS.md](../AGENTS.md). **Western Landing** is a temporary label, not final lore.
+See [the shared-continent plan](shared-continent-and-settlements.md) for the latest design.
 It is a standalone greybox scene, so there are no changes to Valoria, Thalindor,
 the character flow, saves, faction ownership, or the existing economy.
 
@@ -14,7 +15,11 @@ the character flow, saves, faction ownership, or the existing economy.
    a cold campfire, and bootprints toward the settlement. Press **F** near the
    sailcloth, cairn, or camp for an optional hint; inspecting clues is never a
    requirement. The settlement gets a name and objective only when discovered.
-4. Speak to the watch with **F**. After that, the waystone and fort are on a marked
+4. Optional: at the old campsite, take the worn uphill switchback to an abandoned
+   lean-to. Search its cache with **F**. Loot is shown in the prototype's expedition
+   pack and lasts for this session only. Return down the same trail if you want
+   to continue to town.
+5. Speak to the watch with **F**. After that, the waystone and fort are on a marked
    trail. **R** recalls to the waystone after attunement. **WASD** moves and dragging
    orbits the camera.
 

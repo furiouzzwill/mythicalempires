@@ -200,3 +200,27 @@ func bootprint(p: Node3D, at: Vector3, yaw: float) -> void:
 	var toe := Vector3(-sin(yaw), 0, -cos(yaw)) * 0.123
 	box(p, at + toe, Vector3(0.18, 0.035, 0.23), print_color, false, Vector3(0, yaw, 0))
 	box(p, at - toe, Vector3(0.14, 0.034, 0.15), print_color, false, Vector3(0, yaw, 0))
+
+
+## An abandoned lean-to just above the switchback, with a campfire and a supply chest.
+func ridge_camp(p: Node3D, looted: bool) -> Node3D:
+	var fire := Node3D.new()
+	fire.position = Vector3(-1.55, 0, 0.42)
+	p.add_child(fire)
+	cold_camp(fire)
+	var canvas := Color("#877453")
+	for z: float in [-1.1, 1.1]:
+		box(p, Vector3(2.16, 1.03, z), Vector3(0.11, 2.06, 0.11), TIMBER)
+		box(p, Vector3(3.56, 0.43, z), Vector3(0.10, 0.86, 0.10), TIMBER)
+	box(p, Vector3(2.89, 1.40, 0.0), Vector3(1.99, 0.08, 2.54), canvas,
+		false, Vector3(0, 0, -0.68))
+	box(p, Vector3(0, 0.24, 0), Vector3(0.93, 0.48, 0.54), OAK)
+	for x: float in [-0.33, 0.33]:
+		box(p, Vector3(x, 0.24, -0.27), Vector3(0.09, 0.48, 0.06), TIMBER)
+	var lid := Node3D.new()
+	lid.position = Vector3(0, 0.48, 0.27)
+	p.add_child(lid)
+	box(lid, Vector3(0, 0, -0.27), Vector3(0.98, 0.13, 0.55), OAK)
+	box(lid, Vector3(0, -0.018, -0.54), Vector3(0.15, 0.20, 0.045), GOLD)
+	lid.rotation.x = 1.18 if looted else 0.0
+	return lid

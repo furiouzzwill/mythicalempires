@@ -17,7 +17,7 @@ const CLUE_PROMPTS := {
 const CLUE_TEXT := {
 	"sailcloth": "The cloth is knotted around a post. More red scraps lead uphill, away from the wreck.",
 	"cairn": "Someone stacked these stones by the gap. On the far side, a fire ring sits among the trees.",
-	"camp": "The fire is cold. Bootprints head inland from here, toward a worn track.",
+	"camp": "Bootprints head inland from the cold fire. A narrower track climbs the ridge.",
 }
 const SAIL_MARKS := [Vector2(25, -58), Vector2(30, -48), Vector2(55, -37), Vector2(70, -31)]
 const PRINT_GROUPS := [Vector2(90, -24), Vector2(98, -20), Vector2(108, -14), Vector2(118, -7)]
@@ -31,6 +31,11 @@ var clue_points: Dictionary[String, Vector2] = {}
 var player: Player
 var stage := 0
 var settlement_found := false
+var ridge_site := Vector2.ZERO
+var cache_looted := false
+var cache_lid: Node3D
+var expedition_loot: Dictionary[String, int] = {}
+var loot_label: Label
 var territory_name := ""
 var header: Label
 var checkpoint := "wreck"
@@ -54,6 +59,11 @@ func _ready() -> void:
 		clue_points[id] = _xz(data.clues[id])
 	for at: Array in data.trail:
 		ground.route.append(_xz(at))
+	for waypoint: Array in data.ridge_trail:
+		ground.ridge_route.append(Vector3(float(waypoint[0]), float(waypoint[2]), float(waypoint[1])))
+	var summit := ground.ridge_route[-1]
+	ridge_site = Vector2(summit.x, summit.z)
+	ground.pads.append(Vector4(summit.x, summit.z, 8.5, summit.y))
 	ground.landmark_requested = _detail_chunk
 	add_child(ground)
 	_light_and_water()
@@ -76,7 +86,16 @@ func _ready() -> void:
 	var shot := _arg("coast-shot")
 	if shot != "":
 		var view := _arg("coast-view")
-		if view == "pass" or view == "approach":
+		if view == "ridge":
+			var at := ridge_site + Vector2(2.2, 3.7)
+			ground.update_center(at)
+			ground.step()
+			player.global_position = Vector3(at.x, ground.surface_height(at) + 0.9, at.y)
+			player.cam_distance = 5.6
+			player.cam_pitch = -0.30
+			player.face(0.54)
+			_message_time = 0.0
+		elif view == "pass" or view == "approach":
 			var at := Vector2(59, -35) if view == "pass" else Vector2(118, -11)
 			ground.update_center(at)
 			ground.step()
@@ -121,7 +140,10 @@ func _process(delta: float) -> void:
 	if _message_time > 0.0:
 		prompt.text = _message
 	elif near != "":
-		prompt.text = "F  •  %s" % str(CLUE_PROMPTS.get(near, LABELS.get(near, "")))
+		var label := str(CLUE_PROMPTS.get(near, LABELS.get(near, "")))
+		if near == "ridge_cache":
+			label = "Inspect empty cache" if cache_looted else "Search the ridge cache"
+		prompt.text = "F  •  %s" % label
 	else:
 		prompt.text = ""
 	notice.visible = not prompt.text.is_empty()
@@ -147,6 +169,8 @@ func nearby_id() -> String:
 	for id: String in ["town", "shrine", "fort"]:
 		if at.distance_to(points[id]) <= 3.4 and absf(p.y - spot(id).y) <= 2.75:
 			return id
+	if at.distance_to(ridge_site) <= 3.2 and absf(p.y - ground.surface_height(ridge_site)) <= 2.0:
+		return "ridge_cache"
 	for id: String in clue_points:
 		var c := clue_points[id]
 		if at.distance_to(c) <= 3.2 and absf(p.y - ground.height(c)) <= 2.5:
@@ -158,6 +182,19 @@ func interact_nearest() -> bool:
 	var id := nearby_id()
 	if id == "":
 		return false
+	if id == "ridge_cache":
+		if cache_looted:
+			_say("Only dust remains in the cache.")
+			return true
+		cache_looted = true
+		expedition_loot["Travel Ration"] = 2
+		expedition_loot["Ridge Quartz"] = 1
+		if is_instance_valid(cache_lid):
+			cache_lid.rotation.x = 1.18
+		loot_label.text = "Pack  •  2 Travel Rations, 1 Ridge Quartz"
+		loot_label.show()
+		_say("Something survived in the cache: 2 Travel Rations and 1 Ridge Quartz.")
+		return true
 	if CLUE_TEXT.has(id):
 		_say(str(CLUE_TEXT[id]), 7.5)
 		return true
@@ -165,7 +202,7 @@ func interact_nearest() -> bool:
 		"town":
 			if stage == 0:
 				stage = 1
-				_say("Settlement Watch: You made it. Attune the old waystone up the trail, then check the fort.")
+				_say("Settlement Watch: Welcome to Western Landing. Ships from both Realms went down. Help us relight the waystone and see who made it to the old fort.")
 			else:
 				_say("Settlement Watch: The waystone is up the north road.")
 		"shrine":
@@ -203,6 +240,8 @@ func _return_to_checkpoint(reason: String) -> void:
 
 func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 	_clue_detail(key, parent)
+	if Ground.key_at(ridge_site) == key:
+		cache_lid = art.ridge_camp(_ground_prop(parent, ridge_site, "RidgeCamp"), cache_looted)
 	for id: String in ORDER:
 		if Ground.key_at(points[id]) != key:
 			continue
@@ -238,7 +277,7 @@ func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 
 
 func _clear_for_navigation(at: Vector2) -> bool:
-	if at.distance_to(points.town) < 22.5 or _near_landmark(at, 10.0):
+	if at.distance_to(points.town) < 22.5 or _near_landmark(at, 10.0) or at.distance_to(ridge_site) < 8.2 or ground.ridge_profile(at).x < 4.6:
 		return true
 	for id: String in clue_points:
 		if at.distance_to(clue_points[id]) < 4.8:
@@ -352,6 +391,9 @@ func _hud() -> void:
 	tracker = UIKit.label("", 21, UIKit.TEXT)
 	tracker.hide()
 	labels.add_child(tracker)
+	loot_label = UIKit.label("", 18, UIKit.GOLD_LIGHT)
+	labels.add_child(loot_label)
+	loot_label.hide()
 	labels.add_child(UIKit.label("WASD  Move   ·   Drag  Camera   ·   F  Interact   ·   R  Recall", 17, UIKit.MUTED))
 	notice = UIKit.panel(12)
 	notice.mouse_filter = Control.MOUSE_FILTER_IGNORE

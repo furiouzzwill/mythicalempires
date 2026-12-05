@@ -51,7 +51,28 @@ func _run() -> void:
 	_expect(not world.settlement_found and not world.tracker.visible, "Exploration stays unmarked before reaching town")
 	_expect(not world.ground.find_children("*", "MultiMeshInstance3D", true, false).is_empty(),
 		"Vegetation streams into the valley ahead of the player")
-	_expect(await _walk(world.points.town), "Reached the town on foot")
+	var route: PackedVector3Array = world.ground.ridge_route
+	for point: Vector3 in route:
+		if not await _walk(Vector2(point.x, point.z)):
+			_expect(false, "Ridge switchback is walkable at " + str(point))
+			quit(1)
+			return
+	_expect(world.player.global_position.y > 24.0, "Climbed to the abandoned high camp on foot")
+	await _press(KEY_F)
+	_expect(world.cache_looted and int(world.expedition_loot.get("Travel Ration", 0)) == 2
+		and int(world.expedition_loot.get("Ridge Quartz", 0)) == 1, "Ridge cache gives the expedition supplies")
+	await _press(KEY_F)
+	_expect(world._message.contains("dust") and int(world.expedition_loot.get("Travel Ration", 0)) == 2,
+		"Cache cannot be looted twice")
+	_expect(world.stage == 0 and not world.tracker.visible, "The optional detour does not start the story")
+	for i in range(route.size() - 2, -1, -1):
+		var point := route[i]
+		if not await _walk(Vector2(point.x, point.z)):
+			_expect(false, "Ridge switchback can be descended at " + str(point))
+			quit(1)
+			return
+	_expect(await _walk(Vector2(111, -12)), "Returned to the lower trail")
+	_expect(await _walk(world.points.town), "Reached the first story settlement on foot")
 	await process_frame
 	_expect(world.settlement_found and world.tracker.visible, "Town objective appears only after discovery")
 	await _press(KEY_F)
