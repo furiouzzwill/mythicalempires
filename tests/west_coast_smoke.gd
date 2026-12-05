@@ -2,6 +2,10 @@ extends SceneTree
 ## godot --headless --path . --fixed-fps 60 -s res://tests/west_coast_smoke.gd
 const SCENE := "res://scenes/frontier/west_coast.tscn"
 
+# These are test inputs, never shown as a route to the player.
+const COVE_EXIT := [Vector2(26, -56), Vector2(30, -42), Vector2(43, -38),
+	Vector2(57, -36), Vector2(75, -30), Vector2(92, -23), Vector2(111, -12)]
+
 var world: Node3D
 var ok := true
 
@@ -17,10 +21,26 @@ func _run() -> void:
 	for i in range(32):
 		await physics_frame
 	_expect(world.player.is_on_floor(), "Traveler spawned on solid beach")
-	_expect(world.stage == 0 and world.checkpoint == "wreck", "Correct starting objective")
+	_expect(world.stage == 0 and world.checkpoint == "wreck", "Wakes at the wreck without quest progress")
+	_expect(not world.settlement_found and not world.tracker.visible, "No settlement name, quest, or distance at spawn")
+	_expect(world.header.text.contains("UNKNOWN SHORE"), "Starting location is unidentified")
+	_expect(world.ground.trail_distance(world.points.wreck) > 40.0, "No marked road starts at the wreck")
 	_expect(world.player.model != null, "Existing hero controller and model")
 	var start_chunk: Vector2i = world.ground.key_at(world.points.wreck)
-	var targets := {"town": 1, "shrine": 2, "fort": 3}
+	await _press(KEY_F)
+	_expect(world.stage == 0 and not world.settlement_found, "No automatic quest at the wreck")
+	for point: Vector2 in COVE_EXIT:
+		if not await _walk(point):
+			_expect(false, "Explored through the cove to " + str(point))
+			quit(1)
+			return
+	_expect(not world.settlement_found and not world.tracker.visible, "Exploration stays unmarked before reaching town")
+	_expect(await _walk(world.points.town), "Reached the town on foot")
+	await process_frame
+	_expect(world.settlement_found and world.tracker.visible, "Town objective appears only after discovery")
+	await _press(KEY_F)
+	_expect(world.stage == 1, "Settlement watch responds to F")
+	var targets := {"shrine": 2, "fort": 3}
 	for i in range(1, world.ground.route.size()):
 		var point: Vector2 = world.ground.route[i]
 		if not await _walk(point):

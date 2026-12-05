@@ -15,6 +15,9 @@ var art := Landmarks.new()
 var points: Dictionary[String, Vector2] = {}
 var player: Player
 var stage := 0
+var settlement_found := false
+var territory_name := ""
+var header: Label
 var checkpoint := "wreck"
 var tracker: Label
 var prompt: Label
@@ -49,13 +52,14 @@ func _ready() -> void:
 	player.position = spot("wreck") + Vector3.UP * 0.55
 	add_child(player)
 	player.set_model(GameState.build_body(GameState.current()))
-	player.face(-PI * 0.5)
-	_hud(str(data.label))
-	_say("Your ship broke up in the storm. Follow the marked road inland.")
+	player.face(0.67)
+	territory_name = str(data.label)
+	_hud()
+	_say("You wake on an unfamiliar shore. The storm has passed.")
 	var shot := _arg("coast-shot")
 	if shot != "":
 		var view := _arg("coast-view")
-		if points.has(view):
+		if view != "wreck" and points.has(view):
 			player.global_position = spot(view) + Vector3(-16.0, 1.0, 0)
 		_screenshot(shot)
 
@@ -74,7 +78,15 @@ func _process(delta: float) -> void:
 	ground.update_center(at)
 	ground.step()
 	_message_time = maxf(0.0, _message_time - delta)
-	if stage < ACTION.size():
+	if not settlement_found and at.distance_to(points.town) < 23.0:
+		settlement_found = true
+		header.text = "THE CROSSING   /   " + territory_name.to_upper()
+		tracker.show()
+		_say("A settlement. Someone here might know where you landed.")
+	if stage == 0:
+		if settlement_found:
+			tracker.text = "Speak with the settlement watch"
+	elif stage < ACTION.size():
 		var id: String = ORDER[stage + 1]
 		tracker.text = "%s   ·   %d m" % [ACTION[stage], roundi(at.distance_to(points[id]))]
 	else:
@@ -125,7 +137,7 @@ func interact_nearest() -> bool:
 				_say("Settlement Watch: The waystone is up the north road.")
 		"shrine":
 			if stage == 0:
-				_say("Check in with the settlement watch first.")
+				_say("An old waystone. You don't know how to use it yet.")
 			elif stage == 1:
 				checkpoint = "shrine"
 				stage = 2
@@ -134,7 +146,7 @@ func interact_nearest() -> bool:
 				_say("This waystone is attuned. Press R to recall here.")
 		"fort":
 			if stage < 2:
-				_say("Check in at the settlement and attune the waystone first.")
+				_say("This fort is quiet. The banner tells you nothing yet.")
 			elif stage == 2:
 				stage = 3
 				_say("Fort surveyed. Territory ownership is not enabled in this prototype.")
@@ -166,7 +178,8 @@ func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 		n.global_position = spot(id)
 		match id:
 			"wreck":
-				art.wreck(n)
+				var keel := points.wreck + Vector2(-5.5, -9.0)
+				art.wreck(n, Vector3(-5.5, ground.height(keel) - n.global_position.y + 0.18, -9.0))
 			"town":
 				art.town(n)
 				var path := "res://assets/characters/npcs/tobin_v01.glb"
@@ -179,7 +192,7 @@ func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 				art.shrine(n)
 			"fort":
 				art.fort(n)
-	for i in range(1, ground.route.size() - 1):
+	for i in range(2, ground.route.size() - 1):
 		var p := ground.route[i] + Vector2(0, 5)
 		if Ground.key_at(p) != key or _near_landmark(p, 13.0):
 			continue
@@ -191,7 +204,7 @@ func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 	rng.seed = hash(key) + 61531
 	for i in range(20):
 		var p := Vector2(key * Ground.CHUNK) + Vector2(rng.randf_range(1, 47), rng.randf_range(1, 47))
-		if p.x - Ground.shore(p.y) < 37.0 or ground.trail_distance(p) < 7.5 or _near_landmark(p, 31.0):
+		if p.x - Ground.shore(p.y) < 37.0 or ground.trail_distance(p) < 7.5 or _near_landmark(p, 24.0):
 			continue
 		var size := rng.randf_range(0.73, 1.45)
 		var at := Vector3(p.x, ground.height(p), p.y) - parent.global_position
@@ -257,7 +270,7 @@ func _light_and_water() -> void:
 	add_child(ocean)
 
 
-func _hud(territory_label: String) -> void:
+func _hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var root := Control.new()
@@ -271,8 +284,10 @@ func _hud(territory_label: String) -> void:
 	root.add_child(panel)
 	var labels := VBoxContainer.new()
 	panel.add_child(labels)
-	labels.add_child(UIKit.label("THE CROSSING   /   " + territory_label.to_upper(), 25, UIKit.GOLD, UIKit.display(700)))
-	tracker = UIKit.label(ACTION[0], 21, UIKit.TEXT)
+	header = UIKit.label("THE CROSSING   /   UNKNOWN SHORE", 25, UIKit.GOLD, UIKit.display(700))
+	labels.add_child(header)
+	tracker = UIKit.label("", 21, UIKit.TEXT)
+	tracker.hide()
 	labels.add_child(tracker)
 	labels.add_child(UIKit.label("WASD  Move   ·   Drag  Camera   ·   F  Interact   ·   R  Recall", 17, UIKit.MUTED))
 	notice = UIKit.panel(12)

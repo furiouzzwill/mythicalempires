@@ -68,10 +68,10 @@ func title(parent: Node3D, at: Vector3, caption: String, size := 38) -> void:
 	parent.add_child(banner)
 
 
-func wreck(p: Node3D) -> void:
+func wreck(p: Node3D, hull_at: Vector3) -> void:
 	var hull := Node3D.new()
 	hull.rotation = Vector3(0.05, -0.35, -0.19)
-	hull.position = Vector3(-8, -0.6, -6)
+	hull.position = hull_at
 	p.add_child(hull)
 	box(hull, Vector3(0, 0, 0), Vector3(3.5, 0.38, 12), TIMBER)
 	for i in range(6):
@@ -84,7 +84,10 @@ func wreck(p: Node3D) -> void:
 	for i in range(7):
 		box(p, Vector3(-3.0 + sin(i * 8.0) * 3.0, -0.10, -3.0 + i * 1.25),
 			Vector3(0.36, 0.16, 1.5), OAK, false, Vector3(0, i * 0.86, 0))
-	way_sign(p, Vector3(4, 0, -2.5), "Road to the settlement")
+	for i in range(4):
+		var tint := Color("#666c65").lerp(STONE, float(i) * 0.18)
+		cone(p, Vector3(1.4 + i * 2.1, 0.38, 5.5 + sin(i * 2.8)), 0.58 + i * 0.19, 0.65 + i * 0.14, tint, 0.31)
+	box(p, Vector3(4.0, 0.05, 3.7), Vector3(0.82, 0.25, 0.92), OAK, false, Vector3(0.08, -0.7, 0.2))
 
 
 func _house(parent: Node3D, at: Vector3, w: float, depth: float, facing: float) -> void:

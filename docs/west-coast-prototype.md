@@ -9,11 +9,14 @@ the character flow, saves, faction ownership, or the existing economy.
 
 1. Open the project in Godot 4.7.2.
 2. Open `scenes/frontier/west_coast.tscn` and press **F6** (Run Current Scene).
-3. From the wreck, follow the marked road to the settlement watch. Press **F**
-   by the watch, then at the waystone and at the fort banner. **R** recalls to
-   the waystone after attunement. Use **WASD** to move and drag to orbit the camera.
+3. You wake in a cove with the wreck, but no map pin, distance counter, or road
+   sign. Scout the coast or find a low gap in the bluff. The settlement only gets
+   a name and objective once you come across it.
+4. Speak to the watch with **F**. After that, the waystone and fort are on a marked
+   trail. **R** recalls to the waystone after attunement. **WASD** moves and dragging
+   orbits the camera.
 
-The route is about 300 meters of marked trail. Terrain and landmarks stream in
+The prototype covers roughly 300 meters of coast and inland terrain. Terrain and landmarks stream in
 48-meter chunks around the player. Chunk height, lighting normals, and road color
 derive from shared world coordinates rather than from separate per-chunk seeds.
 The prototype's visible quest progress and checkpoint are session-only.

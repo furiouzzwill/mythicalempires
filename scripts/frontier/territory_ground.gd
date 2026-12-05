@@ -36,6 +36,17 @@ func trail_distance(at: Vector2) -> float:
 	return best
 
 
+# The low ridge separates the cove from the inland country. Its two lowered
+# saddles are traversable without a waypoint, sign, or painted quest road.
+static func bluff(at: Vector2) -> float:
+	var ridge_x := 43.0 + sin(at.y * 0.10) * 3.2
+	var across := 1.0 - smoothstep(2.5, 20.0, absf(at.x - ridge_x))
+	var gully := smoothstep(2.0, 16.0, absf(at.y + 38.0))
+	var shoulder := smoothstep(3.0, 16.0, absf(at.y + 87.0))
+	var span := 1.0 - smoothstep(38.0, 65.0, absf(at.y + 58.0))
+	return across * lerpf(0.15, 1.0, minf(gully, shoulder)) * span
+
+
 func height(at: Vector2) -> float:
 	var coast := at.x - shore(at.y)
 	var h := -3.0 + smoothstep(-12.0, 27.0, coast) * 6.4
@@ -43,6 +54,7 @@ func height(at: Vector2) -> float:
 	h += inland * (2.7 + sin(at.x * 0.042) * 1.55 + cos(at.y * 0.07) * 1.7)
 	h += smoothstep(14.0, 53.0, trail_distance(at)) * inland * (2.4 + sin(at.x * 0.07 + at.y * 0.036) * 2.2)
 	h += smoothstep(170.0, 310.0, at.x) * 2.9
+	h += bluff(at) * 8.8
 	for pad in pads:
 		var d := at.distance_to(Vector2(pad.x, pad.y))
 		h = lerpf(h, pad.w, 1.0 - smoothstep(pad.z * 0.70, pad.z, d))
@@ -123,6 +135,7 @@ func _color(at: Vector2, h: float) -> Color:
 	var sand := Color("#b09a70").lightened(variation)
 	var heath := Color("#546a46").lightened(variation)
 	var road := Color("#937750").lightened(variation)
-	var c := sand.lerp(heath, smoothstep(8.0, 43.0, at.x - shore(at.y)))
+	var c := sand.lerp(heath, smoothstep(11.0, 33.0, at.x - shore(at.y)))
+	c = c.lerp(Color("#73776d").lightened(variation), smoothstep(0.28, 0.87, bluff(at)) * 0.86)
 	c = c.lerp(road, (1.0 - smoothstep(2.1, 5.0, trail_distance(at))) * smoothstep(1.0, 3.6, h))
 	return c
