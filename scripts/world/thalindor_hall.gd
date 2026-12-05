@@ -72,6 +72,29 @@ const EMBERFORGE_FORGES := [-2.9, 0.0, 2.9]
 ## the shell can wear the hall's cavern rock and run on into its walls, everything built
 ## against it staying just where Meshy put it.
 const EMBERFORGE_SPLIT := "res://assets/world/thalindor/thalindor_emberforge_split_v01.glb"
+## Will's rooms on the west side: the Hearthstone Hall (the Stone Flagon), the Golden Hammer
+## Armory (Hilda's shop) and his Artisan's Strongbox (her counter). The doorway opens into a
+## short stone lane between their open fronts, the tavern on its right (north) and the shop
+## on its left (south), each scaled so its tables stand at a dwarf's height.
+const HEARTHSTONE := "res://assets/world/thalindor/thalindor_hearthstone_v01.glb"
+const ARMORY := "res://assets/world/thalindor/thalindor_armory_v01.glb"
+const STRONGBOX := "res://assets/world/thalindor/thalindor_strongbox_v01.glb"
+const HEARTHSTONE_SCALE := 0.85
+const ARMORY_SCALE := 0.8
+const STRONGBOX_SCALE := 0.85
+const LANE_WIDE := 4.5   # between the two open fronts
+const LANE_INSET := 1.0  # from the doorway to the rooms' near sides
+## Their own measurements, in their own metres (x across, z toward the open front): half
+## their width, their front and back from the middle, and their floor's height.
+const HEARTHSTONE_SIZE := [7.16, 6.19, 6.16, 0.3]
+const ARMORY_SIZE := [6.29, 5.41, 5.38, 0.7]
+## Where things are in them, in their own metres: Orrin at the open end of the bar beside
+## the fire, the fire, the three tables; Hilda's counter across the middle and her place.
+const HEARTHSTONE_ORRIN := Vector2(-0.6, -3.7)
+const HEARTHSTONE_FIRE := Vector3(0.0, 0.9, -5.0)
+const HEARTHSTONE_TABLES := [-3.6, 0.0, 3.9]
+const ARMORY_COUNTER := Vector2(0.0, -0.4)
+const ARMORY_HILDA := Vector2(0.0, -1.6)
 ## Will's Dwarven Long Wall along the chasm edges: 1 m tall at this scale.
 const PARAPET_SCALE := 1.65
 ## How tall King Durin and his guards stand (Will's models, the crown and helms included).
@@ -838,6 +861,9 @@ func _ore(at: Vector3, r: float, n: int) -> void:
 ## (fp_hilda and fp_orrin in the zone file.) Distances are u: metres west from the doorway
 ## (x = -(HALL + 2 + u)), and z.
 func _build_market() -> void:
+	if ResourceLoader.exists(HEARTHSTONE) and ResourceLoader.exists(ARMORY):
+		_build_market_rooms()
+		return
 	var z := WALKWAY_Z
 	var brick := _mat("t:brick/3")
 	var rock := _mat("t:cavern_rock/10")
@@ -910,6 +936,98 @@ func _build_market() -> void:
 
 ## A box in the west rooms' measures: u (metres west from the doorway) from u0 to u1, z
 ## from z0 to z1, y from y0 to y1.
+## The west side as Will's rooms: the doorway into a stone lane, the Hearthstone Hall's open
+## front on its north side (the Stone Flagon: Orrin Deepcask at the end of its bar by the
+## fire) and the Golden Hammer Armory's on its south side, turned to face it (Hilda
+## Stonepurse behind his Strongbox counter across its middle), all in a room of the hall's
+## rock cut round them. Both are solid where they're drawn, with a gentle step up onto their
+## floors; the fire burns and the lanterns glow. (fp_hilda and fp_orrin in the zone file.)
+func _build_market_rooms() -> void:
+	var z := WALKWAY_Z
+	var kt := HEARTHSTONE_SCALE
+	var ks := ARMORY_SCALE
+	var half := LANE_WIDE * 0.5
+	var tw: float = HEARTHSTONE_SIZE[0] * kt
+	var sw: float = ARMORY_SIZE[0] * ks
+	var u_mid := LANE_INSET + maxf(tw, sw)  # the rooms' middles, metres in from the doorway
+	var north: float = half + (HEARTHSTONE_SIZE[1] + HEARTHSTONE_SIZE[2]) * kt + 0.5
+	var south: float = half + (ARMORY_SIZE[1] + ARMORY_SIZE[2]) * ks + 0.5
+	var deep := u_mid + maxf(tw, sw) + LANE_INSET
+	var x0 := _side_hall(-1, deep, 2.0 * maxf(north, south), DOOR_H + 0.6, false)
+	var cx := -(x0 + u_mid)
+	for zs in [-1, 1]:  # sconces on the lane's far wall
+		_sconce(Vector3(-(x0 + deep), 3.2, z + zs * 1.3), Vector3(1, 0, 0), 1.5)
+	# the Stone Flagon, its open front on the lane's north side
+	var tz: float = z - half - HEARTHSTONE_SIZE[1] * kt
+	var tfloor: float = HEARTHSTONE_SIZE[3] * kt
+	_room_model(HEARTHSTONE, "Hearthstone", Vector3(cx, 0, tz), 0.0, kt)
+	_ramp(Vector3(cx, 0, z - half + 0.9), Vector3(cx, tfloor, z - half - 0.3), tw * 2.0 - 2.5)
+	var tav := func(local: Vector3) -> Vector3:
+		return Vector3(cx + local.x * kt, local.y, tz + local.z * kt)
+	var fire: Vector3 = tav.call(Vector3(HEARTHSTONE_FIRE.x, tfloor + HEARTHSTONE_FIRE.y * kt, HEARTHSTONE_FIRE.z))
+	var flame := FlickerLight.new()
+	flame.light_color = Color(1.0, 0.52, 0.2)
+	flame.base_energy = 2.2
+	flame.omni_range = 9.0
+	flame.flicker = 0.7
+	flame.position = fire + Vector3(0, 0.1, 1.0 * kt)
+	add_child(flame)
+	_sparks(fire - Vector3(0, 0.3, 0), Vector3(0.35, 0.05, 0.15), 0.4)
+	for tx in HEARTHSTONE_TABLES:  # the lanterns on the tables
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.68, 0.36)
+		l.light_energy = 0.7
+		l.omni_range = 4.5
+		l.position = tav.call(Vector3(tx, tfloor + 1.7 * kt, 1.6))
+		add_child(l)
+	for lx in [-3.0, 3.0]:  # and the two hanging from the beams
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.7, 0.4)
+		l.light_energy = 1.0
+		l.omni_range = 7.0
+		l.position = tav.call(Vector3(lx, tfloor + 4.4 * kt, -3.4))
+		add_child(l)
+	_lamp(tav.call(Vector3(0, 4.6, 1.0)), 1.1, 13.0)
+	_label("The Stone Flagon", Vector3(cx, 5.4, z - half - 0.4), 0.0, 52)
+	# Hilda's shop opposite, turned to face the lane
+	var sz: float = z + half + ARMORY_SIZE[1] * ks
+	var sfloor: float = ARMORY_SIZE[3] * ks
+	_room_model(ARMORY, "Armory", Vector3(cx, 0, sz), PI, ks)
+	_ramp(Vector3(cx, 0, z + half - 0.9), Vector3(cx, sfloor, z + half + 1.3), sw * 2.0 - 3.0)
+	var shop := func(local: Vector3) -> Vector3:
+		return Vector3(cx - local.x * ks, local.y, sz - local.z * ks)
+	if ResourceLoader.exists(STRONGBOX):
+		var counter := _place(load(STRONGBOX), shop.call(Vector3(ARMORY_COUNTER.x, sfloor, ARMORY_COUNTER.y)), PI, STRONGBOX_SCALE, true, false)
+		counter.name = "Strongbox"
+	for lx in [-1.9, 1.9]:  # its hanging lanterns
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.7, 0.4)
+		l.light_energy = 0.9
+		l.omni_range = 6.0
+		l.position = shop.call(Vector3(lx, sfloor + 4.3 * ks, -2.6))
+		add_child(l)
+	_lamp(shop.call(Vector3(0, 4.2, 0.5)), 1.1, 11.0)
+	_label("Stonepurse Goods", Vector3(cx, 5.4, z + half + 0.4), PI, 44)
+	_lamp(Vector3(cx, 6.0, z), 0.9, 12.0)  # the lane
+
+
+## One of Will's whole-room models, solid where it's drawn.
+func _room_model(path: String, name_: String, pos: Vector3, yaw: float, k: float) -> Node3D:
+	var room: Node3D = load(path).instantiate()
+	room.name = name_
+	room.position = pos
+	room.rotation.y = yaw
+	room.scale = Vector3.ONE * k
+	add_child(room)
+	for mi in room.find_children("*", "MeshInstance3D", true, false):
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		cs.shape = (mi as MeshInstance3D).mesh.create_trimesh_shape()
+		body.add_child(cs)
+		mi.add_child(body)
+	return room
+
+
 func _wbox(u0: float, u1: float, z0: float, z1: float, y0: float, y1: float, mat: Material, collide: bool) -> MeshInstance3D:
 	return _box(Vector3(u1 - u0, y1 - y0, z1 - z0), Vector3(-(HALL + 2.0 + (u0 + u1) * 0.5), (y0 + y1) * 0.5, (z0 + z1) * 0.5), mat, collide)
 
@@ -1515,6 +1633,10 @@ func _apply_test_args() -> void:
 		"forges_back": [Vector3(HALL + 2.0 + SIDE_DEEP - 7.0, 1.4, WALKWAY_Z - 3.9), PI * 1.5, -0.08, 4.0],
 		"forges_stores": [Vector3(HALL + 20.0, 1.2, WALKWAY_Z + 8.5), PI, -0.12, 4.5],
 		"tavern": [Vector3(-(HALL + 2.0 + 13.0), 1.0, WALKWAY_Z - SHOP * 0.5 - 1.0 - TAVERN_WIDE * 0.5 - 1.0), PI * 0.5, -0.05, 4.5],
+		"lane": [Vector3(-(HALL + 3.5), 1.0, WALKWAY_Z), PI * 0.5, -0.06, 4.0],               # the lane between Will's tavern and shop
+		"flagon": [Vector3(-(HALL + 9.1), 1.0, WALKWAY_Z - 1.0), 0.0, -0.1, 5.5],             # into the Hearthstone Hall
+		"flagon_bar": [Vector3(-(HALL + 8.2), 1.0, WALKWAY_Z - 8.0), -0.45, -0.05, 2.8],     # Orrin at the bar
+		"stonepurse": [Vector3(-(HALL + 9.1), 1.0, WALKWAY_Z + 0.6), PI, -0.05, 3.6],        # Hilda at her counter
 		"smith": [Vector3(HALL + 2.0 + 14.0 - 2.0, 1.0, WALKWAY_Z - 1.0), PI * 1.5, -0.1, 4.0],
 		"anvil": [Vector3(HALL + 2.0 + 14.0 - 1.2, 0.7, WALKWAY_Z), PI * 1.5, -0.05, 2.6],
 		"king": [Vector3(0, 5.0, -104.6), 0.0, 0.06, 3.4],

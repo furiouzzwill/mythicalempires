@@ -321,15 +321,42 @@ func _hall() -> void:
 			q.exclude = [scene.player.get_rid()]
 			var hit := space.intersect_ray(q)
 			check(not hit.is_empty() and absf(hit.position.y) < 0.6, "hall: floor on the way to the side halls at x=%s" % x)
-		# west: Hilda's little shop, and the Stone Flagon through the door on its right
-		var through := PhysicsRayQueryParameters3D.create(Vector3(-39, 1.2, WALKWAY_Z - 2.0), Vector3(-39, 1.2, WALKWAY_Z - 9.0))
-		through.exclude = [scene.player.get_rid()]
-		check(space.intersect_ray(through).is_empty(), "hall: the door from the shop into the tavern is open")
-		var tq := PhysicsRayQueryParameters3D.create(Vector3(-46, 4, -42), Vector3(-46, -6, -42))
-		var thit := space.intersect_ray(tq)
-		check(not thit.is_empty() and absf(thit.position.y) < 0.6, "hall: the tavern has a floor")
-		var hp: Vector3 = gp.npcs.fp_hilda.global_position
-		check(hp.x < -40.0 and hp.x > -46.0 and absf(hp.z - WALKWAY_Z) < 1.0, "hall: Hilda keeps the shop just off the walkway: %s" % hp)
+		if ResourceLoader.exists("res://assets/world/thalindor/thalindor_hearthstone_v01.glb"):
+			# west: Will's Hearthstone Hall and Golden Hammer Armory either side of a lane
+			var tavern := scene.get_node_or_null("Hearthstone")
+			var shop := scene.get_node_or_null("Armory")
+			check(tavern != null and shop != null, "hall: Will's tavern and shop stand off the west walkway")
+			if tavern and shop:
+				check(tavern.global_position.z < WALKWAY_Z and shop.global_position.z > WALKWAY_Z, "hall: the tavern on the lane's north side, the shop on its south")
+			check(scene.get_node_or_null("Strongbox") != null, "hall: Will's Strongbox is Hilda's counter")
+			# walk in off the lane: floor in the lane, up into the tavern between its tables, and into the shop
+			for spot in [Vector2(-40.0, WALKWAY_Z), Vector2(-44.7, WALKWAY_Z - 3.6), Vector2(-41.0, WALKWAY_Z + 3.4)]:
+				var fq := PhysicsRayQueryParameters3D.create(Vector3(spot.x, 3, spot.y), Vector3(spot.x, -3, spot.y))
+				fq.exclude = [scene.player.get_rid()]
+				var fh := space.intersect_ray(fq)
+				check(not fh.is_empty() and fh.position.y < 0.9, "hall: a floor to walk on at %s: %s" % [spot, fh.get("position")])
+			var into := PhysicsRayQueryParameters3D.create(Vector3(-41.4, 1.4, WALKWAY_Z), Vector3(-41.4, 1.4, WALKWAY_Z - 5.0))
+			into.exclude = [scene.player.get_rid()]
+			check(space.intersect_ray(into).is_empty(), "hall: the tavern lies open to the lane")
+			var hp: Vector3 = gp.npcs.fp_hilda.global_position
+			var box: Vector3 = scene.get_node("Strongbox").global_position
+			check(hp.z > box.z and absf(hp.x - box.x) < 1.0 and hp.z - box.z < 2.0, "hall: Hilda stands behind her counter: %s" % hp)
+			var op: Vector3 = gp.npcs.fp_orrin.global_position
+			check(tavern != null and op.z < tavern.global_position.z - 2.0, "hall: Orrin keeps the bar at the back of the tavern: %s" % op)
+			for who in ["fp_hilda", "fp_orrin"]:  # standing on the floor, not in it or above it
+				var w: Vector3 = gp.npcs[who].global_position
+				var under := space.intersect_ray(PhysicsRayQueryParameters3D.create(w + Vector3(0, 0.5, 0), w + Vector3(0, -1.5, 0)))
+				check(not under.is_empty() and absf(under.position.y - w.y) < 0.15, "hall: %s stands on the floor: %s" % [who, under.get("position")])
+		else:
+			# west: Hilda's little shop, and the Stone Flagon through the door on its right
+			var through := PhysicsRayQueryParameters3D.create(Vector3(-39, 1.2, WALKWAY_Z - 2.0), Vector3(-39, 1.2, WALKWAY_Z - 9.0))
+			through.exclude = [scene.player.get_rid()]
+			check(space.intersect_ray(through).is_empty(), "hall: the door from the shop into the tavern is open")
+			var tq := PhysicsRayQueryParameters3D.create(Vector3(-46, 4, -42), Vector3(-46, -6, -42))
+			var thit := space.intersect_ray(tq)
+			check(not thit.is_empty() and absf(thit.position.y) < 0.6, "hall: the tavern has a floor")
+			var hp: Vector3 = gp.npcs.fp_hilda.global_position
+			check(hp.x < -40.0 and hp.x > -46.0 and absf(hp.z - WALKWAY_Z) < 1.0, "hall: Hilda keeps the shop just off the walkway: %s" % hp)
 		var q3 := PhysicsRayQueryParameters3D.create(Vector3(31, 2, WALKWAY_Z), Vector3(40, 2, WALKWAY_Z))
 		var block := space.intersect_ray(q3)
 		check(block.is_empty() or block.collider.get_parent().has_method("refresh_marker"), "hall: the doorway into the forges is open")

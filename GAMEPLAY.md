@@ -221,11 +221,19 @@ the dwarves' pieces in `assets/world/thalindor/`:
   both side walls, an ore cart, his ingot store and his Mining Coal Chest Set down the right,
   lanterns on chains and a glowing slot in the floor by the door; `FORGE_SCALE`, `FORGE_STEP`, `FORGE_DEEP`) where
   Dorrin Emberhand the blacksmith works the great anvil and sells weapons and armour, and
-  Hilda's shop (west: a small room right off the walkway, `SHOP` metres square, to walk in, buy
-  and go: a stone counter across it with Hilda Stonepurse the merchant behind it and her stall
-  against the wall behind her) with the Stone Flagon through a door on its right (`TAVERN_DEEP`
-  by `TAVERN_WIDE`: a bar along the back wall kept by Orrin Deepcask, kegs, long tables and a
-  fireplace). They are vendors from the zone file marked
+  the west side, where the doorway opens into a short stone lane between two of Will's whole
+  rooms: on its right **the Stone Flagon**, his Hearthstone Hall (`thalindor_hearthstone_v01.glb`,
+  `HEARTHSTONE_SCALE` 0.85: a bar with casks and stools, a great stone fireplace with the fire
+  burning, three feasting tables with lanterns, banners and barrels; Orrin Deepcask keeps the
+  open end of the bar by the fire), and on its left **Stonepurse Goods**, his Golden Hammer
+  Armory (`thalindor_armory_v01.glb`, cut down from 3.4 million triangles to about 106,000 with
+  `tools/decimate_glb.gd`, `ARMORY_SCALE` 0.8: shelves of potions and goods, armour, shields,
+  crystals and sacks) turned to face it, with his Artisan's Strongbox across its middle as the
+  counter and Hilda Stonepurse behind it, to walk up, buy and go. Both open fronts face the
+  lane, both are solid where they're drawn with a gentle step up onto their floors, and the
+  room round them is the hall's cavern rock. (Without those files the west side builds as
+  before: a small `SHOP` with a stone counter and the Stone Flagon through a door, `TAVERN_DEEP`
+  by `TAVERN_WIDE`.) They are vendors from the zone file marked
   `"in": "thalindor_hall"`: the game's gameplay layer runs in the hall, places only those
   people (at their own `y`) and no beasts, and saving in there stores the spot just outside
   the gate (`save_spot`), so logging back in puts you at the mountain's door. Will's textures

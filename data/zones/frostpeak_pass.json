@@ -721,11 +721,11 @@
       "model_height": 1.32,
       "title": "Merchant",
       "in": "thalindor_hall",
-      "x": -42.0,
-      "z": -28.0,
-      "y": 0.0,
+      "x": -43.09,
+      "z": -20.14,
+      "y": 0.56,
       "face": [
-        -36.0,
+        -43.09,
         -28.0
       ],
       "look": {
@@ -765,12 +765,12 @@
       "model_height": 1.4,
       "title": "Innkeeper of the Stone Flagon",
       "in": "thalindor_hall",
-      "x": -54.2,
-      "z": -43.0,
-      "y": 0.0,
+      "x": -43.6,
+      "z": -38.66,
+      "y": 0.26,
       "face": [
-        -46.0,
-        -43.0
+        -43.6,
+        -28.0
       ],
       "look": {
         "skin": "#d79c78",
