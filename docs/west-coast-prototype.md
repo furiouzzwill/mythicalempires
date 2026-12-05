@@ -59,6 +59,26 @@ godot --headless --path . --fixed-fps 60 -s res://tests/west_coast_smoke.gd
 The square keeps the working forge and gives the market a clearer edge. Town Hall
 is a walk-in space in the same scene, with an open doorway, steward, noticeboard
 and council table. A town manifest in `data/frontier/settlement.json` sets the
-hall location, story text and four reserved housing plots. Tavern, market and
-trading post are still placeholder services, and the four lots cannot be rented
-yet. No guild ownership or auction system is connected.
+hall location, story text and four reserved housing plots. The town now has the walk-in Wayfarer's Rest, a market stall with a local
+vendor, an enterable Trading Post and storage counter, four walk-in homes, and
+an outdoor tannery. Trading Post listings are read-only examples, and the four
+homes cannot be rented yet. No guild ownership or live auction system is connected.
+
+
+### District service loop (F to interact)
+
+- The **ridge cache** adds rawhide and a few coins to the expedition pack.
+- At the **tannery**, refine one rawhide into one rough leather. A **Trail
+  Buckler** recipe at the forge uses leather and wood.
+- At the **market** stall, buy one ration for two coins or sell one rough
+  stone for one coin. This is a local NPC/vendor exchange, not player trade.
+- The **Trading Post** has an example listings screen. Its adjacent **storage**
+  counter deposits and withdraws this session's gathering/crafting materials.
+- At the **Wayfarer's Rest**, bind an inn recall point. **R** returns there
+  until a waystone has been attuned; the waystone then takes priority.
+- Cross the lane and use the open doorways to inspect **four homes** with shared
+  floor plans. Interiors are in the same scene. No keys, rent, or ownership.
+
+The pack, market, storage, and recall state last only as long as the prototype
+scene. They're separate from Hero saves. All geometry, station positions and
+service rules remain testable without continuing the story quest.

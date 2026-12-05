@@ -86,7 +86,8 @@ are future decisions, not requirements for this test.
 
 The first Town Hall now has an in-world entrance and the Town Steward starts
 **A Light for the Lost**. The watch directs arrivals there from the square.
-Four building footprints are reserved south of the main road for the future
-rental lane. The forge stays functional; market, tavern and trade buildings are
-spatial placeholders, not functioning services. No changes to faction rules,
-housing ownership, pricing or trade were made in this pass.
+Four furnished, enterable home shells sit south of the main road. The forge,
+tannery, local NPC market, inn recall, and local storage can all be tested.
+The Trading Post has a clearly labeled non-networked listings preview.
+No changes to faction rules or guild ownership; homes are not rentable yet.
+No alchemy station was added. See the prototype guide for the local test loop.

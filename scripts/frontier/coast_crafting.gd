@@ -7,6 +7,8 @@ var labels: Dictionary = {}
 var nodes: Dictionary[String, Dictionary] = {}
 var recipes: Dictionary[String, Dictionary] = {}
 var stock: Dictionary[String, int] = {}
+var stored: Dictionary[String, int] = {}
+const STORABLE := ["wood", "stone", "ore", "hide", "leather", "ridge_quartz"]
 var cooldown: Dictionary[String, float] = {}
 var forge: Vector2
 
@@ -93,3 +95,30 @@ func costs_text(id: String) -> String:
 	for item: String in req:
 		parts.append("%s %d/%d" % [item_name(item), int(stock.get(item, 0)), int(req[item])])
 	return "   ·   ".join(parts)
+
+
+func station_for(id: String) -> String:
+	return str(recipes[id].get("station", "forge"))
+
+
+func exchange(give: String, cost: int, receive: String, count: int) -> bool:
+	if not labels.has(give) or not labels.has(receive) or cost <= 0 or count <= 0:
+		return false
+	if int(stock.get(give, 0)) < cost:
+		return false
+	stock[give] -= cost
+	grant(receive, count)
+	return true
+
+
+func move_materials(to_storage: bool) -> int:
+	var from := stock if to_storage else stored
+	var target := stored if to_storage else stock
+	var units := 0
+	for id: String in STORABLE:
+		var amount := int(from.get(id, 0))
+		if amount > 0:
+			target[id] = int(target.get(id, 0)) + amount
+			units += amount
+			from.erase(id)
+	return units

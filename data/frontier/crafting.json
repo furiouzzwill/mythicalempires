@@ -6,7 +6,11 @@
     "rations": "Travel Rations",
     "ridge_quartz": "Ridge Quartz",
     "shortblade": "Iron Shortblade",
-    "hatchet": "Stone Hatchet"
+    "hatchet": "Stone Hatchet",
+    "hide": "Rawhide",
+    "leather": "Rough Leather",
+    "coin": "Coins",
+    "buckler": "Trail Buckler"
   },
   "forge": [137, 2],
   "nodes": [
@@ -18,6 +22,8 @@
   ],
   "recipes": [
     {"id": "iron_shortblade", "item": "shortblade", "cost": {"wood": 1, "ore": 2}},
-    {"id": "stone_hatchet", "item": "hatchet", "cost": {"wood": 1, "stone": 2}}
+    {"id": "stone_hatchet", "item": "hatchet", "cost": {"wood": 1, "stone": 2}},
+    {"id": "rough_leather", "station": "tannery", "item": "leather", "cost": {"hide": 1}},
+    {"id": "trail_buckler", "item": "buckler", "cost": {"wood": 2, "leather": 1}}
   ]
 }

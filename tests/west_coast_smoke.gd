@@ -109,7 +109,7 @@ func _run() -> void:
 			_expect(false, "Can walk out through the same doorway")
 			quit(1)
 			return
-	_expect(world.housing_sites.size() == 4, "Four plots reserved in the future housing lane")
+	_expect(world.housing_sites.size() == 4, "Four homes laid out along the housing lane")
 	_expect(await _walk(world.crafting.forge), "Reached the settlement forge on foot")
 	await _press(KEY_F)
 	_expect(world.forge_menu.visible and not world.recipe_buttons.iron_shortblade.disabled,
@@ -126,6 +126,59 @@ func _run() -> void:
 		and int(world.crafting.stock.get("stone", -1)) == 0, "Gathered stone makes a second useful recipe")
 	await _press(KEY_ESCAPE)
 	_expect(not world.forge_menu.visible and world.player.is_physics_processing(), "Close returns control to the player")
+	_expect(await _walk(world.service_sites.market), "Walked from forge to market stalls")
+	await _press(KEY_F)
+	_expect(world.active_service == "market" and world.service_buttons.buy.visible, "Market offers the NPC vendor menu")
+	world.service_buttons.buy.pressed.emit()
+	_expect(int(world.crafting.stock.get("rations", 0)) == 3 and int(world.crafting.stock.get("coin", 0)) == 2,
+		"Vendor exchange debits coins and adds one ration")
+	await _press(KEY_ESCAPE)
+	_expect(await _walk(world.service_sites.tannery), "Reached the tannery yard on foot")
+	await _press(KEY_F)
+	_expect(world.active_service == "tannery" and world.recipe_buttons.rough_leather.visible
+		and not world.recipe_buttons.iron_shortblade.visible, "Tannery exposes the appropriate recipe only")
+	world.recipe_buttons.rough_leather.pressed.emit()
+	_expect(int(world.crafting.stock.get("leather", 0)) == 1 and int(world.crafting.stock.get("hide", 0)) == 1,
+		"Tannery converts cache rawhide into leather")
+	await _press(KEY_ESCAPE)
+	for plot: Vector2 in world.housing_sites:
+		if not await _walk(plot + Vector2(0, -3.4)) or not await _walk(plot):
+			_expect(false, "Walked through the front door of " + str(plot))
+			quit(1)
+			return
+		_expect(world._district_inside(plot), "Entered an actual housing interior")
+		if not await _walk(plot + Vector2(0, -3.4)):
+			_expect(false, "Walked back out of the home")
+			quit(1)
+			return
+	_expect(await _walk(Vector2(145, -7.4)) and await _walk(Vector2(145, -15.8)) and await _walk(Vector2(145, -18.5)), "Entered trading post through its doorway")
+	_expect(await _walk(world.service_sites.trade), "Reached the trading counter")
+	await _press(KEY_F)
+	_expect(world.active_service == "trade" and world.service_blurb.text.contains("not connected"),
+		"Trading post clearly labels its auction preview")
+	await _press(KEY_ESCAPE)
+	_expect(await _walk(world.service_sites.storage), "Storage is beside the trading counter")
+	await _press(KEY_F)
+	_expect(world.active_service == "storage", "Storage opens its own menu")
+	world.service_buttons.deposit.pressed.emit()
+	_expect(int(world.crafting.stored.get("leather", 0)) == 1 and not world.crafting.stock.has("leather"),
+		"Deposit moves materials out of the pack")
+	world.service_buttons.withdraw.pressed.emit()
+	_expect(int(world.crafting.stock.get("leather", 0)) == 1 and world.crafting.stored.is_empty(),
+		"Withdrawal returns materials without duplication")
+	await _press(KEY_ESCAPE)
+	_expect(await _walk(Vector2(145, -18.5)) and await _walk(Vector2(145, -15.8)), "Exited the Trading Post")
+	_expect(await _walk(Vector2(133, -15.1)) and await _walk(world.service_sites.inn),
+		"Walked through the tavern doorway to the innkeeper")
+	await _press(KEY_F)
+	_expect(world.active_service == "inn", "Inn opens its own rest menu")
+	world.service_buttons.rest.pressed.emit()
+	_expect(world.inn_bound, "Resting sets a local inn recall point")
+	await _press(KEY_ESCAPE)
+	await _press(KEY_R)
+	var inn_here: Vector3 = world.player.global_position
+	_expect(not world._district_inside(Vector2(inn_here.x, inn_here.z)) and absf(inn_here.x - 133) < 0.2,
+		"Recall returns outside the inn")
 	_expect(await _walk(world.points.town), "Returned to the plaza")
 	var targets := {"shrine": 2, "fort": 3}
 	for i in range(1, world.ground.route.size()):
@@ -142,6 +195,11 @@ func _run() -> void:
 	_expect(world.ground.chunks.size() <= 49, "Streaming resident window stays bounded")
 	_expect(world.checkpoint == "shrine", "Shrine became the session checkpoint")
 	await _press(KEY_R)
+	var crafting_check: RefCounted = load("res://scripts/frontier/coast_crafting.gd").new()
+	crafting_check.grant("wood", 2)
+	crafting_check.grant("hide", 1)
+	_expect(crafting_check.craft("rough_leather") and crafting_check.craft("trail_buckler")
+		and int(crafting_check.stock.get("buckler", 0)) == 1, "Tannery leather feeds the forge buckler recipe")
 	var here: Vector3 = world.player.global_position
 	_expect(Vector2(here.x, here.z).distance_to(world.points.shrine) < 0.5, "R returns to the attuned shrine")
 	_expect(world.stage == 3, "Recall retains route progress")

@@ -1,6 +1,10 @@
 {
   "label": "Western Landing",
   "town_hall": [155, -15],
+  "tavern": [133, -20],
+  "trading_post": [145, -20],
+  "market": [144, -0.1],
+  "tannery": [147, 11],
   "housing_row": [[154, 8], [160, 8], [166, 8], [172, 8]],
   "quest": {
     "label": "A Light for the Lost",

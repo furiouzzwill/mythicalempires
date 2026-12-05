@@ -113,6 +113,13 @@ func _house(parent: Node3D, at: Vector3, w: float, depth: float, facing: float) 
 
 
 func town(p: Node3D) -> void:
+	# Open timber welcome gate, not a progression barrier.
+	for z: float in [-5.15, 1.05]:
+		box(p, Vector3(-17.0, 1.87, z), Vector3(0.46, 3.72, 0.46), TIMBER, true)
+		box(p, Vector3(-17.0, 0.43, z), Vector3(0.65, 0.87, 0.66), STONE)
+		box(p, Vector3(-17.25, 2.71, z), Vector3(0.09, 0.81, 0.46), BLUE)
+	box(p, Vector3(-17, 3.69, -2.05), Vector3(0.59, 0.35, 6.75), TIMBER)
+	_gate_cap(p)
 	# The approach road opens onto a common square; services sit off its edge.
 	var paving := StandardMaterial3D.new()
 	paving.albedo_texture = load("res://assets/textures/valoria/cobblestone_street_albedo.jpg") as Texture2D
@@ -123,14 +130,21 @@ func town(p: Node3D) -> void:
 	square.material_override = paving
 	var approach := box(p, Vector3(7.55, -0.045, -9.2), Vector3(2.9, 0.15, 4.2), STONE)
 	approach.material_override = paving
-	_house(p, Vector3(-8, 0, -13), 7.5, 6.1, 0.0)
-	_house(p, Vector3(5, 0, -14), 8.0, 6.4, 0.0)
-	way_sign(p, Vector3(-8, 0, -9.0), "Tavern")
-	way_sign(p, Vector3(5, 0, -10.5), "Trading Post")
 	way_sign(p, Vector3(-4.6, 0, -3.6), "Settlement Watch")
 	_market_stall(p, Vector3(3.0, 0, 7.0), Color("#77413a"))
 	_market_stall(p, Vector3(7.8, 0, 8.2), BLUE)
 	way_sign(p, Vector3(2.8, 0, 4.8), "Market")
+	var cart_source := "res://assets/world/valoria/meshy/cart.glb"
+	if ResourceLoader.exists(cart_source):
+		var cart := (load(cart_source) as PackedScene).instantiate() as Node3D
+		cart.position = Vector3(8.9, 0.04, 7.4)
+		cart.rotation.y = -0.48
+		cart.scale = Vector3.ONE * 0.77
+		p.add_child(cart)
+	for i in range(3):
+		var x := 5.6 + float(i) * 0.69
+		box(p, Vector3(x, 0.33, 6.15), Vector3(0.54, 0.67, 0.49), OAK)
+		box(p, Vector3(x, 0.57, 6.15), Vector3(0.56, 0.068, 0.50), TIMBER)
 	for x: float in [-19.0, 19.0]:
 		box(p, Vector3(x, 1.5, -7), Vector3(0.18, 3, 0.18), TIMBER)
 		box(p, Vector3(x + 0.38, 2.38, -7), Vector3(0.62, 1.05, 0.08), BLUE)
@@ -144,6 +158,11 @@ func town(p: Node3D) -> void:
 		var at := Vector3(-10.4 + i * 9.6, 0, 4.7)
 		box(p, at + Vector3.UP, Vector3(0.19, 2.0, 0.19), TIMBER)
 		box(p, at + Vector3.UP * 2.1, Vector3(0.26, 0.31, 0.22), Color("#d9a86e"))
+
+
+func _gate_cap(p: Node3D) -> void:
+	box(p, Vector3(-17.0, 3.91, -2.05), Vector3(0.80, 0.12, 6.95), SLATE)
+	title(p, Vector3(-17.32, 4.36, -2.05), "Western Landing", 36)
 
 
 func _market_stall(p: Node3D, at: Vector3, stripe: Color) -> void:

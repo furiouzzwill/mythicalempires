@@ -5,6 +5,7 @@ extends Node3D
 const Crafting = preload("res://scripts/frontier/coast_crafting.gd")
 const Ground = preload("res://scripts/frontier/territory_ground.gd")
 const Vegetation = preload("res://scripts/frontier/coast_vegetation.gd")
+const District = preload("res://scripts/frontier/coast_district.gd")
 const TownHall = preload("res://scripts/frontier/coast_town_hall.gd")
 const Landmarks = preload("res://scripts/frontier/coast_landmarks.gd")
 const TERRITORY := "res://data/frontier/west_coast.json"
@@ -28,6 +29,14 @@ const ACTION := ["Check in at the settlement", "Attune the waystone", "Survey th
 var ground: Ground
 var art := Landmarks.new()
 var hall := TownHall.new(art)
+var district := District.new(art)
+var district_sites: Dictionary[String, Vector2] = {}
+var service_sites: Dictionary[String, Vector2] = {}
+var inn_bound := false
+const SERVICE_NAMES := {
+	"forge": "Forge", "tannery": "Tannery", "market": "Market",
+	"trade": "Trading Post", "storage": "Storage", "inn": "Wayfarer's Rest"
+}
 var hall_site: Vector2
 var housing_sites: Array[Vector2] = []
 var hall_referred := false
@@ -48,6 +57,10 @@ var forge_menu: Control
 var recipe_buttons: Dictionary[String, Button] = {}
 var recipe_costs: Dictionary[String, Label] = {}
 var forge_feedback: Label
+var service_title: Label
+var service_blurb: Label
+var service_buttons: Dictionary[String, Button] = {}
+var active_service := ""
 var loot_label: Label
 var territory_name := ""
 var header: Label
@@ -80,11 +93,22 @@ func _ready() -> void:
 	var settlement := JSON.parse_string(FileAccess.get_file_as_string("res://data/frontier/settlement.json")) as Dictionary
 	hall_site = _xz(settlement.town_hall)
 	settlement_quest = settlement.quest
+	for id: String in ["tavern", "trading_post", "market", "tannery"]:
+		var site := _xz(settlement[id])
+		district_sites[id] = site
+		if id != "market":
+			ground.pads.append(Vector4(site.x, site.y, 8.9 if id == "tavern" else 7.3, PAD.town.y))
+	service_sites["forge"] = crafting.forge
+	service_sites["tannery"] = district_sites.tannery
+	service_sites["market"] = district_sites.market
+	service_sites["inn"] = district_sites.tavern + Vector2(District.TAVERN_COUNTER.x, District.TAVERN_COUNTER.z)
+	service_sites["trade"] = district_sites.trading_post + Vector2(District.TRADE_COUNTER.x, District.TRADE_COUNTER.z)
+	service_sites["storage"] = district_sites.trading_post + Vector2(District.STORAGE_CRATE.x, District.STORAGE_CRATE.z)
 	ground.pads.append(Vector4(hall_site.x, hall_site.y, 12.4, PAD.town.y))
 	for plot: Array in settlement.housing_row:
 		var at := _xz(plot)
 		housing_sites.append(at)
-		ground.pads.append(Vector4(at.x, at.y, 4.3, PAD.town.y))
+		ground.pads.append(Vector4(at.x, at.y, 6.4, PAD.town.y))
 	ground.landmark_requested = _detail_chunk
 	add_child(ground)
 	_light_and_water()
@@ -107,7 +131,34 @@ func _ready() -> void:
 	var shot := _arg("coast-shot")
 	if shot != "":
 		var view := _arg("coast-view")
-		if view == "hall" or view == "hall-inside":
+		if view == "overview":
+			var at := Vector2(147.0, -4.0)
+			ground.update_center(at)
+			ground.step()
+			player.global_position = Vector3(at.x, ground.surface_height(at) + 0.65, at.y)
+			var preview := Camera3D.new()
+			preview.fov = 57.0
+			add_child(preview)
+			preview.global_position = Vector3(126, 31, 20)
+			preview.look_at(Vector3(149, 5, -7))
+			preview.current = true
+			hall_referred = true
+			_message_time = 0.0
+		elif view in ["district", "tannery", "trade", "lane"]:
+			var at := Vector2(146, 0) if view == "district" else district_sites.tannery + Vector2(0, -6)
+			if view == "trade":
+				at = district_sites.trading_post + Vector2(0, 1.7)
+			elif view == "lane":
+				at = Vector2(153, 3.1)
+			ground.update_center(at)
+			ground.step()
+			player.global_position = Vector3(at.x, ground.surface_height(at) + 0.7, at.y)
+			player.cam_distance = 4.4 if view == "lane" else (7.4 if view != "trade" else 3.3)
+			player.cam_pitch = -0.15
+			player.face(-2.03 if view in ["district", "lane"] else (PI if view == "tannery" else 0.0))
+			hall_referred = true
+			_message_time = 0.0
+		elif view == "hall" or view == "hall-inside":
 			hall_referred = true
 			var entrance := hall_point(Vector3(2.8, 0, 12.6) if view == "hall" else Vector3(0.0, 0, 1.9))
 			ground.update_center(Vector2(entrance.x, entrance.z))
@@ -162,7 +213,7 @@ func _process(delta: float) -> void:
 		at = points[checkpoint]
 	ground.update_center(at)
 	ground.step()
-	player.max_distance = 5.2 if inside_hall(at) else 16.0
+	player.max_distance = 4.3 if _district_inside(at) else (5.2 if inside_hall(at) else 16.0)
 	for id: String in crafting.advance(delta):
 		if is_instance_valid(gather_props.get(id)):
 			gather_props[id].visible = true
@@ -189,8 +240,8 @@ func _process(delta: float) -> void:
 			label = "Inspect empty cache" if cache_looted else "Search the ridge cache"
 		elif near == "steward":
 			label = "Speak with the Town Steward"
-		elif near == "forge":
-			label = "Use the forge"
+		elif SERVICE_NAMES.has(near):
+			label = str(SERVICE_NAMES[near])
 		elif crafting.nodes.has(near):
 			label = "Gather " + crafting.item_name(str(crafting.nodes[near].item))
 		prompt.text = "F  •  %s" % label
@@ -218,8 +269,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R:
 		if checkpoint == "shrine":
 			_return_to_checkpoint("Returned to your attuned waystone.")
+		elif inn_bound:
+			_return_to_inn("Returned to the Wayfarer's Rest.")
 		else:
-			_say("Attune a waystone before recalling.")
+			_say("Rest at the inn or attune a waystone before recalling.")
 		get_viewport().set_input_as_handled()
 
 
@@ -234,8 +287,9 @@ func nearby_id() -> String:
 	var clerk := hall_point(TownHall.STEWARD)
 	if inside_hall(at) and _within(at, p.y, Vector2(clerk.x, clerk.z), 2.5):
 		return "steward"
-	if _within(at, p.y, crafting.forge, 3.0):
-		return "forge"
+	var service := _near_service(at, p.y)
+	if service != "":
+		return service
 	if at.distance_to(ridge_site) <= 3.2 and absf(p.y - ground.surface_height(ridge_site)) <= 2.0:
 		return "ridge_cache"
 	for id: String in clue_points:
@@ -256,8 +310,8 @@ func interact_nearest() -> bool:
 	var id := nearby_id()
 	if id == "":
 		return false
-	if id == "forge":
-		_open_forge()
+	if SERVICE_NAMES.has(id):
+		_open_forge(id)
 		return true
 	if crafting.nodes.has(id):
 		_say(crafting.gather(id))
@@ -272,10 +326,12 @@ func interact_nearest() -> bool:
 		cache_looted = true
 		crafting.grant("rations", 2)
 		crafting.grant("ridge_quartz", 1)
+		crafting.grant("hide", 2)
+		crafting.grant("coin", 4)
 		if is_instance_valid(cache_lid):
 			cache_lid.rotation.x = 1.18
 		_refresh_pack()
-		_say("Something survived in the cache: 2 Travel Rations and 1 Ridge Quartz.")
+		_say("The cache holds rations, ridge quartz, rawhide and a few coins.")
 		return true
 	if CLUE_TEXT.has(id):
 		_say(str(CLUE_TEXT[id]), 7.5)
@@ -330,6 +386,44 @@ func inside_hall(at: Vector2) -> bool:
 	return absf(local.x) < TownHall.HALF.x - 0.2 and absf(local.z) < TownHall.HALF.y - 0.15
 
 
+func _room_contains(at: Vector2, site: Vector2, half: Vector2) -> bool:
+	return absf(at.x - site.x) < half.x - 0.12 and absf(at.y - site.y) < half.y - 0.11
+
+
+func _district_inside(at: Vector2) -> bool:
+	if _room_contains(at, district_sites.tavern, District.TAVERN_HALF) or _room_contains(at, district_sites.trading_post, District.TRADE_HALF):
+		return true
+	for site: Vector2 in housing_sites:
+		if _room_contains(at, site, District.HOME_HALF):
+			return true
+	return false
+
+
+func _near_service(at: Vector2, y: float) -> String:
+	var best := ""
+	var dist := INF
+	for id: String in service_sites:
+		if id == "inn" and not _room_contains(at, district_sites.tavern, District.TAVERN_HALF):
+			continue
+		if id in ["trade", "storage"] and not _room_contains(at, district_sites.trading_post, District.TRADE_HALF):
+			continue
+		var site := service_sites[id]
+		var d := at.distance_squared_to(site)
+		if d < dist and _within(at, y, site, 2.45):
+			best = id
+			dist = d
+	return best
+
+
+func _return_to_inn(reason: String) -> void:
+	var at := district_sites.tavern + Vector2(0, District.TAVERN_HALF.y + 1.4)
+	ground.update_center(at)
+	ground.step()
+	player.global_position = Vector3(at.x, ground.surface_height(at) + 0.55, at.y)
+	player.velocity = Vector3.ZERO
+	_say(reason)
+
+
 func _return_to_checkpoint(reason: String) -> void:
 	ground.update_center(points[checkpoint])
 	ground.step()
@@ -344,10 +438,26 @@ func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 		var hall_root := _ground_prop(parent, hall_site, "TownHall")
 		hall_root.rotation.y = HALL_YAW
 		hall.build(hall_root)
+	for id: String in district_sites:
+		var at := district_sites[id]
+		if Ground.key_at(at) != key:
+			continue
+		if id == "tavern":
+			district.tavern(_ground_prop(parent, at, "Tavern"))
+		elif id == "trading_post":
+			district.trading_post(_ground_prop(parent, at, "TradingPost"))
+		elif id == "tannery":
+			district.tannery(_ground_prop(parent, at, "Tannery"))
 	for n in range(housing_sites.size()):
 		var plot := housing_sites[n]
 		if Ground.key_at(plot) == key:
-			art.housing_plot(_ground_prop(parent, plot, "Plot%d" % [n + 1]), n == 0)
+			var home := _ground_prop(parent, plot, "Home%d" % [n + 1])
+			home.rotation.y = PI
+			district.house(home, n)
+			var fence_at := plot + Vector2(0, 3.6)
+			district.fence(_ground_prop(parent, fence_at, "BackFence"))
+			if n == 0:
+				art.way_sign(home, Vector3(2.91, 0, 2.08), "Housing lane")
 	if Ground.key_at(crafting.forge) == key:
 		art.forge(_ground_prop(parent, crafting.forge, "CraftingForge"))
 	for id: String in crafting.nodes:
@@ -394,10 +504,13 @@ func _detail_chunk(key: Vector2i, parent: Node3D) -> void:
 
 
 func _clear_for_navigation(at: Vector2) -> bool:
+	for id: String in district_sites:
+		if at.distance_to(district_sites[id]) < 7.1:
+			return true
 	if at.distance_to(hall_site) < 9.2:
 		return true
 	for plot: Vector2 in housing_sites:
-		if at.distance_to(plot) < 3.4:
+		if at.distance_to(plot) < 4.5:
 			return true
 	if at.distance_to(points.town) < 22.5 or _near_landmark(at, 10.0) or at.distance_to(ridge_site) < 8.2 or ground.ridge_profile(at).x < 4.6:
 		return true
@@ -549,8 +662,10 @@ func _build_forge(root: Control) -> void:
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 12)
 	panel.add_child(body)
-	body.add_child(UIKit.label("WESTERN LANDING FORGE", 30, UIKit.GOLD, UIKit.display(700)))
-	body.add_child(UIKit.label("Work with materials carried in your expedition pack.", 19, UIKit.MUTED))
+	service_title = UIKit.label("", 30, UIKit.GOLD, UIKit.display(700))
+	body.add_child(service_title)
+	service_blurb = UIKit.label("", 19, UIKit.MUTED)
+	body.add_child(service_blurb)
 	for id: String in crafting.recipes:
 		var item := str(crafting.recipes[id].item)
 		var btn := Button.new()
@@ -561,21 +676,28 @@ func _build_forge(root: Control) -> void:
 		var cost := UIKit.label("", 18, UIKit.TEXT)
 		body.add_child(cost)
 		recipe_costs[id] = cost
+	for id: String in ["buy", "sell", "deposit", "withdraw", "rest"]:
+		var button := Button.new()
+		button.pressed.connect(_service_action.bind(id))
+		body.add_child(button)
+		service_buttons[id] = button
 	forge_feedback = UIKit.label("", 20, UIKit.GOLD_LIGHT)
 	body.add_child(forge_feedback)
 	var close := Button.new()
-	close.text = "Leave forge   ·   Esc"
+	close.text = "Leave   ·   Esc"
 	close.pressed.connect(_close_forge)
 	body.add_child(close)
 	forge_menu.hide()
 
 
-func _open_forge() -> void:
+func _open_forge(id := "forge") -> void:
 	if not is_instance_valid(player):
 		return
 	player.set_physics_process(false)
 	player.set_process_unhandled_input(false)
 	player.velocity = Vector3.ZERO
+	active_service = id
+	service_title.text = str(SERVICE_NAMES[id]).to_upper()
 	forge_feedback.text = ""
 	_refresh_recipes()
 	forge_menu.show()
@@ -583,13 +705,13 @@ func _open_forge() -> void:
 
 func _close_forge() -> void:
 	forge_menu.hide()
+	active_service = ""
 	player.set_physics_process(true)
 	player.set_process_unhandled_input(true)
 
 
 func _at_forge_craft(id: String) -> void:
-	var p := player.global_position
-	if not forge_menu.visible or not _within(Vector2(p.x, p.z), p.y, crafting.forge, 3.3):
+	if not forge_menu.visible or active_service != crafting.station_for(id) or not _service_in_reach():
 		return
 	if crafting.craft(id):
 		forge_feedback.text = "Added to pack: " + crafting.item_name(str(crafting.recipes[id].item))
@@ -601,8 +723,63 @@ func _at_forge_craft(id: String) -> void:
 
 func _refresh_recipes() -> void:
 	for id: String in recipe_buttons:
+		var shown := crafting.station_for(id) == active_service
+		recipe_buttons[id].visible = shown
+		recipe_costs[id].visible = shown
 		recipe_buttons[id].disabled = not crafting.can_craft(id)
 		recipe_costs[id].text = crafting.costs_text(id)
+	for id: String in service_buttons:
+		service_buttons[id].hide()
+	match active_service:
+		"market":
+			service_blurb.text = "Local vendor   ·   Coins on hand: %d" % int(crafting.stock.get("coin", 0))
+			_service_button("buy", "Buy 1 Travel Ration   ·   2 coins", int(crafting.stock.get("coin", 0)) >= 2)
+			_service_button("sell", "Sell 1 Rough Stone   ·   1 coin", int(crafting.stock.get("stone", 0)) > 0)
+		"storage":
+			var units := 0
+			for n: int in crafting.stored.values():
+				units += n
+			service_blurb.text = "Session storage   ·   %d materials stored" % units
+			_service_button("deposit", "Deposit crafting materials", true)
+			_service_button("withdraw", "Withdraw all materials", units > 0)
+		"trade":
+			service_blurb.text = "Trading Post preview   ·   Player listings are not connected.\nExample listings: Green Wood, Rough Leather, Bog Iron Ore."
+		"inn":
+			service_blurb.text = "Set a local recall point. An attuned waystone takes priority."
+			_service_button("rest", "Rest at the inn", true)
+		"tannery":
+			service_blurb.text = "Turn rawhide from the ridge cache into leather."
+		"forge":
+			service_blurb.text = "Craft with materials carried in your expedition pack."
+
+
+func _service_button(id: String, label: String, enabled: bool) -> void:
+	service_buttons[id].text = label
+	service_buttons[id].disabled = not enabled
+	service_buttons[id].show()
+
+
+func _service_in_reach() -> bool:
+	var at := player.global_position
+	return service_sites.has(active_service) and _near_service(Vector2(at.x, at.z), at.y) == active_service
+
+
+func _service_action(id: String) -> void:
+	if not forge_menu.visible or not _service_in_reach() or not service_buttons[id].visible:
+		return
+	match id:
+		"buy":
+			forge_feedback.text = "Bought a ration." if crafting.exchange("coin", 2, "rations", 1) else "Not enough coin."
+		"sell":
+			forge_feedback.text = "Sold a rough stone." if crafting.exchange("stone", 1, "coin", 1) else "No stone in your pack."
+		"deposit", "withdraw":
+			var amount := crafting.move_materials(id == "deposit")
+			forge_feedback.text = "%d materials moved." % amount if amount > 0 else "No materials to move."
+		"rest":
+			inn_bound = true
+			forge_feedback.text = "Rested. You can recall here until you attune a waystone."
+	_refresh_pack()
+	_refresh_recipes()
 
 
 func _refresh_pack() -> void:
