@@ -22,20 +22,24 @@ game, and it does not change main.
 
 ## Open the first creator build
 
-Open the branch's root `project.godot` and press **F5**. Choose a human body
-type, preview a cloth dye, and name your adventurer. Drag the live model, use
-**Turn**, or switch to **Face view**. A name is not a class choice: the current
-gameplay uses the legacy warrior internally, with a Worn Sword as the starting
-item. Enter Valoria starts the character on the South Road. The old creator
-can still be opened directly via `scenes/character_creator.tscn`.
+Open the branch's root `project.godot` and press **F5**. In **Appearance**,
+choose a body, face proportion preset, skin tone, hair color, optional cheek
+scar, and outfit dye. Face categories automatically open close-up mode; drag
+the live model to turn it, or use the buttons below it. **Identity** is for
+names and existing characters. Enter Valoria spawns a new adventurer on the
+South Road with a Worn Sword. The gameplay still uses the legacy warrior
+internally, with no permanent class choice exposed by the creator.
 
-Saves on this branch are scoped to the **Mythical Empires - Shared Start
-Playtest** Godot user-data folder. Returning characters can be selected from
-the creator. The cloth dye carries into gameplay; the original textures and
-rigs are unchanged. Standalone face, hair, beard and scar options are not in
-this build. The fused character meshes still need independent appearance
-parts for those controls. Shield combat and the route to Western Landing
-remain future work; the creator does not modify the Meshy settlement.
+Saves stay in the **Mythical Empires - Shared Start Playtest** Godot user-data
+folder. Earlier playtest saves without the new fields get the original look.
+Face proportions use the existing head joint, and skin, hair and the cheek
+mark use UV coverage maps fitted to the two human warrior meshes so the look
+carries into the world. Rebuild maps after replacing a mesh with
+`python tools/bake_valorian_look_masks.py` (NumPy, Pillow and SciPy).
+
+Swappable hairstyles, facial hair and eye colors are not included yet. Their
+geometry and color are part of the base Meshy models. The old creator scene,
+main project branch and Meshy settlement are unaffected by this change.
 
 Fresh-data smoke test on Linux:
 ```sh

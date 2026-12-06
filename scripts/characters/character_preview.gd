@@ -306,7 +306,7 @@ func _frame(height: float) -> void:
 	var dist := (fit * 0.5) / tan(deg_to_rad(_cam.fov * 0.5))
 	var target := Vector3(0, height * (0.89 if _inspect_face else (0.49 if _manual_turn else 0.47)), 0)
 	if _inspect_face:
-		dist *= 0.34
+		dist *= 0.26
 	elif _manual_turn:
 		dist *= 0.86
 	_cam.look_at_from_position(target + Vector3(0, height * (0.018 if _inspect_face else (0.07 if _manual_turn else 0.08)), dist), target)

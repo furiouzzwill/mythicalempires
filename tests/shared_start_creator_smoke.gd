@@ -31,6 +31,22 @@ func _run() -> void:
 		if mat != null and mat.next_pass is ShaderMaterial:
 			dyed = true
 	_expect(dyed, "Appearance choices apply a real dye pass to the selected model")
+	creator._show_category("hair")
+	creator._look_buttons["hair"]["copper"].pressed.emit()
+	creator._look_buttons["skin"]["olive"].pressed.emit()
+	creator._look_buttons["face"]["broad"].pressed.emit()
+	creator._look_buttons["mark"]["cheek"].pressed.emit()
+	var fashioned := false
+	for part in creator._preview.preview_model().find_children("*", "MeshInstance3D", true, false):
+		var finish = (part as MeshInstance3D).get_surface_override_material(0)
+		if finish != null and finish.next_pass is ShaderMaterial:
+			var layer := finish.next_pass as ShaderMaterial
+			fashioned = layer.get_shader_parameter("dye_hair") == true and layer.get_shader_parameter("tint_skin") == true and layer.get_shader_parameter("show_scar") == true
+	_expect(fashioned and creator._preview.preview_model().find_child("FaceProportions", true, false) != null,
+		"Saved look options drive masked face materials and the live head modifier")
+	_expect(creator._look_panel.visible and not creator._identity_panel.visible, "Appearance and identity are separate screens")
+	creator._identity_tab.pressed.emit()
+	_expect(creator._identity_panel.visible and not creator._look_panel.visible, "Identity opens without losing the chosen look")
 	creator._name.text = "1"
 	creator._submit.pressed.emit()
 	_expect(not creator._error.text.is_empty() and not FileAccess.file_exists("user://adventurers.json"), "Invalid names do not save or enter the world")
@@ -46,7 +62,8 @@ func _run() -> void:
 	var game_state := root.get_node("GameState")
 	var hero := root.get_node("Hero")
 	_expect(game_state.character.race == "valoria" and game_state.character.sex == "female"
-		and game_state.character.playtest_palette == "moss" and hero.equip.weapon.name == "Worn Sword",
+		and game_state.character.playtest_palette == "moss" and game_state.character.playtest_look.hair == "copper"
+		and game_state.character.playtest_look.face == "broad" and hero.equip.weapon.name == "Worn Sword",
 		"Human body, dye and actual starter sword survive entry")
 	_expect(FileAccess.file_exists("user://adventurers.json") and not FileAccess.file_exists("user://characters.json"),
 		"The original character list is never written")
@@ -54,7 +71,8 @@ func _run() -> void:
 	await scene_changed
 	var returned = current_scene
 	returned._existing.item_selected.emit(1)
-	_expect(returned._body == "female" and returned._palette == "moss" and returned._name.text == "Tamsin",
+	_expect(returned._body == "female" and returned._palette == "moss" and returned._name.text == "Tamsin"
+		and returned._look == {"skin": "olive", "hair": "copper", "face": "broad", "mark": "cheek"},
 		"Character Select returns to the new creator and reloads the appearance")
 	returned._load_draft(-1)
 	returned._name.text = "tamsin"

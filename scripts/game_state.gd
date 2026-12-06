@@ -88,7 +88,7 @@ func build_body(c: Dictionary) -> Node3D:
 		var body: Node3D = scene.instantiate()
 		fit_body(body, race, sex, scene.resource_path)
 		if c.get("race") == "valoria" and c.has("playtest_palette"):
-			VALORIAN_APPEARANCE.apply(body, str(c.playtest_palette))
+			VALORIAN_APPEARANCE.apply(body, str(c.playtest_palette), sex, c.get("playtest_look", {}))
 		return body
 	return PlaceholderHumanoid.build(race, c.get("class", "warrior"))
 

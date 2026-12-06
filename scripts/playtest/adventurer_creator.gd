@@ -12,6 +12,21 @@ const LEGACY_CLASS := "warrior"
 const BODIES := ["male", "female"]
 const PALETTE_NAMES := {"royal": "Royal blue", "moss": "Moss green", "ember": "Ember red"}
 const NAMES := ["Alden", "Tamsin", "Rowan", "Maren", "Ellis", "Sable", "Briar", "Corin"]
+const CATEGORIES := {
+	"body": "Body type", "face": "Face shape", "skin": "Skin tone",
+	"hair": "Hair color", "mark": "Scars", "outfit": "Outfit dye",
+}
+const DETAILS := {
+	"body": "Choose one of the two human body presets.",
+	"face": "Change the width and proportions of your face.",
+	"skin": "Choose a tone for your face, neck and hands.",
+	"hair": "Change your hair color. The style is part of the current model.",
+	"mark": "Add an optional healed scar to the cheek.",
+	"outfit": "Dye the blue cloth without recoloring the armor or skin.",
+}
+const LOOK_LABELS := {"natural": "Natural", "narrow": "Narrow", "broad": "Broad",
+	"original": "Original", "fair": "Fair", "olive": "Olive", "deep": "Deep",
+	"copper": "Copper", "ash": "Ash", "black": "Black", "none": "None", "cheek": "Cheek scar"}
 const INK := Color("#edf2f0")
 const SOFT := Color("#aabbbb")
 const GOLD := Color("#e0bb76")
@@ -20,7 +35,21 @@ var _profiles: Array = []
 var _selected := -1
 var _body := "male"
 var _palette := "royal"
-var _face := false
+var _face := true
+var _look := APPEARANCE.clean({})
+var _category := "face"
+var _identity := false
+var _left_categories: VBoxContainer
+var _identity_note: Label
+var _look_panel: VBoxContainer
+var _identity_panel: VBoxContainer
+var _option_groups := {}
+var _category_buttons := {}
+var _look_buttons := {}
+var _look_heading: Label
+var _look_detail: Label
+var _appearance_tab: Button
+var _identity_tab: Button
 var _busy := false
 var _preview: CharacterPreview
 var _name: LineEdit
@@ -38,6 +67,7 @@ func _ready() -> void:
 	theme = UIKit.make_theme()
 	_build()
 	_load_draft(-1)
+	_show_step(false)
 	var shot := _arg("creator-shot")
 	if not shot.is_empty():
 		var chosen_body := _arg("body")
@@ -46,6 +76,15 @@ func _ready() -> void:
 		var chosen_dye := _arg("dye")
 		if APPEARANCE.PALETTES.has(chosen_dye):
 			_set_palette(chosen_dye)
+		for group in ["face", "skin", "hair", "mark"]:
+			var value := _arg(group)
+			if not value.is_empty():
+				_set_look(group, value)
+		var category := _arg("category")
+		if CATEGORIES.has(category):
+			_show_category(category)
+		if _arg("step") == "identity":
+			_show_step(true)
 		_capture(shot)
 
 
@@ -80,7 +119,16 @@ func _build() -> void:
 	var frame := VBoxContainer.new()
 	frame.add_theme_constant_override("separation", 22)
 	safe.add_child(frame)
-	frame.add_child(UIKit.label("M Y T H I C A L   E M P I R E S", 26, GOLD, UIKit.display(750)))
+	var masthead := HBoxContainer.new()
+	masthead.add_theme_constant_override("separation", 12)
+	frame.add_child(masthead)
+	var title := UIKit.label("M Y T H I C A L   E M P I R E S", 24, GOLD, UIKit.display(750))
+	title.size_flags_horizontal = SIZE_EXPAND_FILL
+	masthead.add_child(title)
+	_appearance_tab = _button(masthead, "01   Appearance", _show_step.bind(false))
+	_identity_tab = _button(masthead, "02   Identity", _show_step.bind(true))
+	for tab in [_appearance_tab, _identity_tab]:
+		tab.toggle_mode = true
 	var rule := ColorRect.new()
 	rule.color = Color("#cbb48686")
 	rule.custom_minimum_size.y = 1
@@ -92,17 +140,27 @@ func _build() -> void:
 	frame.add_child(columns)
 
 	var intro := VBoxContainer.new()
-	intro.custom_minimum_size.x = 386
+	intro.custom_minimum_size.x = 278
 	intro.alignment = BoxContainer.ALIGNMENT_CENTER
-	intro.add_theme_constant_override("separation", 15)
+	intro.add_theme_constant_override("separation", 16)
 	columns.add_child(intro)
-	intro.add_child(UIKit.label("S H A R E D   S T A R T   /   0 1", 17, GOLD, UIKit.display(700)))
-	intro.add_child(UIKit.label("Become an\nadventurer", 47, INK, UIKit.display(720)))
-	_add_note(intro, "Your story starts on the South Road, outside the gates of Valoria.", 25)
-	_spacer(intro, 62)
-	intro.add_child(UIKit.label("STARTER KIT", 16, GOLD, UIKit.display(700)))
-	intro.add_child(UIKit.label("Worn sword", 27, INK, UIKit.display(650)))
-	_add_note(intro, "Standard gear for this playtest. You’re not choosing a permanent class.", 21)
+	intro.add_child(UIKit.label("CREATE A CHARACTER", 15, GOLD, UIKit.display(700)))
+	intro.add_child(UIKit.label("Valorian", 35, INK, UIKit.display(720)))
+	_left_categories = VBoxContainer.new()
+	_left_categories.add_theme_constant_override("separation", 9)
+	intro.add_child(_left_categories)
+	for key: String in CATEGORIES:
+		var category_button := _button(_left_categories, CATEGORIES[key], _show_category.bind(key))
+		category_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		category_button.toggle_mode = true
+		category_button.custom_minimum_size.y = 49
+		_category_buttons[key] = category_button
+	_spacer(_left_categories, 8)
+	_button(_left_categories, "Randomize look", _randomize_look)
+	_identity_note = UIKit.para("Your story starts on the South Road, outside the gates of Valoria.
+
+Starter gear: Worn Sword. No permanent class choice.", 22, SOFT)
+	intro.add_child(_identity_note)
 
 	var stage := VBoxContainer.new()
 	stage.add_theme_constant_override("separation", 16)
@@ -127,16 +185,61 @@ func _build() -> void:
 	panel.size_flags_vertical = SIZE_SHRINK_CENTER
 	panel.add_theme_stylebox_override("panel", UIKit.box(Color("#101c26f4"), Color("#827453"), 1, 10, 28, 27))
 	columns.add_child(panel)
+	columns.move_child(panel, 1)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	scroll.custom_minimum_size.y = 616
 	panel.add_child(scroll)
+	var stack := VBoxContainer.new()
+	stack.size_flags_horizontal = SIZE_EXPAND_FILL
+	scroll.add_child(stack)
+	_look_panel = VBoxContainer.new()
+	_look_panel.add_theme_constant_override("separation", 16)
+	stack.add_child(_look_panel)
+	_look_panel.add_child(UIKit.label("APPEARANCE", 16, GOLD, UIKit.display(700)))
+	_look_heading = UIKit.label("", 35, INK, UIKit.display(700))
+	_look_panel.add_child(_look_heading)
+	_look_detail = UIKit.para("", 23, SOFT)
+	_look_panel.add_child(_look_detail)
+	_spacer(_look_panel, 11)
+
+	for key: String in CATEGORIES:
+		var group := GridContainer.new()
+		group.columns = 2
+		group.add_theme_constant_override("h_separation", 9)
+		group.add_theme_constant_override("v_separation", 9)
+		_look_panel.add_child(group)
+		_option_groups[key] = group
+		match key:
+			"body":
+				for i in BODIES.size():
+					var id: String = BODIES[i]
+					_body_buttons[id] = _choice(group, "Type %s" % ("A" if i == 0 else "B"), _set_body.bind(id))
+			"outfit":
+				for id: String in PALETTE_NAMES:
+					_palette_buttons[id] = _choice(group, PALETTE_NAMES[id], _set_palette.bind(id), APPEARANCE.PALETTES[id])
+			_:
+				_look_buttons[key] = {}
+				var choices: Array = []
+				match key:
+					"face": choices = APPEARANCE.FACES.keys()
+					"skin": choices = APPEARANCE.SKIN.keys()
+					"hair": choices = APPEARANCE.HAIR.keys()
+					"mark": choices = APPEARANCE.MARKS
+				for id: String in choices:
+					var swatch: Color = APPEARANCE.HAIR.get(id, Color.TRANSPARENT) if key == "hair" else Color.TRANSPARENT
+					_look_buttons[key][id] = _choice(group, LOOK_LABELS[id], _set_look.bind(key, id), swatch)
+	_spacer(_look_panel, 21)
+	_button(_look_panel, "Next: Identity", _show_step.bind(true))
+
 	var form := VBoxContainer.new()
 	form.size_flags_horizontal = SIZE_EXPAND_FILL
-	form.add_theme_constant_override("separation", 11)
-	scroll.add_child(form)
-	form.add_child(UIKit.label("Your adventurer", 30, INK, UIKit.display(700)))
+	form.add_theme_constant_override("separation", 14)
+	stack.add_child(form)
+	_identity_panel = form
+	form.add_child(UIKit.label("IDENTITY", 16, GOLD, UIKit.display(700)))
+	form.add_child(UIKit.label("Name your adventurer", 27, INK, UIKit.display(700)))
 	_existing = OptionButton.new()
 	_existing.custom_minimum_size.y = 44
 	_existing.add_item("New adventurer")
@@ -145,34 +248,6 @@ func _build() -> void:
 	_existing.item_selected.connect(func(index: int): _load_draft(index - 1))
 	_existing.visible = not _profiles.is_empty()
 	form.add_child(_existing)
-
-	_spacer(form, 9)
-	form.add_child(UIKit.label("BODY TYPE", 15, GOLD, UIKit.display(700)))
-	var body_choices := HBoxContainer.new()
-	body_choices.add_theme_constant_override("separation", 8)
-	form.add_child(body_choices)
-	for i in BODIES.size():
-		var key: String = BODIES[i]
-		var body_button := _button(body_choices, "Type %s" % ("A" if i == 0 else "B"), _set_body.bind(key))
-		body_button.toggle_mode = true
-		body_button.size_flags_horizontal = SIZE_EXPAND_FILL
-		_body_buttons[key] = body_button
-
-	_spacer(form, 7)
-	form.add_child(UIKit.label("OUTFIT DYE", 15, GOLD, UIKit.display(700)))
-	var swatches := HBoxContainer.new()
-	swatches.add_theme_constant_override("separation", 8)
-	form.add_child(swatches)
-	for key: String in PALETTE_NAMES:
-		var button := _button(swatches, PALETTE_NAMES[key], _set_palette.bind(key))
-		button.toggle_mode = true
-		button.size_flags_horizontal = SIZE_EXPAND_FILL
-		button.add_theme_font_override("font", UIKit.body_medium())
-		button.add_theme_stylebox_override("pressed",
-			UIKit.box(APPEARANCE.PALETTES[key].darkened(0.47), GOLD, 1, 4, 10, 6))
-		button.add_theme_stylebox_override("hover_pressed",
-			UIKit.box(APPEARANCE.PALETTES[key].darkened(0.33), GOLD, 1, 4, 10, 6))
-		_palette_buttons[key] = button
 
 	_spacer(form, 7)
 	form.add_child(UIKit.label("CHARACTER NAME", 15, GOLD, UIKit.display(700)))
@@ -201,6 +276,67 @@ func _build() -> void:
 	_submit.add_theme_color_override("font_hover_color", Color("#1b1814"))
 	_submit.add_theme_color_override("font_focus_color", Color("#1b1814"))
 	_add_note(form, "Playtest characters save separately.", 17)
+
+	_button(form, "Back to appearance", _show_step.bind(false))
+
+
+func _choice(parent: Control, title: String, action: Callable, swatch: Color = Color.TRANSPARENT) -> Button:
+	var b := _button(parent, title, action)
+	b.toggle_mode = true
+	b.size_flags_horizontal = SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(150, 55)
+	b.add_theme_font_override("font", UIKit.body_medium())
+	b.add_theme_font_size_override("font_size", 21)
+	if swatch.a > 0.0:
+		b.add_theme_stylebox_override("pressed", UIKit.box(swatch.darkened(0.42), GOLD, 1, 5))
+		b.add_theme_stylebox_override("hover_pressed", UIKit.box(swatch.darkened(0.30), GOLD, 1, 5))
+	return b
+
+
+func _show_step(identity: bool) -> void:
+	_identity = identity
+	_appearance_tab.set_pressed_no_signal(not identity)
+	_identity_tab.set_pressed_no_signal(identity)
+	_left_categories.visible = not identity
+	_identity_note.visible = identity
+	_look_panel.visible = not identity
+	_identity_panel.visible = identity
+	if identity:
+		_set_camera(false)
+	else:
+		_show_category(_category)
+
+
+func _show_category(category: String) -> void:
+	_category = category
+	_look_heading.text = CATEGORIES[category]
+	_look_detail.text = DETAILS[category]
+	for key in _option_groups:
+		_option_groups[key].visible = key == category
+		_category_buttons[key].set_pressed_no_signal(key == category)
+	_set_camera(category not in ["body", "outfit"])
+
+
+func _set_camera(face_close: bool) -> void:
+	_face = face_close
+	_view_button.text = "Full body" if _face else "Face view"
+	_preview.set_face_view(_face)
+
+
+func _set_look(key: String, value: String) -> void:
+	var next := _look.duplicate()
+	next[key] = value
+	_look = APPEARANCE.clean(next)
+	_refresh_preview()
+
+
+func _randomize_look() -> void:
+	_body = BODIES.pick_random()
+	_palette = PALETTE_NAMES.keys().pick_random()
+	_look = {"face": APPEARANCE.FACES.keys().pick_random(),
+		"skin": APPEARANCE.SKIN.keys().pick_random(), "hair": APPEARANCE.HAIR.keys().pick_random(),
+		"mark": APPEARANCE.MARKS.pick_random()}
+	_refresh_preview()
 
 
 func _button(parent: Control, caption: String, action: Callable) -> Button:
@@ -232,6 +368,7 @@ func _load_draft(index: int) -> void:
 	var profile: Dictionary = _profiles[index] if index >= 0 else {}
 	_body = str(profile.get("sex", "male"))
 	_palette = str(profile.get("playtest_palette", "royal"))
+	_look = APPEARANCE.clean(profile.get("playtest_look", {}))
 	_name.text = str(profile.get("name", ""))
 	_name.editable = index < 0
 	_roll_button.disabled = index >= 0
@@ -255,18 +392,19 @@ func _refresh_preview() -> void:
 		_body_buttons[key].set_pressed_no_signal(key == _body)
 	for key in _palette_buttons:
 		_palette_buttons[key].set_pressed_no_signal(key == _palette)
+	for group in _look_buttons:
+		for value in _look_buttons[group]:
+			_look_buttons[group][value].set_pressed_no_signal(value == _look[group])
 	_preview.show_character(GameData.races[RACE], _body, LEGACY_CLASS, "Valoria", Color("#91b1cb"))
 	_preview.set_showcase_style()
 	_preview.set_face_view(_face)
 	var model := _preview.preview_model()
 	if model != null:
-		APPEARANCE.apply(model, _palette)
+		APPEARANCE.apply(model, _palette, _body, _look)
 
 
 func _change_view() -> void:
-	_face = not _face
-	_view_button.text = "Full body" if _face else "Face view"
-	_preview.set_face_view(_face)
+	_set_camera(not _face)
 
 
 func _roll_name() -> void:
@@ -298,7 +436,7 @@ func _draft() -> Dictionary:
 		return {}
 	return {"name": value.substr(0, 1).to_upper() + value.substr(1), "race": RACE,
 		"side": "good", "class": LEGACY_CLASS, "sex": _body, "playtest_palette": _palette,
-		"level": 1, "city": "Valoria"}
+		"playtest_look": _look.duplicate(), "level": 1, "city": "Valoria"}
 
 
 func _remember(draft: Dictionary) -> bool:
