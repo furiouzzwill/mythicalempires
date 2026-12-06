@@ -26,9 +26,19 @@ Open the branch's root `project.godot` and press **F5**. In **Appearance**,
 choose a body, face proportion preset, skin tone, hair color, optional cheek
 scar, and outfit dye. Face categories automatically open close-up mode; drag
 the live model to turn it, or use the buttons below it. **Identity** is for
-names and existing characters. Enter Valoria spawns a new adventurer on the
-South Road with a Worn Sword. The gameplay still uses the legacy warrior
-internally, with no permanent class choice exposed by the creator.
+names, existing characters, and a one-time starting kit. Both kits enter the
+same story on Valoria's South Road:
+
+- **Guard:** worn sword equipped, hatchet and bread in the pack.
+- **Scout:** worn bow equipped, spare sword and a healing potion in the pack.
+
+Press **B** and select a weapon from your bag outside combat to equip it. The
+bow uses archery animations and abilities; the sword and hatchet use melee
+abilities. Your appearance, quest progress and chosen origin are unchanged by
+a weapon swap. Both kits can buy a practice bow from Bram in Valoria (temporary
+playtest stock, not a Western Landing shop). Continuing an existing character
+restores their saved gear rather than granting their kit again. Shield/knife
+kits, weapon mastery XP and trade-skill bonuses are not part of this build.
 
 Saves stay in the **Mythical Empires - Shared Start Playtest** Godot user-data
 folder. Earlier playtest saves without the new fields get the original look.
@@ -44,6 +54,7 @@ main project branch and Meshy settlement are unaffected by this change.
 Fresh-data smoke test on Linux:
 ```sh
 XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . --fixed-fps 60 -s res://tests/shared_start_creator_smoke.gd
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . --fixed-fps 60 -s res://tests/shared_start_kits_smoke.gd
 ```
 
 ## Build sequence

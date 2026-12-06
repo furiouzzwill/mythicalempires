@@ -26,6 +26,7 @@ var _camps_spawned := {}
 var _rng := RandomNumberGenerator.new()
 var _save_t := 0.0
 var _check_t := 0.0
+var _last_style := ""
 
 
 func attach(scene: Node3D, fresh: bool = false) -> void:
@@ -43,7 +44,8 @@ func attach(scene: Node3D, fresh: bool = false) -> void:
 	combat.name = "Combat"
 	add_child(combat)
 	if world_hud:
-		world_hud.use_gameplay_hud(GameData.class_for(Hero.race, Hero.cls).get("abilities", []).size())
+		world_hud.use_gameplay_hud(combat.ability_ids().size())
+	_last_style = Hero.combat_style()
 	hud = GameplayHud.new()
 	add_child(hud)
 	hud.setup(self)
@@ -285,6 +287,12 @@ func _roll_rarity(lv: int) -> int:
 # ---------------------------------------------------------------- quests, levels, saving
 
 func _on_hero_changed() -> void:
+	if _last_style != Hero.combat_style():
+		_last_style = Hero.combat_style()
+		if world_hud:
+			world_hud.use_gameplay_hud(combat.ability_ids().size())
+		if hud:
+			hud.refresh_weapon_skills()
 	if player and is_instance_valid(player):
 		player.set_weapon(Hero.equip.get("weapon"))
 

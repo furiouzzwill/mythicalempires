@@ -25,6 +25,7 @@ var _tf_hp: Bar
 var _slots: Array = []
 ## How many ability slots the bar has (the class's abilities, 4 to 8); the food slot follows.
 var _n_abil := 4
+var _rendered_weapon_skills: Array = []
 var _buffs: HBoxContainer
 var _momentum: Buff
 ## Buffs from abilities, by ability id, showing their time left.
@@ -239,7 +240,8 @@ func _build_action_bar() -> void:
 	var ids := gp.combat.ability_ids()
 	_n_abil = clampi(ids.size(), 4, 8)
 	var side := 68.0 if _n_abil <= 4 else 62.0
-	for i in _n_abil + 1:
+	var capacity := 8 if Hero.uses_shared_weapons() else _n_abil
+	for i in capacity + 1:
 		var s := Slot.new()
 		s.key = str(i + 1)
 		s.index = i
@@ -702,7 +704,10 @@ func _show_shop() -> void:
 	_clear_dialog()
 	var v: Dictionary = _dlg_npc.def.get("vendor", {})
 	_dlg_body.add_child(UIKit.label(v.get("title", "Goods"), 24, Color("#ffd76a"), UIKit.display(700)))
-	for entry in v.get("sells", []):
+	var listings: Array = v.get("sells", []).duplicate()
+	if Hero.uses_shared_weapons() and _dlg_npc.id == "bram":
+		listings.append({"gear": {"slot": "weapon", "ilvl": 1, "rarity": 0, "name": "Worn Bow"}, "price": 16})
+	for entry in listings:
 		var it := Items.from_listing(Hero.cls, entry)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
@@ -1073,8 +1078,11 @@ func _build_death() -> void:
 func _process(delta: float) -> void:
 	var s := Hero.stats()
 	var race: Dictionary = GameData.races.get(Hero.race, {})
-	var cls: Dictionary = GameData.class_for(Hero.race, Hero.cls)
-	_pf_level.text = "Level %d %s %s" % [Hero.level, race.get("name", ""), cls.get("name", "")]
+	var cls: Dictionary = GameData.class_for(Hero.race, Hero.combat_style())
+	var style := "Adventurer" if Hero.uses_shared_weapons() else str(cls.get("name", ""))
+	_pf_level.text = "Level %d %s %s" % [Hero.level, race.get("name", ""), style]
+	if Hero.uses_shared_weapons():
+		_pf_res.color = Color(str(cls.get("color", "#b4a1ed")))
 	_pf_hp.set_values(Hero.hp, float(s.max_hp), "%d / %d" % [ceili(Hero.hp), int(s.max_hp)])
 	_pf_res.set_values(Hero.res, float(s.res_max), "%d / %d" % [roundi(Hero.res), int(s.res_max)])
 	var need := Hero.xp_needed()
@@ -1110,12 +1118,37 @@ func _update_buffs() -> void:
 		_timed[id].text = str(ceili(left))
 
 
+## Refresh immediately when the player equips a weapon with a different moveset.
+func refresh_weapon_skills() -> void:
+	_update_slots()
+
+
 func _update_slots() -> void:
 	_update_buffs()
 	var ids := gp.combat.ability_ids()
+	if Hero.uses_shared_weapons() and ids != _rendered_weapon_skills:
+		_rendered_weapon_skills = ids.duplicate()
+		_n_abil = clampi(ids.size(), 4, 8)
+		for i in _slots.size():
+			var element: Slot = _slots[i]
+			element.visible = i <= _n_abil
+			element.icon = ability_icon(ids[i]) if i < ids.size() else null
+			element.locked = false
+			element.empty = false
+			element.count = 0
+			element.cd_text = ""
+			if i < ids.size():
+				var new_ability: Dictionary = GameData.abilities.get(ids[i], {})
+				element.title = new_ability.get("name", "")
+				element.color = Color(str(new_ability.get("color", "#888888")))
+				element.tooltip_text = "%s\n%s\n%s" % [new_ability.get("name", ""),
+					_cost_text(new_ability), new_ability.get("text", "")]
+		_xp.custom_minimum_size.x = (_n_abil + 1) * _slots[0].custom_minimum_size.x + _n_abil * 8
 	var gcd_total := FieldsData.tune("gcd")
 	for i in _slots.size():
 		var s: Slot = _slots[i]
+		if not s.visible:
+			continue
 		if i < _n_abil:
 			if i >= ids.size():
 				continue

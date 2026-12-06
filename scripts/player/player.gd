@@ -128,7 +128,7 @@ func set_weapon(item) -> void:
 	# a race's own take on the class can carry another weapon (a dwarf Crossbowman's crossbow,
 	# a Runesmith's hammer, borrowed from the warrior's models): shown in the item's material
 	var shown := it
-	var from := cls
+	var from := Hero.combat_style() if Hero.uses_shared_weapons() and c.has("playtest_palette") else cls
 	var kit: Dictionary = GameData.class_for(str(c.get("race", "")), cls).get("weapon", {})
 	if not kit.is_empty():
 		shown = it.duplicate()

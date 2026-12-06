@@ -174,6 +174,9 @@ func _build_view() -> Control:
 func _build_body() -> void:
 	var c := GameState.current()
 	var who := "%s/%s/%s/%s" % [c.get("name", ""), c.get("race", ""), c.get("sex", ""), c.get("class", "")]
+	if Hero.uses_shared_weapons():
+		var weapon: Dictionary = Hero.equip.weapon if Hero.equip.weapon is Dictionary else {}
+		who += "/" + str(weapon.get("name", ""))
 	if who == _built_for and _body and is_instance_valid(_body):
 		return
 	_built_for = who
@@ -193,7 +196,7 @@ func _build_body() -> void:
 		if pick != "":
 			anim.get_animation(pick).loop_mode = Animation.LOOP_LINEAR
 			anim.play(pick)
-	Weapons.attach(_body, str(c.get("class", "")), Hero.equip.get("weapon") if Hero.equip.get("weapon") is Dictionary else {})
+	Weapons.attach(_body, Hero.combat_style() if Hero.uses_shared_weapons() else str(c.get("class", "")), Hero.equip.get("weapon") if Hero.equip.get("weapon") is Dictionary else {})
 	var h := maxf(_height(_body), 1.0)
 	var dist := h * 0.62 / tan(deg_to_rad(_cam.fov * 0.5))
 	_cam.position = Vector3(0, h * 0.55, dist)
@@ -262,9 +265,9 @@ func _take_off(slot: String) -> void:
 func refresh() -> void:
 	var c := GameState.current()
 	var race: Dictionary = GameData.races.get(Hero.race, {})
-	var klass: Dictionary = GameData.class_for(Hero.race, Hero.cls)
+	var klass: Dictionary = GameData.class_for(Hero.race, Hero.combat_style())
 	_name.text = Hero.char_name
-	_sub.text = "Level %d %s %s" % [Hero.level, race.get("name", ""), klass.get("name", Hero.cls.capitalize())]
+	_sub.text = "Level %d %s %s" % [Hero.level, race.get("name", ""), ("Adventurer" if Hero.uses_shared_weapons() else klass.get("name", Hero.cls.capitalize()))]
 	if race.get("city", "") != "":
 		_sub.text += "  ·  %s" % race.city
 	_build_body()

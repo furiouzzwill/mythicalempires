@@ -66,7 +66,7 @@ func _init(gp: Gameplay) -> void:
 
 
 func class_def() -> Dictionary:
-	return GameData.class_for(Hero.race, Hero.cls)
+	return GameData.class_for(Hero.race, Hero.combat_style())
 
 
 func ability_ids() -> Array:
@@ -301,10 +301,10 @@ func _resolve(id: String, tgt: Monster) -> void:
 				if not is_instance_valid(m) or not Hero.alive:
 					return
 				# an arrow sets off from the bow (the left hand) as the string's let go
-				var from := player.hand_point("Left") if Hero.cls == "ranger" else hand
+				var from := player.hand_point("Left") if Hero.combat_style() == "ranger" else hand
 				CombatFx.projectile(world, from, func() -> Vector3: return m.aim_point() if is_instance_valid(m) else from,
 					col, 26.0 if id == "fireball" else 40.0, func() -> void: _deal(m, roll[0], roll[1], ctl),
-					"arrow" if Hero.cls == "ranger" else "bolt", 0.3 if id == "fireball" else 0.16)
+					"arrow" if Hero.combat_style() == "ranger" else "bolt", 0.3 if id == "fireball" else 0.16)
 			_after(release, shoot)
 		"heroic_strike", "rend", "execute":
 			var coef := float(A.coef)
@@ -441,7 +441,7 @@ func _resolve(id: String, tgt: Monster) -> void:
 				if not is_instance_valid(m) or not m.is_alive() or not Hero.alive:
 					return
 				# a bolt leaves the crossbow (in the left hand); a hammer or spark the right hand
-				var from := player.hand_point("Left" if Hero.cls == "ranger" else "Right")
+				var from := player.hand_point("Left" if Hero.combat_style() == "ranger" else "Right")
 				if id == "lightning_rune":
 					_zap(m, from, A, col, int(A.jumps), 1.0, [])
 					return
@@ -752,7 +752,7 @@ func take_hit(m: Monster, amount: float) -> void:
 	since_combat = 0.0
 	_armed_t = 0.0
 	hot = {}
-	if Hero.cls == "warrior":
+	if Hero.combat_style() == "warrior":
 		Hero.res = minf(float(s.res_max), Hero.res + FieldsData.tune("rage_per_hurt"))
 	if passive().get("id", "") == "grudge":
 		grudge = mini(grudge + 1, int(passive().get("max", 5)))
@@ -850,6 +850,7 @@ func _physics_process(delta: float) -> void:
 		_step_cast(delta)
 	else:
 		_auto_attack(delta)
+	Hero.weapon_swap_locked = Hero.uses_shared_weapons() and (_armed_t < SHEATHE_AFTER or in_combat())
 	_regen(delta)
 
 
@@ -917,7 +918,7 @@ func _auto_attack(delta: float) -> void:
 		player.play_attack("melee")
 		_swing(Color("#fff2d0"))
 		_deal(m, roll[0], roll[1])
-		if Hero.cls == "warrior":
+		if Hero.combat_style() == "warrior":
 			Hero.res = minf(Hero.stats().res_max, Hero.res + FieldsData.tune("rage_per_hit"))
 	else:
 		var kind: String = A.get("kind", "bolt")

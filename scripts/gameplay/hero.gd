@@ -19,6 +19,7 @@ signal message(text: String, color: Color)
 ## kind: "accepted", "progress", "objective_done", "complete", "turned_in", "abandoned"
 signal quest_event(kind: String, quest_id: String, detail: String)
 
+const STARTER_KITS := preload("res://scripts/playtest/starter_kits.gd")
 const SAVE_DIR := "user://progress"
 const STACK_MAX := 20
 
@@ -41,6 +42,8 @@ var explored := {}
 ## Where the hero stood at the last save: {"pos": Vector3, "yaw": float}; empty = the farm.
 var saved_spot := {}
 var loaded := false
+var weapon_swap_locked := false
+var _shared_weapons := false
 
 
 ## Starts play as a character: picks up their saved progress, or a fresh start.
@@ -49,14 +52,34 @@ func begin(c: Dictionary, fresh: bool = false) -> void:
 	cls = str(c.get("class", "warrior"))
 	race = str(c.get("race", "valoria"))
 	sex = str(c.get("sex", "male"))
+	_shared_weapons = race == "valoria" and c.has("playtest_palette")
+	weapon_swap_locked = false
 	FieldsData.use(GameData.start_for(race).get("data", FieldsData.PATH))  # this race's start zone
 	if fresh or not _load():
 		_new_hero()
+		if _shared_weapons:
+			_grant_starting_kit(STARTER_KITS.normalize(c.get("starter_kit")))
 	loaded = true
 	_sync_character()
 	changed.emit()
 	bag_changed.emit()
 	quests_changed.emit()
+
+
+func uses_shared_weapons() -> bool:
+	return _shared_weapons
+
+
+func combat_style() -> String:
+	return STARTER_KITS.combat_style(equip.get("weapon")) if _shared_weapons else cls
+
+
+func _grant_starting_kit(id: String) -> void:
+	var kit: Dictionary = STARTER_KITS.KITS[STARTER_KITS.normalize(id)]
+	equip["weapon"] = STARTER_KITS.make_weapon(kit.primary)
+	bag.append(STARTER_KITS.make_weapon(kit.backup))
+	bag.append({"id": kit.supply, "count": 1})
+	refill()
 
 
 func _new_hero() -> void:
@@ -77,7 +100,7 @@ func _new_hero() -> void:
 func refill() -> void:
 	var s := stats()
 	hp = s.max_hp
-	var C: Dictionary = GameData.class_for(race, cls)
+	var C: Dictionary = GameData.class_for(race, combat_style())
 	res = s.res_max if float(C.get("resStart", 0)) > 0.0 else 0.0
 
 
@@ -111,7 +134,7 @@ func gear(key: String) -> float:
 
 ## Everything combat needs, worked out from class, level, race and gear.
 func stats() -> Dictionary:
-	var C: Dictionary = GameData.class_for(race, cls)
+	var C: Dictionary = GameData.class_for(race, combat_style())
 	var fx := race_fx()
 	var L := level
 	return {
@@ -129,7 +152,7 @@ func stats() -> Dictionary:
 
 
 func resource_name() -> String:
-	return str(GameData.class_for(race, cls).get("resource", "mana"))
+	return str(GameData.class_for(race, combat_style()).get("resource", "mana"))
 
 
 func xp_needed() -> int:
@@ -246,6 +269,10 @@ func equip_from_bag(index: int) -> bool:
 	if index < 0 or index >= bag.size() or not Items.is_gear(bag[index]):
 		return false
 	var it: Dictionary = bag[index]
+	if _shared_weapons and it.slot == "weapon" and (weapon_swap_locked or not alive):
+		message.emit("Swap weapons once you're out of combat.", UIKit.ERROR)
+		return false
+	var old_style := combat_style()
 	var old = equip.get(it.slot)
 	var hp_frac := hp / maxf(1.0, stats().max_hp)
 	equip[it.slot] = it
@@ -254,13 +281,24 @@ func equip_from_bag(index: int) -> bool:
 	else:
 		bag.remove_at(index)
 	hp = hp_frac * stats().max_hp
-	res = minf(res, stats().res_max)
+	_adjust_weapon_resource(old_style)
 	bag_changed.emit()
 	changed.emit()
 	return true
 
 
+func _adjust_weapon_resource(previous_style: String) -> void:
+	if combat_style() != previous_style:
+		var kit: Dictionary = GameData.class_for(race, combat_style())
+		res = stats().res_max if float(kit.get("resStart", 0)) > 0.0 else 0.0
+	else:
+		res = minf(res, stats().res_max)
+
+
 func unequip(slot: String) -> bool:
+	if _shared_weapons and slot == "weapon":
+		message.emit("Equip a different weapon from your bag to swap.", UIKit.ERROR)
+		return false
 	if not (equip.get(slot) is Dictionary) or free_slots() <= 0:
 		return false
 	bag.append(equip[slot])
@@ -529,7 +567,7 @@ func objective_label(o: Dictionary) -> String:
 		"collect":
 			return FieldsData.item(o.get("item", "")).get("name", "Item")
 		"ability":
-			var ids: Array = GameData.class_for(race, cls).get("abilities", [])
+			var ids: Array = GameData.class_for(race, combat_style()).get("abilities", [])
 			var slot := int(o.get("slot", 0))
 			var n: String = GameData.abilities.get(ids[slot], {}).get("name", "Ability") if slot < ids.size() else "Ability"
 			return n + " on a dummy"

@@ -1,6 +1,7 @@
 extends Control
 ## Shared-start branch entry point. Race and legacy class remain compatibility
 ## values, not decisions presented to the player.
+const STARTER_KITS := preload("res://scripts/playtest/starter_kits.gd")
 const APPEARANCE := preload("res://scripts/playtest/valorian_appearance.gd")
 const BACKDROP := preload("res://assets/concept/valoria_style_v01.png")
 const BLUR := preload("res://shaders/blurred_backdrop.gdshader")
@@ -33,6 +34,9 @@ const GOLD := Color("#e0bb76")
 
 var _profiles: Array = []
 var _selected := -1
+var _kit := STARTER_KITS.DEFAULT
+var _kit_buttons := {}
+var _kit_text: Label
 var _body := "male"
 var _palette := "royal"
 var _face := true
@@ -84,6 +88,7 @@ func _ready() -> void:
 		if CATEGORIES.has(category):
 			_show_category(category)
 		if _arg("step") == "identity":
+			_pick_kit(STARTER_KITS.normalize(_arg("kit")))
 			_show_step(true)
 		_capture(shot)
 
@@ -159,7 +164,7 @@ func _build() -> void:
 	_button(_left_categories, "Randomize look", _randomize_look)
 	_identity_note = UIKit.para("Your story starts on the South Road, outside the gates of Valoria.
 
-Starter gear: Worn Sword. No permanent class choice.", 22, SOFT)
+Your kit changes your starting gear, not your character or your route.", 22, SOFT)
 	intro.add_child(_identity_note)
 
 	var stage := VBoxContainer.new()
@@ -249,6 +254,17 @@ Starter gear: Worn Sword. No permanent class choice.", 22, SOFT)
 	_existing.visible = not _profiles.is_empty()
 	form.add_child(_existing)
 
+	_spacer(form, 5)
+	form.add_child(UIKit.label("STARTING KIT", 15, GOLD, UIKit.display(700)))
+	var kits := GridContainer.new()
+	kits.columns = 2
+	kits.add_theme_constant_override("h_separation", 8)
+	form.add_child(kits)
+	for id: String in STARTER_KITS.KITS:
+		var data: Dictionary = STARTER_KITS.KITS[id]
+		_kit_buttons[id] = _choice(kits, data.label, _pick_kit.bind(id))
+	_kit_text = UIKit.para("", 19, SOFT)
+	form.add_child(_kit_text)
 	_spacer(form, 7)
 	form.add_child(UIKit.label("CHARACTER NAME", 15, GOLD, UIKit.display(700)))
 	var row := HBoxContainer.new()
@@ -369,12 +385,28 @@ func _load_draft(index: int) -> void:
 	_body = str(profile.get("sex", "male"))
 	_palette = str(profile.get("playtest_palette", "royal"))
 	_look = APPEARANCE.clean(profile.get("playtest_look", {}))
+	_kit = STARTER_KITS.normalize(profile.get("starter_kit", STARTER_KITS.DEFAULT))
+	_refresh_kit()
 	_name.text = str(profile.get("name", ""))
 	_name.editable = index < 0
 	_roll_button.disabled = index >= 0
 	_error.text = ""
 	_submit.text = "Continue to Valoria" if index >= 0 else "Enter Valoria"
 	_refresh_preview()
+
+
+func _pick_kit(id: String) -> void:
+	if _selected < 0:
+		_kit = STARTER_KITS.normalize(id)
+	_refresh_kit()
+
+
+func _refresh_kit() -> void:
+	for id in _kit_buttons:
+		_kit_buttons[id].set_pressed_no_signal(id == _kit)
+		_kit_buttons[id].disabled = _selected >= 0
+	var definition: Dictionary = STARTER_KITS.KITS[_kit]
+	_kit_text.text = definition.summary if _selected < 0 else "Origin: %s. Your saved equipment is kept." % definition.label
 
 
 func _set_body(body: String) -> void:
@@ -436,7 +468,7 @@ func _draft() -> Dictionary:
 		return {}
 	return {"name": value.substr(0, 1).to_upper() + value.substr(1), "race": RACE,
 		"side": "good", "class": LEGACY_CLASS, "sex": _body, "playtest_palette": _palette,
-		"playtest_look": _look.duplicate(), "level": 1, "city": "Valoria"}
+		"playtest_look": _look.duplicate(), "starter_kit": _kit, "level": 1, "city": "Valoria"}
 
 
 func _remember(draft: Dictionary) -> bool:
@@ -485,9 +517,6 @@ func _start() -> void:
 	_submit.disabled = true
 	GameState.character = draft
 	Hero.begin(draft)
-	if _selected < 0:
-		Hero.equip["weapon"] = Items.make_gear(LEGACY_CLASS, "weapon", 1, 0, "", "Worn Sword")
-		Hero.changed.emit()
 	var spawn := Hero.spawn_point() if Hero.saved_spot.has("pos") else {"pos": SOUTH_ROAD, "yaw": 0.0}
 	if _selected < 0:
 		Hero.save(spawn)
