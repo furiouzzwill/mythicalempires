@@ -20,6 +20,28 @@ game, and it does not change main.
   Use a self-service forge to make and equip an upgrade. Trade surplus materials
   at a player-run trading post rather than relying on an NPC vendor.
 
+## Open the first creator build
+
+Open the branch's root `project.godot` and press **F5**. Choose a human body
+type, preview a cloth dye, and name your adventurer. Drag the live model, use
+**Turn**, or switch to **Face view**. A name is not a class choice: the current
+gameplay uses the legacy warrior internally, with a Worn Sword as the starting
+item. Enter Valoria starts the character on the South Road. The old creator
+can still be opened directly via `scenes/character_creator.tscn`.
+
+Saves on this branch are scoped to the **Mythical Empires - Shared Start
+Playtest** Godot user-data folder. Returning characters can be selected from
+the creator. The cloth dye carries into gameplay; the original textures and
+rigs are unchanged. Standalone face, hair, beard and scar options are not in
+this build. The fused character meshes still need independent appearance
+parts for those controls. Shield combat and the route to Western Landing
+remain future work; the creator does not modify the Meshy settlement.
+
+Fresh-data smoke test on Linux:
+```sh
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . --fixed-fps 60 -s res://tests/shared_start_creator_smoke.gd
+```
+
 ## Build sequence
 
 1. **Shared spawn.** Add a separate playtest entry point, human-only character

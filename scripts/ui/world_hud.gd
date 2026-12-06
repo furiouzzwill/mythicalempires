@@ -209,4 +209,5 @@ func _toggle_menu() -> void:
 
 func _to_creator() -> void:
 	get_tree().paused = false
-	get_tree().change_scene_to_file("res://scenes/character_creator.tscn")
+	var creator := str(ProjectSettings.get_setting("application/run/main_scene", "res://scenes/character_creator.tscn"))
+	get_tree().change_scene_to_file(creator)

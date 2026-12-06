@@ -1,0 +1,67 @@
+extends SceneTree
+## Run with an empty XDG_DATA_HOME; refuses to touch existing adventurer saves.
+const CREATOR := "res://scenes/playtest/adventurer_creator.tscn"
+const OLD_CREATOR := "res://scenes/character_creator.tscn"
+const START := "res://scenes/valoria.tscn"
+var _ok := true
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	if FileAccess.file_exists("user://adventurers.json") or FileAccess.file_exists("user://characters.json") or DirAccess.dir_exists_absolute("user://progress"):
+		push_error("Run the shared-start smoke test with an empty XDG_DATA_HOME.")
+		quit(2)
+		return
+	_expect(str(ProjectSettings.get_setting("application/run/main_scene")) == CREATOR, "F5 opens the shared-start creator")
+	_expect(ResourceLoader.exists(OLD_CREATOR), "The legacy creator scene is still available")
+	change_scene_to_file(CREATOR)
+	await scene_changed
+	var creator = current_scene
+	_expect(creator._preview.preview_model() != null, "3D human preview loads")
+	var old_cam: Vector3 = creator._preview._cam.position
+	creator._view_button.pressed.emit()
+	_expect(creator._preview._cam.position.distance_to(old_cam) > 1.0, "Face view moves the live camera")
+	creator._body_buttons["female"].pressed.emit()
+	creator._palette_buttons["moss"].pressed.emit()
+	var mesh: Array[Node] = creator._preview.preview_model().find_children("*", "MeshInstance3D", true, false)
+	var dyed := false
+	for part in mesh:
+		var mat := (part as MeshInstance3D).get_surface_override_material(0)
+		if mat != null and mat.next_pass is ShaderMaterial:
+			dyed = true
+	_expect(dyed, "Appearance choices apply a real dye pass to the selected model")
+	creator._name.text = "1"
+	creator._submit.pressed.emit()
+	_expect(not creator._error.text.is_empty() and not FileAccess.file_exists("user://adventurers.json"), "Invalid names do not save or enter the world")
+	creator._name.text = "Tamsin"
+	creator._submit.pressed.emit()
+	await scene_changed
+	_expect(current_scene.scene_file_path == START, "Enter Valoria opens the playable scene")
+	var player := current_scene.get("player") as CharacterBody3D
+	for i in range(25):
+		await physics_frame
+	_expect(is_instance_valid(player) and absf(player.global_position.z - 56.0) < 1.0 and player.is_on_floor(),
+		"New hero is grounded on the South Road")
+	var game_state := root.get_node("GameState")
+	var hero := root.get_node("Hero")
+	_expect(game_state.character.race == "valoria" and game_state.character.sex == "female"
+		and game_state.character.playtest_palette == "moss" and hero.equip.weapon.name == "Worn Sword",
+		"Human body, dye and actual starter sword survive entry")
+	_expect(FileAccess.file_exists("user://adventurers.json") and not FileAccess.file_exists("user://characters.json"),
+		"The original character list is never written")
+	current_scene.hud._to_creator()
+	await scene_changed
+	var returned = current_scene
+	returned._existing.item_selected.emit(1)
+	_expect(returned._body == "female" and returned._palette == "moss" and returned._name.text == "Tamsin",
+		"Character Select returns to the new creator and reloads the appearance")
+	returned._load_draft(-1)
+	returned._name.text = "tamsin"
+	returned._submit.pressed.emit()
+	_expect(returned._error.text.contains("already exists"), "Duplicate names do not overwrite an adventurer")
+	quit(0 if _ok else 1)
+
+func _expect(condition: bool, description: String) -> void:
+	print(("PASS: " if condition else "FAIL: ") + description)
+	_ok = _ok and condition

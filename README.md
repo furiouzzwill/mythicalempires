@@ -11,6 +11,12 @@ castle) with third-person WASD movement, plus its first quests, monsters and fig
 to build on: Frostpeak Pass (Dwarves), Greenleaf Hollow (Forest Elves), Gloomspire Wastes
 (Gloomspire Sorcerers), Muckroot Thicket (Goblins) and Cinderscar Badlands (Drakefang).
 
+## Shared-start playtest branch
+
+On this branch **F5** opens the new human-only creator and enters Valoria from the South Road.
+The rest of this README describes the original game mode. See the
+[playtest guide](docs/shared-start-playtest.md) for controls, isolated saves, and scope.
+
 ## Open it
 
 1. Install Godot 4.7.2 (standard version, not .NET) from https://godotengine.org/download.

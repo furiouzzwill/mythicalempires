@@ -30,6 +30,11 @@ var _showing_back := false
 var _dragging := false
 var _hold_spin := 0.0
 var _t := 0.0
+var _model_height := 2.2
+var _inspect_face := false
+var _manual_turn := false
+var _stage_base: MeshInstance3D
+var _stage_ring: MeshInstance3D
 
 
 func _ready() -> void:
@@ -158,6 +163,7 @@ func _build_3d() -> void:
 	plinth.material_override = stone
 	plinth.position.y = -0.06
 	world.add_child(plinth)
+	_stage_base = plinth
 
 	_ring_mat.emission_enabled = true
 	_ring_mat.emission_energy_multiplier = 0.9
@@ -170,6 +176,7 @@ func _build_3d() -> void:
 	ring.material_override = _ring_mat
 	ring.position.y = 0.005
 	world.add_child(ring)
+	_stage_ring = ring
 
 	_turntable = Node3D.new()
 	world.add_child(_turntable)
@@ -209,10 +216,12 @@ func show_character(race: Dictionary, sex: String, cls_id: String, side_name: St
 
 func _show_3d(node: Node3D) -> void:
 	for c in _turntable.get_children():
+		_turntable.remove_child(c)
 		c.queue_free()
 	_turntable.rotation.y = 0.0
 	_turntable.add_child(node)
-	_frame(_height_of(node))
+	_model_height = _height_of(node)
+	_frame(_model_height)
 	_turntable.rotation.y = 0.4
 	_picture.visible = false
 	_view_box.visible = true
@@ -262,12 +271,45 @@ func _height_of(node: Node3D) -> float:
 	return clampf(box.end.y, 0.8, 6.0) if not first else 2.2
 
 
+## Modes exposed to the shared-start creator; the original creator keeps its own look.
+func set_showcase_style() -> void:
+	_manual_turn = true
+	_tag.hide()
+	_source_label.hide()
+	_turn_button.hide()
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_backdrop.hide()
+	_stage_base.scale = Vector3(0.74, 1.0, 0.74)
+	_stage_ring.scale = Vector3(0.74, 1.0, 0.74)
+	_ring_mat.albedo_color = Color("#3d5867")
+	_ring_mat.emission = Color("#647e8d")
+	_ring_mat.emission_energy_multiplier = 0.16
+
+
+func preview_model() -> Node3D:
+	return _turntable.get_child(0) as Node3D if _turntable.get_child_count() else null
+
+
+func set_face_view(enabled: bool) -> void:
+	_inspect_face = enabled
+	_turntable.rotation.y = 0.04 if enabled else 0.40
+	_frame(_model_height)
+
+
+func turn_model() -> void:
+	_turn()
+
+
 ## Point the camera so a character this tall fills the picture with a little room around it.
 func _frame(height: float) -> void:
 	var fit := height * 1.45
 	var dist := (fit * 0.5) / tan(deg_to_rad(_cam.fov * 0.5))
-	var target := Vector3(0, height * 0.47, 0)
-	_cam.look_at_from_position(target + Vector3(0, height * 0.08, dist), target)
+	var target := Vector3(0, height * (0.89 if _inspect_face else (0.49 if _manual_turn else 0.47)), 0)
+	if _inspect_face:
+		dist *= 0.34
+	elif _manual_turn:
+		dist *= 0.86
+	_cam.look_at_from_position(target + Vector3(0, height * (0.018 if _inspect_face else (0.07 if _manual_turn else 0.08)), dist), target)
 
 
 func _turn() -> void:
@@ -298,7 +340,7 @@ func _process(delta: float) -> void:
 		return
 	if _hold_spin > 0.0:
 		_hold_spin -= delta
-	elif not _dragging:
+	elif not _dragging and not _manual_turn:
 		_turntable.rotation.y += delta * 0.3
 	# a gentle breathing idle for the stand-in body
 	var body := _turntable.find_child("Body", true, false) as Node3D

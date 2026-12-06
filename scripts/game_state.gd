@@ -2,6 +2,7 @@ extends Node
 ## What carries over between screens: the character the player made or picked.
 ## Available everywhere as the GameState autoload.
 
+const VALORIAN_APPEARANCE := preload("res://scripts/playtest/valorian_appearance.gd")
 const MODEL_PATH := "res://assets/characters/%s/%s/%s_%s_v%02d.glb"
 ## A class's own model for a race: valorian_male_mage_v01.glb next to valorian_male_v01.glb.
 const CLASS_MODEL_PATH := "res://assets/characters/%s/%s/%s_%s_%s_v%02d.glb"
@@ -86,6 +87,8 @@ func build_body(c: Dictionary) -> Node3D:
 	if scene:
 		var body: Node3D = scene.instantiate()
 		fit_body(body, race, sex, scene.resource_path)
+		if c.get("race") == "valoria" and c.has("playtest_palette"):
+			VALORIAN_APPEARANCE.apply(body, str(c.playtest_palette))
 		return body
 	return PlaceholderHumanoid.build(race, c.get("class", "warrior"))
 

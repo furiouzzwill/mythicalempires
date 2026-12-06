@@ -12,7 +12,9 @@ config_version=5
 
 config/name="Mythical Empires"
 config/description="An online fantasy RPG in the Mythic Realms: pick a side, a race and a class, level up in your race's city, then meet your whole side and fight the other."
-run/main_scene="res://scenes/character_creator.tscn"
+run/main_scene="res://scenes/playtest/adventurer_creator.tscn"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Mythical Empires - Shared Start Playtest"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://assets/ui/icons/class_warrior.png"
 
