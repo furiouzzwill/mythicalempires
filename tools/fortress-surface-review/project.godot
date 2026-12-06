@@ -1,0 +1,6 @@
+config_version=5
+[application]
+config/name="Mythical Empires - Fortress Surface Review"
+run/main_scene="res://view.tscn"
+[rendering]
+renderer/rendering_method="gl_compatibility"

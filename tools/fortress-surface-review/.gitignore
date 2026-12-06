@@ -1,0 +1,3 @@
+# The full-resolution source is supplied separately. Godot extracts its textures.
+assets/world/frontier/fortress_source*
+!assets/world/frontier/fortress_source.glb.import
