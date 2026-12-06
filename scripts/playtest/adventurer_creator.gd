@@ -28,6 +28,26 @@ const DETAILS := {
 const LOOK_LABELS := {"natural": "Natural", "narrow": "Narrow", "broad": "Broad",
 	"original": "Original", "fair": "Fair", "olive": "Olive", "deep": "Deep",
 	"copper": "Copper", "ash": "Ash", "black": "Black", "none": "None", "cheek": "Cheek scar"}
+const KIT_ART := {
+	"guard": "res://assets/ui/portraits/valorian_male_face.png",
+	"scout": "res://assets/ui/portraits/valorian_female_face.png",
+}
+const KIT_PRESENTATION := {
+	"guard": {"role": "Close-range  /  Steady", "class": "warrior",
+		"description": "Take the road with a worn sword and a backup hatchet. A straightforward kit for adventurers who want to get close.",
+		"tips": ["Fight in melee", "Carry a backup hatchet", "Recover with travel bread"]},
+	"scout": {"role": "Ranged  /  Mobile", "class": "ranger",
+		"description": "Open from range with a worn bow. Keep a sword in your pack for fights that move up close.",
+		"tips": ["Open a fight from range", "Keep a sword for close quarters", "Carry a healing potion"]},
+}
+const GEAR_ART := {
+	"Worn Sword": "res://assets/concept/valoria_sword_v01.png",
+	"Worn Bow": "res://assets/concept/valoria_bow_v01.png",
+	"Worn Hatchet": "res://assets/ui/icons/playtest/hatchet.svg",
+}
+const SKIN_SWATCHES := {"original": Color("#ad805e"), "fair": Color("#e5b994"),
+	"olive": Color("#a78457"), "deep": Color("#684230")}
+const NAV_BLUE := Color("#84c9e7")
 const INK := Color("#edf2f0")
 const SOFT := Color("#aabbbb")
 const GOLD := Color("#e0bb76")
@@ -39,12 +59,27 @@ var _kit_buttons := {}
 var _kit_text: Label
 var _body := "male"
 var _palette := "royal"
-var _face := true
+var _face := false
 var _look := APPEARANCE.clean({})
 var _category := "face"
-var _identity := false
-var _left_categories: VBoxContainer
-var _identity_note: Label
+var _page := "archetype"
+var _body_row: HBoxContainer
+var _stage: VBoxContainer
+var _kit_intro: PanelContainer
+var _kit_stats: PanelContainer
+var _kit_cards: HBoxContainer
+var _kit_intro_content: VBoxContainer
+var _kit_stats_content: VBoxContainer
+var _look_container: PanelContainer
+var _identity_container: PanelContainer
+var _face_stage: VBoxContainer
+var _face_preview: CharacterPreview
+var _archetype_tab: Button
+var _next: Button
+var _back: Button
+var _randomize: Button
+var _reset: Button
+var _view_button: Button
 var _look_panel: VBoxContainer
 var _identity_panel: VBoxContainer
 var _option_groups := {}
@@ -63,7 +98,6 @@ var _roll_button: Button
 var _error: Label
 var _body_buttons := {}
 var _palette_buttons := {}
-var _view_button: Button
 
 
 func _ready() -> void:
@@ -71,7 +105,7 @@ func _ready() -> void:
 	theme = UIKit.make_theme()
 	_build()
 	_load_draft(-1)
-	_show_step(false)
+	_show_page("archetype")
 	var shot := _arg("creator-shot")
 	if not shot.is_empty():
 		var chosen_body := _arg("body")
@@ -86,7 +120,11 @@ func _ready() -> void:
 				_set_look(group, value)
 		var category := _arg("category")
 		if CATEGORIES.has(category):
+			_show_page("appearance")
 			_show_category(category)
+		if _arg("step") == "archetype":
+			_pick_kit(STARTER_KITS.normalize(_arg("kit")))
+			_show_page("archetype")
 		if _arg("step") == "identity":
 			_pick_kit(STARTER_KITS.normalize(_arg("kit")))
 			_show_step(true)
@@ -94,22 +132,20 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	var bg := TextureRect.new()
+	var bg := _texture("", Vector2.ZERO)
 	bg.texture = BACKDROP
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.mouse_filter = MOUSE_FILTER_IGNORE
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var fade := ShaderMaterial.new()
 	fade.shader = BLUR
-	fade.set_shader_parameter("radius", 3.0)
-	fade.set_shader_parameter("brightness", 0.36)
-	fade.set_shader_parameter("saturation", 0.52)
-	fade.set_shader_parameter("tint", Color("#b9d6e0"))
+	fade.set_shader_parameter("radius", 1.6)
+	fade.set_shader_parameter("brightness", 0.55)
+	fade.set_shader_parameter("saturation", 0.80)
+	fade.set_shader_parameter("tint", Color("#d4dee6"))
 	bg.material = fade
 	add_child(bg)
 	var veil := ColorRect.new()
-	veil.color = Color("#07151f72")
+	veil.color = Color("#06101864")
 	veil.mouse_filter = MOUSE_FILTER_IGNORE
 	veil.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(veil)
@@ -117,210 +153,327 @@ func _build() -> void:
 	var safe := MarginContainer.new()
 	safe.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	for edge in ["left", "right"]:
-		safe.add_theme_constant_override("margin_" + edge, 70)
+		safe.add_theme_constant_override("margin_" + edge, 42)
 	for edge in ["top", "bottom"]:
-		safe.add_theme_constant_override("margin_" + edge, 56)
+		safe.add_theme_constant_override("margin_" + edge, 26)
 	add_child(safe)
 	var frame := VBoxContainer.new()
-	frame.add_theme_constant_override("separation", 22)
+	frame.add_theme_constant_override("separation", 12)
 	safe.add_child(frame)
-	var masthead := HBoxContainer.new()
-	masthead.add_theme_constant_override("separation", 12)
-	frame.add_child(masthead)
-	var title := UIKit.label("M Y T H I C A L   E M P I R E S", 24, GOLD, UIKit.display(750))
+
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 14)
+	frame.add_child(header)
+	var title := UIKit.label("MYTHICAL EMPIRES", 26, GOLD, UIKit.display(750))
+	title.custom_minimum_size.x = 314
 	title.size_flags_horizontal = SIZE_EXPAND_FILL
-	masthead.add_child(title)
-	_appearance_tab = _button(masthead, "01   Appearance", _show_step.bind(false))
-	_identity_tab = _button(masthead, "02   Identity", _show_step.bind(true))
-	for tab in [_appearance_tab, _identity_tab]:
+	header.add_child(title)
+	_archetype_tab = _button(header, "I.  Archetype", _show_page.bind("archetype"))
+	_appearance_tab = _button(header, "II.  Appearance", _show_page.bind("appearance"))
+	_identity_tab = _button(header, "III.  Identity", _show_page.bind("identity"))
+	_appearance_tab.add_theme_stylebox_override("pressed", _blue_box())
+	_appearance_tab.add_theme_stylebox_override("hover_pressed", _blue_box())
+	for tab in [_archetype_tab, _appearance_tab, _identity_tab]:
 		tab.toggle_mode = true
-	var rule := ColorRect.new()
-	rule.color = Color("#cbb48686")
-	rule.custom_minimum_size.y = 1
-	frame.add_child(rule)
+		tab.custom_minimum_size = Vector2(206, 51)
+	var world_label := _button(header, "IV.  World", func(): pass)
+	world_label.disabled = true
+	world_label.tooltip_text = "Name your adventurer to open the Adventure Atlas."
+	world_label.custom_minimum_size = Vector2(164, 51)
+	var space := Control.new()
+	space.size_flags_horizontal = SIZE_EXPAND_FILL
+	header.add_child(space)
+	frame.add_child(_divider())
 
-	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override("separation", 32)
-	columns.size_flags_vertical = SIZE_EXPAND_FILL
-	frame.add_child(columns)
+	_body_row = HBoxContainer.new()
+	_body_row.add_theme_constant_override("separation", 22)
+	_body_row.size_flags_vertical = SIZE_EXPAND_FILL
+	frame.add_child(_body_row)
 
-	var intro := VBoxContainer.new()
-	intro.custom_minimum_size.x = 278
-	intro.alignment = BoxContainer.ALIGNMENT_CENTER
-	intro.add_theme_constant_override("separation", 16)
-	columns.add_child(intro)
-	intro.add_child(UIKit.label("CREATE A CHARACTER", 15, GOLD, UIKit.display(700)))
-	intro.add_child(UIKit.label("Valorian", 35, INK, UIKit.display(720)))
-	_left_categories = VBoxContainer.new()
-	_left_categories.add_theme_constant_override("separation", 9)
-	intro.add_child(_left_categories)
-	for key: String in CATEGORIES:
-		var category_button := _button(_left_categories, CATEGORIES[key], _show_category.bind(key))
-		category_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		category_button.toggle_mode = true
-		category_button.custom_minimum_size.y = 49
-		_category_buttons[key] = category_button
-	_spacer(_left_categories, 8)
-	_button(_left_categories, "Randomize look", _randomize_look)
-	_identity_note = UIKit.para("Your story starts on the South Road, outside the gates of Valoria.
-
-Your kit changes your starting gear, not your character or your route.", 22, SOFT)
-	intro.add_child(_identity_note)
-
-	var stage := VBoxContainer.new()
-	stage.add_theme_constant_override("separation", 16)
-	stage.size_flags_horizontal = SIZE_EXPAND_FILL
-	columns.add_child(stage)
+	_kit_intro = _paper(_body_row, 427, GOLD)
+	_kit_intro_content = _panel_column(_kit_intro)
+	_stage = VBoxContainer.new()
+	_stage.size_flags_horizontal = SIZE_EXPAND_FILL
+	_stage.add_theme_constant_override("separation", 6)
+	_body_row.add_child(_stage)
 	_preview = CharacterPreview.new()
-	_preview.custom_minimum_size.x = 435
+	_preview.custom_minimum_size = Vector2(370, 345)
 	_preview.size_flags_vertical = SIZE_EXPAND_FILL
-	stage.add_child(_preview)
+	_stage.add_child(_preview)
 	var orbit := HBoxContainer.new()
 	orbit.alignment = BoxContainer.ALIGNMENT_CENTER
-	orbit.add_theme_constant_override("separation", 10)
-	stage.add_child(orbit)
+	orbit.add_theme_constant_override("separation", 8)
+	_stage.add_child(orbit)
+	_button(orbit, "Front", func(): _preview.set_showcase_angle(0.0))
+	_button(orbit, "Side", func(): _preview.set_showcase_angle(PI / 2.0))
+	_button(orbit, "Back", func(): _preview.set_showcase_angle(PI))
 	_view_button = _button(orbit, "Face view", _change_view)
-	_button(orbit, "Turn", func(): _preview.turn_model())
-	var hint := UIKit.label("Drag on your adventurer to rotate", 17, SOFT, UIKit.body())
+	var hint := UIKit.label("DRAG TO ROTATE", 15, SOFT, UIKit.display(650))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stage.add_child(hint)
+	_stage.add_child(hint)
 
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size.x = 476
-	panel.size_flags_vertical = SIZE_SHRINK_CENTER
-	panel.add_theme_stylebox_override("panel", UIKit.box(Color("#101c26f4"), Color("#827453"), 1, 10, 28, 27))
-	columns.add_child(panel)
-	columns.move_child(panel, 1)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.follow_focus = true
-	scroll.custom_minimum_size.y = 616
-	panel.add_child(scroll)
-	var stack := VBoxContainer.new()
-	stack.size_flags_horizontal = SIZE_EXPAND_FILL
-	scroll.add_child(stack)
-	_look_panel = VBoxContainer.new()
-	_look_panel.add_theme_constant_override("separation", 16)
-	stack.add_child(_look_panel)
-	_look_panel.add_child(UIKit.label("APPEARANCE", 16, GOLD, UIKit.display(700)))
-	_look_heading = UIKit.label("", 35, INK, UIKit.display(700))
+	_kit_stats = _paper(_body_row, 374, GOLD)
+	_kit_stats_content = _panel_column(_kit_stats)
+
+	_face_stage = VBoxContainer.new()
+	_face_stage.custom_minimum_size.x = 280
+	_face_stage.size_flags_vertical = SIZE_SHRINK_CENTER
+	_face_stage.add_theme_constant_override("separation", 6)
+	_body_row.add_child(_face_stage)
+	_face_stage.add_child(UIKit.label("FACE DETAIL", 16, NAV_BLUE, UIKit.display(700)))
+	var inset := PanelContainer.new()
+	inset.add_theme_stylebox_override("panel", UIKit.box(Color("#101a23f3"), NAV_BLUE.darkened(.22), 1, 4, 3, 3))
+	_face_stage.add_child(inset)
+	_face_preview = CharacterPreview.new()
+	_face_preview.custom_minimum_size = Vector2(266, 330)
+	inset.add_child(_face_preview)
+
+	_look_container = _paper(_body_row, 735, NAV_BLUE)
+	_look_panel = _panel_column(_look_container)
+	_look_panel.add_child(UIKit.label("APPEARANCE", 18, NAV_BLUE, UIKit.display(700)))
+	var category_nav := GridContainer.new()
+	category_nav.columns = 3
+	category_nav.add_theme_constant_override("h_separation", 7)
+	category_nav.add_theme_constant_override("v_separation", 7)
+	_look_panel.add_child(category_nav)
+	for key: String in CATEGORIES:
+		var tab := _button(category_nav, CATEGORIES[key], _show_category.bind(key))
+		tab.toggle_mode = true
+		tab.size_flags_horizontal = SIZE_EXPAND_FILL
+		tab.add_theme_stylebox_override("pressed", _blue_box())
+		tab.add_theme_stylebox_override("hover_pressed", _blue_box())
+		_category_buttons[key] = tab
+	_look_panel.add_child(_divider())
+	_look_heading = UIKit.label("", 36, INK, UIKit.display(730))
 	_look_panel.add_child(_look_heading)
-	_look_detail = UIKit.para("", 23, SOFT)
+	_look_detail = UIKit.para("", 22, SOFT)
 	_look_panel.add_child(_look_detail)
-	_spacer(_look_panel, 11)
-
 	for key: String in CATEGORIES:
 		var group := GridContainer.new()
 		group.columns = 2
-		group.add_theme_constant_override("h_separation", 9)
-		group.add_theme_constant_override("v_separation", 9)
+		group.add_theme_constant_override("h_separation", 10)
+		group.add_theme_constant_override("v_separation", 10)
 		_look_panel.add_child(group)
 		_option_groups[key] = group
 		match key:
 			"body":
 				for i in BODIES.size():
 					var id: String = BODIES[i]
-					_body_buttons[id] = _choice(group, "Type %s" % ("A" if i == 0 else "B"), _set_body.bind(id))
+					_body_buttons[id] = _appearance_choice(group, "Type %s" % ("A" if i == 0 else "B"), _set_body.bind(id))
 			"outfit":
 				for id: String in PALETTE_NAMES:
-					_palette_buttons[id] = _choice(group, PALETTE_NAMES[id], _set_palette.bind(id), APPEARANCE.PALETTES[id])
+					_palette_buttons[id] = _appearance_choice(group, PALETTE_NAMES[id], _set_palette.bind(id), APPEARANCE.PALETTES[id])
 			_:
 				_look_buttons[key] = {}
-				var choices: Array = []
+				var choices: Array
 				match key:
 					"face": choices = APPEARANCE.FACES.keys()
 					"skin": choices = APPEARANCE.SKIN.keys()
 					"hair": choices = APPEARANCE.HAIR.keys()
-					"mark": choices = APPEARANCE.MARKS
+					_: choices = APPEARANCE.MARKS
 				for id: String in choices:
-					var swatch: Color = APPEARANCE.HAIR.get(id, Color.TRANSPARENT) if key == "hair" else Color.TRANSPARENT
-					_look_buttons[key][id] = _choice(group, LOOK_LABELS[id], _set_look.bind(key, id), swatch)
-	_spacer(_look_panel, 21)
-	_button(_look_panel, "Next: Identity", _show_step.bind(true))
+					var swatch := Color.TRANSPARENT
+					if key == "skin":
+						swatch = SKIN_SWATCHES[id]
+					elif key == "hair":
+						swatch = APPEARANCE.HAIR[id]
+					_look_buttons[key][id] = _appearance_choice(group, LOOK_LABELS[id], _set_look.bind(key, id), swatch)
+	_look_panel.add_child(_divider())
+	_add_note(_look_panel, "Your look carries into solo and party play.", 19)
 
-	var form := VBoxContainer.new()
-	form.size_flags_horizontal = SIZE_EXPAND_FILL
-	form.add_theme_constant_override("separation", 14)
-	stack.add_child(form)
-	_identity_panel = form
-	form.add_child(UIKit.label("IDENTITY", 16, GOLD, UIKit.display(700)))
-	form.add_child(UIKit.label("Name your adventurer", 27, INK, UIKit.display(700)))
+	_identity_container = _paper(_body_row, 555, GOLD)
+	_identity_panel = _panel_column(_identity_container)
+	var form := _identity_panel
+	form.add_child(UIKit.label("IDENTITY", 18, GOLD, UIKit.display(700)))
+	form.add_child(UIKit.para("Name your adventurer", 34, INK, UIKit.display(700)))
 	_existing = OptionButton.new()
-	_existing.custom_minimum_size.y = 44
+	_existing.custom_minimum_size.y = 45
 	_existing.add_item("New adventurer")
 	for profile in _profiles:
 		_existing.add_item(str(profile.get("name", "")))
 	_existing.item_selected.connect(func(index: int): _load_draft(index - 1))
 	_existing.visible = not _profiles.is_empty()
 	form.add_child(_existing)
-
-	_spacer(form, 5)
-	form.add_child(UIKit.label("STARTING KIT", 15, GOLD, UIKit.display(700)))
-	var kits := GridContainer.new()
-	kits.columns = 2
-	kits.add_theme_constant_override("h_separation", 8)
-	form.add_child(kits)
-	for id: String in STARTER_KITS.KITS:
-		var data: Dictionary = STARTER_KITS.KITS[id]
-		_kit_buttons[id] = _choice(kits, data.label, _pick_kit.bind(id))
-	_kit_text = UIKit.para("", 19, SOFT)
-	form.add_child(_kit_text)
-	_spacer(form, 7)
-	form.add_child(UIKit.label("CHARACTER NAME", 15, GOLD, UIKit.display(700)))
+	form.add_child(UIKit.label("CHARACTER NAME", 16, GOLD, UIKit.display(700)))
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 9)
 	form.add_child(row)
 	_name = LineEdit.new()
 	_name.max_length = 16
 	_name.placeholder_text = "Enter a name"
-	_name.custom_minimum_size.y = 50
+	_name.custom_minimum_size.y = 52
 	_name.size_flags_horizontal = SIZE_EXPAND_FILL
 	_name.add_theme_font_size_override("font_size", 23)
 	_name.text_changed.connect(func(_next: String): _error.text = "")
 	_name.text_submitted.connect(func(_next: String): _start())
 	row.add_child(_name)
 	_roll_button = _button(row, "Roll name", _roll_name)
-	_error = UIKit.para("", 17, UIKit.ERROR)
-	_error.custom_minimum_size.y = 22
+	_error = UIKit.para("", 18, UIKit.ERROR)
+	_error.custom_minimum_size.y = 28
 	form.add_child(_error)
-	_submit = _button(form, "Open Adventure Atlas", _start)
-	_submit.custom_minimum_size.y = 59
-	_submit.add_theme_font_size_override("font_size", 20)
-	_submit.add_theme_stylebox_override("normal", UIKit.box(Color("#d6af69"), Color("#f4d89a"), 1, 4))
-	_submit.add_theme_stylebox_override("hover", UIKit.box(Color("#f0ce8c"), Color("#fff0c7"), 1, 4))
-	_submit.add_theme_color_override("font_color", Color("#1b1814"))
-	_submit.add_theme_color_override("font_hover_color", Color("#1b1814"))
-	_submit.add_theme_color_override("font_focus_color", Color("#1b1814"))
-	_add_note(form, "Playtest characters save separately.", 17)
+	form.add_child(_divider())
+	form.add_child(UIKit.label("YOUR ORIGIN", 17, GOLD, UIKit.display(700)))
+	_kit_text = UIKit.para("", 22, INK)
+	form.add_child(_kit_text)
+	_add_note(form, "Everyone begins on Valoria’s South Road. Your character and progress are saved separately on the playtest branch.", 21)
 
-	_button(form, "Back to appearance", _show_step.bind(false))
+	_kit_cards = HBoxContainer.new()
+	_kit_cards.alignment = BoxContainer.ALIGNMENT_CENTER
+	_kit_cards.add_theme_constant_override("separation", 18)
+	frame.add_child(_kit_cards)
+	for id: String in STARTER_KITS.KITS:
+		_kit_buttons[id] = _kit_card(_kit_cards, id)
+
+	frame.add_child(_divider())
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 12)
+	frame.add_child(footer)
+	_back = _button(footer, "Back", _go_back)
+	_back.custom_minimum_size = Vector2(147, 62)
+	_randomize = _button(footer, "Randomize", _randomize_look)
+	_reset = _button(footer, "Reset", _reset_appearance)
+	var fill := Control.new()
+	fill.size_flags_horizontal = SIZE_EXPAND_FILL
+	footer.add_child(fill)
+	_next = _button(footer, "Continue  →", _continue)
+	_footer_action(_next)
+	_submit = _button(footer, "Open Adventure Atlas  →", _start)
+	_footer_action(_submit)
 
 
-func _choice(parent: Control, title: String, action: Callable, swatch: Color = Color.TRANSPARENT) -> Button:
-	var b := _button(parent, title, action)
+func _kit_card(parent: Control, id: String) -> Button:
+	var b := _button(parent, "", _pick_kit.bind(id))
+	b.custom_minimum_size = Vector2(429, 136)
+	b.toggle_mode = true
+	b.add_theme_stylebox_override("normal", UIKit.box(Color("#101b26ed"), Color("#8f7752"), 1, 4))
+	var picked := UIKit.box(Color("#342918ee"), GOLD, 2, 4)
+	picked.shadow_color = Color("#c681325f")
+	picked.shadow_size = 14
+	b.add_theme_stylebox_override("pressed", picked)
+	b.add_theme_stylebox_override("hover_pressed", picked)
+	var body := HBoxContainer.new()
+	body.mouse_filter = MOUSE_FILTER_IGNORE
+	body.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	body.offset_left = 14
+	body.offset_right = -14
+	body.offset_top = 9
+	body.offset_bottom = -9
+	body.add_theme_constant_override("separation", 17)
+	b.add_child(body)
+	var portrait := _texture(KIT_ART[id], Vector2(114, 114))
+	body.add_child(portrait)
+	var col := VBoxContainer.new()
+	col.mouse_filter = MOUSE_FILTER_IGNORE
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	body.add_child(col)
+	var kit: Dictionary = STARTER_KITS.KITS[id]
+	col.add_child(UIKit.label(kit.label, 30, INK, UIKit.display(750)))
+	col.add_child(UIKit.label(KIT_PRESENTATION[id].role, 22, GOLD, UIKit.body_medium()))
+	return b
+
+
+func _paper(parent: Control, min_width: float, accent: Color) -> PanelContainer:
+	var p := UIKit.panel(21)
+	p.custom_minimum_size.x = min_width
+	p.size_flags_vertical = SIZE_SHRINK_CENTER
+	var style := UIKit.box(Color("#0b1520ee"), accent.darkened(.27), 1, 4, 21, 20)
+	style.shadow_color = Color("#02050a8e")
+	style.shadow_size = 12
+	p.add_theme_stylebox_override("panel", style)
+	parent.add_child(p)
+	return p
+
+
+func _panel_column(panel: PanelContainer) -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	panel.add_child(col)
+	return col
+
+
+func _divider() -> ColorRect:
+	var bar := ColorRect.new()
+	bar.color = Color("#bfa47383")
+	bar.custom_minimum_size.y = 1
+	bar.mouse_filter = MOUSE_FILTER_IGNORE
+	return bar
+
+
+func _blue_box() -> StyleBoxFlat:
+	return UIKit.box(Color("#244257"), NAV_BLUE, 2, 4, 11, 8)
+
+
+func _footer_action(control: Button) -> void:
+	control.custom_minimum_size = Vector2(284, 62)
+	control.add_theme_font_size_override("font_size", 20)
+	control.add_theme_stylebox_override("normal", UIKit.box(Color("#815224"), Color("#f4ca80"), 2, 6))
+	control.add_theme_stylebox_override("hover", UIKit.box(Color("#a06529"), Color("#fff0c7"), 2, 6))
+
+
+func _appearance_choice(parent: Control, title: String, action: Callable, swatch: Color = Color.TRANSPARENT) -> Button:
+	var b := _button(parent, ("     " + title) if swatch.a > 0 else title, action)
 	b.toggle_mode = true
 	b.size_flags_horizontal = SIZE_EXPAND_FILL
-	b.custom_minimum_size = Vector2(150, 55)
+	b.custom_minimum_size = Vector2(150, 56)
 	b.add_theme_font_override("font", UIKit.body_medium())
-	b.add_theme_font_size_override("font_size", 21)
-	if swatch.a > 0.0:
-		b.add_theme_stylebox_override("pressed", UIKit.box(swatch.darkened(0.42), GOLD, 1, 5))
-		b.add_theme_stylebox_override("hover_pressed", UIKit.box(swatch.darkened(0.30), GOLD, 1, 5))
+	b.add_theme_font_size_override("font_size", 23)
+	b.add_theme_stylebox_override("pressed", _blue_box())
+	b.add_theme_stylebox_override("hover_pressed", _blue_box())
+	if swatch.a > 0:
+		var chip := ColorRect.new()
+		chip.color = swatch
+		chip.mouse_filter = MOUSE_FILTER_IGNORE
+		chip.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT)
+		chip.offset_left = 14
+		chip.offset_right = 40
+		chip.offset_top = -13
+		chip.offset_bottom = 13
+		b.add_child(chip)
 	return b
 
 
 func _show_step(identity: bool) -> void:
-	_identity = identity
-	_appearance_tab.set_pressed_no_signal(not identity)
-	_identity_tab.set_pressed_no_signal(identity)
-	_left_categories.visible = not identity
-	_identity_note.visible = identity
-	_look_panel.visible = not identity
-	_identity_panel.visible = identity
-	if identity:
-		_set_camera(false)
-	else:
+	_show_page("identity" if identity else "appearance")
+
+
+func _show_page(page: String) -> void:
+	_page = page
+	_archetype_tab.set_pressed_no_signal(page == "archetype")
+	_appearance_tab.set_pressed_no_signal(page == "appearance")
+	_identity_tab.set_pressed_no_signal(page == "identity")
+	_kit_intro.visible = page == "archetype"
+	_kit_stats.visible = page == "archetype"
+	_kit_cards.visible = page == "archetype"
+	_face_stage.visible = page == "appearance"
+	_look_container.visible = page == "appearance"
+	_look_panel.visible = page == "appearance"
+	_identity_container.visible = page == "identity"
+	_identity_panel.visible = page == "identity"
+	_submit.visible = page == "identity"
+	_next.visible = page != "identity"
+	_back.disabled = page == "archetype"
+	_randomize.visible = page == "appearance"
+	_reset.visible = page == "appearance"
+	_set_camera(false)
+	_refresh_preview()
+	if page == "appearance":
 		_show_category(_category)
+
+
+func _continue() -> void:
+	_show_page("appearance" if _page == "archetype" else "identity")
+
+
+func _go_back() -> void:
+	_show_page("archetype" if _page == "appearance" else "appearance")
+
+
+func _reset_appearance() -> void:
+	var saved: Dictionary = _profiles[_selected] if _selected >= 0 else {}
+	_body = str(saved.get("sex", "male"))
+	_palette = str(saved.get("playtest_palette", "royal"))
+	_look = APPEARANCE.clean(saved.get("playtest_look", {}))
+	_refresh_preview()
 
 
 func _show_category(category: String) -> void:
@@ -330,13 +483,16 @@ func _show_category(category: String) -> void:
 	for key in _option_groups:
 		_option_groups[key].visible = key == category
 		_category_buttons[key].set_pressed_no_signal(key == category)
-	_set_camera(category not in ["body", "outfit"])
+	if _page == "appearance":
+		_set_camera(false)
 
 
 func _set_camera(face_close: bool) -> void:
 	_face = face_close
-	_view_button.text = "Full body" if _face else "Face view"
+	_view_button.text = ("Kit view" if _page == "archetype" else "Full body") if _face else "Face view"
 	_preview.set_face_view(_face)
+	if _face_stage.visible:
+		_face_preview.set_showcase_angle(_preview.showcase_angle())
 
 
 func _set_look(key: String, value: String) -> void:
@@ -399,6 +555,8 @@ func _pick_kit(id: String) -> void:
 	if _selected < 0:
 		_kit = STARTER_KITS.normalize(id)
 	_refresh_kit()
+	if _page == "archetype":
+		_refresh_preview()
 
 
 func _refresh_kit() -> void:
@@ -407,6 +565,7 @@ func _refresh_kit() -> void:
 		_kit_buttons[id].disabled = _selected >= 0
 	var definition: Dictionary = STARTER_KITS.KITS[_kit]
 	_kit_text.text = definition.summary if _selected < 0 else "Origin: %s. Your saved equipment is kept." % definition.label
+	_refresh_kit_panels()
 
 
 func _set_body(body: String) -> void:
@@ -427,12 +586,41 @@ func _refresh_preview() -> void:
 	for group in _look_buttons:
 		for value in _look_buttons[group]:
 			_look_buttons[group][value].set_pressed_no_signal(value == _look[group])
-	_preview.show_character(GameData.races[RACE], _body, LEGACY_CLASS, "Valoria", Color("#91b1cb"))
-	_preview.set_showcase_style()
-	_preview.set_face_view(_face)
-	var model := _preview.preview_model()
+	_refresh_model(_preview, _face)
+	if _page == "archetype":
+		_attach_kit_weapon()
+	if _page == "appearance":
+		_refresh_face_preview()
+
+
+func _refresh_model(target: CharacterPreview, close: bool) -> void:
+	target.show_character(GameData.races[RACE], _body, LEGACY_CLASS, "Valoria", NAV_BLUE)
+	target.set_showcase_style()
+	target.set_showcase_crop("detail" if target == _face_preview else ("hero" if _page == "archetype" else "full"))
+	target.set_face_view(close)
+	var model := target.preview_model()
 	if model != null:
 		APPEARANCE.apply(model, _palette, _body, _look)
+
+
+func _refresh_face_preview() -> void:
+	if _face_stage.visible:
+		_refresh_model(_face_preview, true)
+		_face_preview.set_showcase_angle(_preview.showcase_angle())
+
+
+func _attach_kit_weapon() -> void:
+	var model := _preview.preview_model()
+	if model == null:
+		return
+	var kit: Dictionary = STARTER_KITS.KITS[_kit]
+	var weapon := STARTER_KITS.make_weapon(kit.primary)
+	Weapons.stow(model, STARTER_KITS.combat_style(weapon), weapon)
+
+
+func _process(_delta: float) -> void:
+	if is_instance_valid(_face_stage) and _face_stage.visible:
+		_face_preview.set_showcase_angle(_preview.showcase_angle())
 
 
 func _change_view() -> void:
@@ -535,3 +723,61 @@ static func _arg(key: String) -> String:
 		if arg.begins_with("--" + key + "="):
 			return arg.split("=", true, 1)[1]
 	return ""
+
+func _refresh_kit_panels() -> void:
+	var definition: Dictionary = STARTER_KITS.KITS[_kit]
+	var presentation: Dictionary = KIT_PRESENTATION[_kit]
+	for box in [_kit_intro_content, _kit_stats_content]:
+		for entry in box.get_children():
+			box.remove_child(entry)
+			entry.queue_free()
+	var left := _kit_intro_content
+	left.add_child(UIKit.label("CHOOSE YOUR ARCHETYPE", 18, GOLD, UIKit.display(700)))
+	left.add_child(UIKit.label(definition.label, 46, INK, UIKit.display(750)))
+	left.add_child(UIKit.label(presentation.role, 23, GOLD, UIKit.body_italic()))
+	_add_note(left, presentation.description, 24)
+	left.add_child(_divider())
+	left.add_child(UIKit.label("WEAPON SKILLS", 17, GOLD, UIKit.display(700)))
+	var abilities: Array = GameData.class_for(RACE, presentation.class).get("abilities", [])
+	for i in mini(3, abilities.size()):
+		var ability: Dictionary = GameData.abilities.get(abilities[i], {})
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		left.add_child(row)
+		var icon := _texture("res://assets/ui/icons/abilities/%s.png" % abilities[i], Vector2(37, 37))
+		if icon.texture == null:
+			icon.texture = load("res://assets/ui/icons/class_%s.png" % presentation.class)
+		row.add_child(icon)
+		var level := int(ability.get("level", 1))
+		var title := str(ability.get("name", ""))
+		row.add_child(UIKit.label(title if level == 1 else "%s  /  Lv %d" % [title, level], 21, INK))
+	var right := _kit_stats_content
+	right.add_child(UIKit.label("STARTING GEAR", 18, GOLD, UIKit.display(700)))
+	for item: String in [definition.primary, definition.backup]:
+		_gear_row(right, item, str(GEAR_ART.get(item, "res://assets/ui/icons/class_warrior.png")))
+	right.add_child(UIKit.label("1× " + ("Healing potion" if _kit == "scout" else "Travel bread"), 21, INK))
+	right.add_child(_divider())
+	right.add_child(UIKit.label("PLAYSTYLE", 18, GOLD, UIKit.display(700)))
+	for line in presentation.tips:
+		_add_note(right, "◆  " + str(line), 21)
+	right.add_child(_divider())
+	_add_note(right, "Your kit only changes starting gear. Everyone begins on the South Road.", 21)
+
+
+func _gear_row(parent: Control, name: String, texture_path: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 9)
+	parent.add_child(row)
+	row.add_child(_texture(texture_path, Vector2(44, 44)))
+	row.add_child(UIKit.label(name, 22, INK))
+
+
+func _texture(path: String, dimensions: Vector2) -> TextureRect:
+	var rect := TextureRect.new()
+	rect.custom_minimum_size = dimensions
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.mouse_filter = MOUSE_FILTER_IGNORE
+	if not path.is_empty() and ResourceLoader.exists(path):
+		rect.texture = load(path)
+	return rect

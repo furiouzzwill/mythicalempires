@@ -26,15 +26,22 @@ game, and it does not change main.
 
 ## Open the first creator build
 
-Open the branch's root `project.godot` and press **F5**. In **Appearance**,
-choose a body, face proportion preset, skin tone, hair color, optional cheek
-scar, and outfit dye. Face categories automatically open close-up mode; drag
-the live model to turn it, or use the buttons below it. **Identity** is for
-names, existing characters, and a one-time starting kit. Both kits enter the same campaign atlas and share the
-Valoria South Road opening:
+Open the branch's root `project.godot` and press **F5**. The creator runs
+through **Archetype → Appearance → Identity → World**:
 
-- **Guard:** worn sword equipped, hatchet and bread in the pack.
-- **Scout:** worn bow equipped, spare sword and a healing potion in the pack.
+- **Archetype:** choose the Guard or Scout card below the live character.
+  The side panels show actual starting gear and the associated weapon
+  skills. Skills marked with a level are unlocks, not kit grants.
+- **Appearance:** use the category tabs and swatches beside the full-body
+  stage and synchronized face inset. Use Front, Side, Back or drag to
+  inspect the model; Randomize and Reset affect appearance only.
+- **Identity:** choose a name or continue a saved adventurer. The current
+  archetype is shown as origin, never a class lock.
+- **World:** opens the Adventure Atlas. Everyone shares the Valoria South Road
+  opening.
+
+**Guard** starts with a worn sword, hatchet and bread. **Scout** starts
+with a worn bow, spare sword and a healing potion.
 
 Press **B** and select a weapon from your bag outside combat to equip it. The
 bow uses archery animations and abilities; the sword and hatchet use melee

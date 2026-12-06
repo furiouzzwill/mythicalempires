@@ -18,6 +18,10 @@ func _run() -> void:
 	change_scene_to_file(CREATOR)
 	await scene_changed
 	var creator = current_scene
+	_expect(creator._page == "archetype" and creator._kit_cards.visible, "Creator starts with the illustrated archetype cards")
+	creator._next.pressed.emit()
+	_expect(creator._page == "appearance" and creator._face_stage.visible and creator._face_preview.preview_model() != null,
+		"Continue opens Appearance with live body and face previews")
 	_expect(creator._preview.preview_model() != null, "3D human preview loads")
 	var old_cam: Vector3 = creator._preview._cam.position
 	creator._view_button.pressed.emit()

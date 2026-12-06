@@ -33,6 +33,7 @@ var _t := 0.0
 var _model_height := 2.2
 var _inspect_face := false
 var _manual_turn := false
+var _showcase_crop := "full"
 var _stage_base: MeshInstance3D
 var _stage_ring: MeshInstance3D
 
@@ -296,6 +297,21 @@ func set_face_view(enabled: bool) -> void:
 	_frame(_model_height)
 
 
+func set_showcase_crop(crop: String) -> void:
+	_showcase_crop = crop
+	_stage_ring.visible = crop == "full"
+	_stage_base.visible = crop == "full"
+	_frame(_model_height)
+
+
+func set_showcase_angle(yaw: float) -> void:
+	_turntable.rotation.y = yaw
+
+
+func showcase_angle() -> float:
+	return _turntable.rotation.y
+
+
 func turn_model() -> void:
 	_turn()
 
@@ -304,12 +320,22 @@ func turn_model() -> void:
 func _frame(height: float) -> void:
 	var fit := height * 1.45
 	var dist := (fit * 0.5) / tan(deg_to_rad(_cam.fov * 0.5))
-	var target := Vector3(0, height * (0.89 if _inspect_face else (0.49 if _manual_turn else 0.47)), 0)
+	var focus := 0.47
+	var incline := 0.08
 	if _inspect_face:
-		dist *= 0.26
+		focus = 0.89
+		dist *= 0.19 if _showcase_crop == "detail" else 0.26
+		incline = 0.016
+	elif _showcase_crop == "hero":
+		focus = 0.68
+		dist *= 0.60
+		incline = 0.026
 	elif _manual_turn:
+		focus = 0.49
 		dist *= 0.86
-	_cam.look_at_from_position(target + Vector3(0, height * (0.018 if _inspect_face else (0.07 if _manual_turn else 0.08)), dist), target)
+		incline = 0.07
+	var target := Vector3(0, height * focus, 0)
+	_cam.look_at_from_position(target + Vector3(0, height * incline, dist), target)
 
 
 func _turn() -> void:
