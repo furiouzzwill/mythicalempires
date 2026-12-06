@@ -19,7 +19,7 @@ func _run() -> void:
 	c._kit_buttons["guard"].pressed.emit()
 	c._name.text = "Amara"
 	c._submit.pressed.emit()
-	await scene_changed
+	await _open_solo()
 	await _settle()
 	var hero = root.get_node("Hero")
 	var state = root.get_node("GameState")
@@ -37,7 +37,7 @@ func _run() -> void:
 	c._kit_buttons["scout"].pressed.emit()
 	c._name.text = "Tamsin"
 	c._submit.pressed.emit()
-	await scene_changed
+	await _open_solo()
 	await _settle()
 	world = current_scene
 	_expect(world.scene_file_path == START and world.player.global_position.distance_to(guard_pos) < 1.0
@@ -81,7 +81,7 @@ func _run() -> void:
 	c._load_draft(1)
 	_expect(c._kit == "scout" and c._kit_buttons["scout"].disabled, "Returning characters show the origin but cannot re-grant kit gear")
 	c._submit.pressed.emit()
-	await scene_changed
+	await _open_solo()
 	await _settle()
 	_expect(hero.equip.weapon.name == "Worn Sword" and hero.bag[0].name == "Worn Bow"
 		and hero.count_item("minor_healing_potion") == 1, "Save and continue keeps equipment without duplicating supplies")
@@ -91,6 +91,17 @@ func _settle() -> void:
 	# Wait for GameState's entry fade as well as the spawn physics.
 	for i in 50:
 		await physics_frame
+
+func _open_solo() -> void:
+	await scene_changed
+	_expect(current_scene.scene_file_path == "res://scenes/playtest/adventure_atlas.tscn",
+		"Identity opens the campaign atlas")
+	var state := root.get_node("GameState")
+	while state.is_travelling():
+		await process_frame
+	current_scene.start_solo()
+	await scene_changed
+
 
 func _expect(condition: bool, label: String) -> void:
 	print(("PASS: " if condition else "FAIL: ") + label)

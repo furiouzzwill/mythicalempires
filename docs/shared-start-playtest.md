@@ -1,6 +1,10 @@
 # Mythical Empires: Shared Start Playtest
 
-## Direction
+The direction has shifted from MMO to [a private co-op realm campaign](coop-realm-campaign.md).
+The creator, kits, and isolated saves described below still apply. The MMO milestones
+are archived context, not the current scope.
+
+## Original shared-start plan
 Build a New World-inspired action MMO with original Mythical Empires lore, art,
 and maps. This branch tests whether one shared start and a player economy are
 more compelling than separate race campaigns. It is not a rewrite of the old
@@ -26,8 +30,8 @@ Open the branch's root `project.godot` and press **F5**. In **Appearance**,
 choose a body, face proportion preset, skin tone, hair color, optional cheek
 scar, and outfit dye. Face categories automatically open close-up mode; drag
 the live model to turn it, or use the buttons below it. **Identity** is for
-names, existing characters, and a one-time starting kit. Both kits enter the
-same story on Valoria's South Road:
+names, existing characters, and a one-time starting kit. Both kits enter the same campaign atlas and share the
+Valoria South Road opening:
 
 - **Guard:** worn sword equipped, hatchet and bread in the pack.
 - **Scout:** worn bow equipped, spare sword and a healing potion in the pack.

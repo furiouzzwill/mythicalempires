@@ -52,7 +52,7 @@ func _run() -> void:
 	_expect(not creator._error.text.is_empty() and not FileAccess.file_exists("user://adventurers.json"), "Invalid names do not save or enter the world")
 	creator._name.text = "Tamsin"
 	creator._submit.pressed.emit()
-	await scene_changed
+	await _open_solo()
 	_expect(current_scene.scene_file_path == START, "Enter Valoria opens the playable scene")
 	var player := current_scene.get("player") as CharacterBody3D
 	for i in range(25):
@@ -79,6 +79,17 @@ func _run() -> void:
 	returned._submit.pressed.emit()
 	_expect(returned._error.text.contains("already exists"), "Duplicate names do not overwrite an adventurer")
 	quit(0 if _ok else 1)
+
+func _open_solo() -> void:
+	await scene_changed
+	_expect(current_scene.scene_file_path == "res://scenes/playtest/adventure_atlas.tscn",
+		"Identity opens the campaign atlas")
+	var state := root.get_node("GameState")
+	while state.is_travelling():
+		await process_frame
+	current_scene.start_solo()
+	await scene_changed
+
 
 func _expect(condition: bool, description: String) -> void:
 	print(("PASS: " if condition else "FAIL: ") + description)

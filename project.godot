@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Mythical Empires"
-config/description="An online fantasy RPG in the Mythic Realms: pick a side, a race and a class, level up in your race's city, then meet your whole side and fight the other."
+config/description="A solo or small-party fantasy action RPG across the Mythic Realms."
 run/main_scene="res://scenes/playtest/adventurer_creator.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Mythical Empires - Shared Start Playtest"

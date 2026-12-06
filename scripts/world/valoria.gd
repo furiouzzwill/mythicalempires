@@ -61,6 +61,8 @@ const ENTERABLE := {
 }
 const THRONE_ROOM := "res://scenes/throne_room.tscn"
 
+@export var party_preview := false
+
 var terrain: ValoriaTerrain
 var player: Player
 var hud: WorldHud
@@ -106,6 +108,9 @@ func _ready() -> void:
 	if _arg("sex") in ["male", "female"]:  # or as the other sex
 		GameState.current()["sex"] = _arg("sex")
 	_spawn_player()
+	if party_preview:
+		player.ability_keys = false
+		return
 	hud = WorldHud.new()
 	add_child(hud)
 	hud.setup(GameState.current())

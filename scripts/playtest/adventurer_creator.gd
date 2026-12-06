@@ -6,7 +6,7 @@ const APPEARANCE := preload("res://scripts/playtest/valorian_appearance.gd")
 const BACKDROP := preload("res://assets/concept/valoria_style_v01.png")
 const BLUR := preload("res://shaders/blurred_backdrop.gdshader")
 const PROFILES_PATH := "user://adventurers.json"
-const START_SCENE := "res://scenes/valoria.tscn"
+const ATLAS_SCENE := "res://scenes/playtest/adventure_atlas.tscn"
 const SOUTH_ROAD := Vector3(0, 0, 56)
 const RACE := "valoria"
 const LEGACY_CLASS := "warrior"
@@ -283,7 +283,7 @@ Your kit changes your starting gear, not your character or your route.", 22, SOF
 	_error = UIKit.para("", 17, UIKit.ERROR)
 	_error.custom_minimum_size.y = 22
 	form.add_child(_error)
-	_submit = _button(form, "Enter Valoria", _start)
+	_submit = _button(form, "Open Adventure Atlas", _start)
 	_submit.custom_minimum_size.y = 59
 	_submit.add_theme_font_size_override("font_size", 20)
 	_submit.add_theme_stylebox_override("normal", UIKit.box(Color("#d6af69"), Color("#f4d89a"), 1, 4))
@@ -391,7 +391,7 @@ func _load_draft(index: int) -> void:
 	_name.editable = index < 0
 	_roll_button.disabled = index >= 0
 	_error.text = ""
-	_submit.text = "Continue to Valoria" if index >= 0 else "Enter Valoria"
+	_submit.text = "Continue to Atlas" if index >= 0 else "Open Adventure Atlas"
 	_refresh_preview()
 
 
@@ -520,7 +520,7 @@ func _start() -> void:
 	var spawn := Hero.spawn_point() if Hero.saved_spot.has("pos") else {"pos": SOUTH_ROAD, "yaw": 0.0}
 	if _selected < 0:
 		Hero.save(spawn)
-	GameState.travel(START_SCENE, spawn)
+	GameState.travel(ATLAS_SCENE)
 
 
 func _capture(path: String) -> void:

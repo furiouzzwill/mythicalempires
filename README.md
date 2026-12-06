@@ -13,9 +13,10 @@ to build on: Frostpeak Pass (Dwarves), Greenleaf Hollow (Forest Elves), Gloomspi
 
 ## Shared-start playtest branch
 
-On this branch **F5** opens the new human-only creator and enters Valoria from the South Road.
-The rest of this README describes the original game mode. See the
-[playtest guide](docs/shared-start-playtest.md) for controls, isolated saves, and scope.
+On this branch **F5** opens the shared-start creator and Adventure Atlas. The atlas
+leads to the solo South Road opening or an isolated LAN party preview. The rest of this
+README describes the original game mode. See the [co-op realm campaign](docs/coop-realm-campaign.md)
+and [creator guide](docs/shared-start-playtest.md) for the current branch.
 
 ## Open it
 
